@@ -26,10 +26,33 @@
   letter-spacing: var(--tracking-tight);
 }
 
+.changeBox {
+  display: block;
+  container: mudanca-lista / inline-size;
+}
+
 .pair {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
+}
+
+.trendIcon {
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.down .trendIcon {
+  color: var(--positive);
+}
+
+.up .trendIcon {
+  color: var(--negative);
+}
+
+.separator {
+  color: var(--text-subtle);
 }
 
 .percent {
@@ -46,6 +69,21 @@
 .confirmMeta {
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+
+@container mudanca-lista (max-width: 219px) {
+  .pair {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .separator {
+    display: none;
+  }
+
+  .percent {
+    flex-basis: 100%;
+  }
 }
 
 @media (max-width: 599px) {

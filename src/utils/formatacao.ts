@@ -24,6 +24,11 @@ const formatadorCompacto = new Intl.NumberFormat(LOCALIDADE, {
   maximumFractionDigits: 1,
 });
 
+const formatadorCompactoPreciso = new Intl.NumberFormat(LOCALIDADE, {
+  notation: 'compact',
+  maximumFractionDigits: 2,
+});
+
 const formatadorDiaMes = new Intl.DateTimeFormat(LOCALIDADE, {
   day: '2-digit',
   month: 'short',
@@ -85,6 +90,12 @@ export function formatarInteiro(value: number): string {
 
 export function formatarMoedaCompacta(value: number): string {
   return SIMBOLO_MOEDA + ESPACO_INQUEBRAVEL + formatadorCompacto.format(value);
+}
+
+export function formatadorEixoMoeda(ticks: number[]): (value: number) => string {
+  const rotulos = ticks.map(formatarMoedaCompacta);
+  if (new Set(rotulos).size === rotulos.length) return formatarMoedaCompacta;
+  return (value: number) => SIMBOLO_MOEDA + ESPACO_INQUEBRAVEL + formatadorCompactoPreciso.format(value);
 }
 
 export function formatarPercentual(value: number, fractionDigits = 1): string {

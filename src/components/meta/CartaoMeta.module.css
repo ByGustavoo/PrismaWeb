@@ -32,6 +32,38 @@
   background-color: var(--surface-muted);
 }
 
+.called {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-accent);
+  animation: chamarCartao var(--duration-slow) var(--ease-spring);
+}
+
+.called::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: anelChamado 900ms var(--ease-out) both;
+}
+
+@keyframes chamarCartao {
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes anelChamado {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
 .open {
   position: absolute;
   inset: 0;

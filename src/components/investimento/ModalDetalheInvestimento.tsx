@@ -43,6 +43,7 @@ import {
 import { juntarClasses } from '@/utils/juntarClasses';
 import { apenasDigitos } from '@/utils/mascaraValor';
 import { erroQuantidadeInteira, erroTexto, erroValor } from '@/utils/validacao';
+import { revelarTopo } from '@/utils/rolagem';
 import { custoDaCompra, custoDasVendidas, precoMedio, valorDaVenda } from './calculoAcoes';
 import { corDaClasse, tomRendimento } from './aparencia';
 import { OPCAO_SEM_CONTA, opcoesContaMovimentacao } from './contaMovimentacao';
@@ -229,24 +230,6 @@ function validarRegistro(
 
 const ESPACO_CHEGADA_HISTORICO_PX = 176;
 
-function rolagemDe(element: HTMLElement): HTMLElement | null {
-  let node = element.parentElement;
-  while (node) {
-    const overflow = getComputedStyle(node).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll') return node;
-    node = node.parentElement;
-  }
-  return null;
-}
-
-function revelarChegada(history: HTMLElement, behavior: ScrollBehavior) {
-  const scroller = rolagemDe(history);
-  if (!scroller) return;
-  const limit = scroller.getBoundingClientRect().bottom - ESPACO_CHEGADA_HISTORICO_PX;
-  const top = history.getBoundingClientRect().top;
-  if (top > limit) scroller.scrollBy({ top: top - limit, behavior });
-}
-
 function juntarDetalhes(parts: ReactNode[]): ReactNode {
   const present = parts.filter((part) => part !== undefined && part !== null && part !== '');
   if (present.length === 0) return undefined;
@@ -410,7 +393,7 @@ export function ModalDetalheInvestimento({
     const origin = history && button ? button.getBoundingClientRect() : null;
     if (history) {
       if (history.scrollTop > 0) history.scrollTo({ top: 0, behavior });
-      revelarChegada(history, behavior);
+      revelarTopo(history, ESPACO_CHEGADA_HISTORICO_PX, behavior);
     }
     setArrival((current) => ({ chave: (current?.chave ?? 0) + 1, ids, origem: origin }));
   }, [statement, erro, historyScroll.ref, reiniciar]);

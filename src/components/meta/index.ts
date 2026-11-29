@@ -3,7 +3,7 @@ export { ModalDetalheMeta } from './ModalDetalheMeta';
 export { FiltrosMetas } from './FiltrosMetas';
 export { ModalFormularioMeta } from './ModalFormularioMeta';
 export type { ResultadoFormularioMeta } from './ModalFormularioMeta';
-export { tomPreco } from './aparencia';
+export { tomPreco, classeTendenciaPreco, iconeTendenciaPreco } from './aparencia';
 export {
   aplicarConsultaMeta,
   consultaMetaVazia,

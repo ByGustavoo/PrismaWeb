@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ExternalLink, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
-import { Selo } from '@/components/ui';
+import { DicaAcao, Selo } from '@/components/ui';
 import { LEGENDA_VARIACAO_TOTAL_META, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
 import type { AcompanhamentoMetaDTO } from '@/types';
 import { formatarDataNumerica } from '@/utils/formatacao';
+import { juntarClasses } from '@/utils/juntarClasses';
 import { VariacaoPreco } from './VariacaoPreco';
 import { MiniCurvaPreco } from './MiniCurvaPreco';
 import styles from './CartaoMeta.module.css';
@@ -13,6 +14,7 @@ import styles from './CartaoMeta.module.css';
 interface CartaoMetaProps {
   acompanhamento: AcompanhamentoMetaDTO;
   indice: number;
+  chamado?: boolean;
   aoAbrir: (tracking: AcompanhamentoMetaDTO) => void;
   aoRegistrarPreco: (tracking: AcompanhamentoMetaDTO) => void;
   aoExcluir: (tracking: AcompanhamentoMetaDTO) => void;
@@ -26,14 +28,18 @@ function dominioDe(url: string): string | null {
   }
 }
 
-export function CartaoMeta({ acompanhamento, indice, aoAbrir, aoRegistrarPreco, aoExcluir }: CartaoMetaProps) {
+export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, aoRegistrarPreco, aoExcluir }: CartaoMetaProps) {
   const { meta: goal, analise: analysis } = acompanhamento;
   const [imageBroken, setImageBroken] = useState(false);
   const host = goal.url ? dominioDe(goal.url) : null;
   const archived = goal.situacao !== 'ACOMPANHANDO';
 
   return (
-    <li className={`${styles.card} ${archived ? styles.archived : ''} list-item-in`} style={{ '--i': indice } as CSSProperties}>
+    <li
+      className={juntarClasses(styles.card, archived && styles.archived, 'list-item-in', chamado && styles.called)}
+      style={{ '--i': indice } as CSSProperties}
+      data-meta-id={goal.id}
+    >
       <button type="button" className={styles.open} onClick={() => aoAbrir(acompanhamento)}>
         <span className="visually-hidden">Ver histórico de preços de {goal.nome}</span>
       </button>
@@ -79,6 +85,7 @@ export function CartaoMeta({ acompanhamento, indice, aoAbrir, aoRegistrarPreco, 
               tendencia={analysis.tendencia}
               legenda={LEGENDA_VARIACAO_TOTAL_META}
               legendaAbaixo
+              separarPercentual
             />
           ) : (
             <span className={styles.firstOnly}>Primeiro registro</span>
@@ -106,35 +113,41 @@ export function CartaoMeta({ acompanhamento, indice, aoAbrir, aoRegistrarPreco, 
           </Selo>
 
           <span className={styles.actions}>
-            {goal.url ? (
-              <a
+            <DicaAcao texto="Registrar preço">
+              <button
+                type="button"
                 className={styles.action}
-                href={goal.url}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label={`Abrir a página de ${goal.nome} em uma nova aba`}
+                aria-label={`Registrar um preço novo para ${goal.nome}`}
+                onClick={() => aoRegistrarPreco(acompanhamento)}
               >
-                <ExternalLink size={16} strokeWidth={2} />
-              </a>
+                <Plus size={16} strokeWidth={2} />
+              </button>
+            </DicaAcao>
+
+            {goal.url ? (
+              <DicaAcao texto="Abrir o site">
+                <a
+                  className={styles.action}
+                  href={goal.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label={`Abrir a página de ${goal.nome} em uma nova aba`}
+                >
+                  <ExternalLink size={16} strokeWidth={2} />
+                </a>
+              </DicaAcao>
             ) : null}
 
-            <button
-              type="button"
-              className={styles.action}
-              aria-label={`Registrar um preço novo para ${goal.nome}`}
-              onClick={() => aoRegistrarPreco(acompanhamento)}
-            >
-              <Plus size={16} strokeWidth={2} />
-            </button>
-
-            <button
-              type="button"
-              className={`${styles.action} ${styles.delete}`}
-              aria-label={`Excluir ${goal.nome}`}
-              onClick={() => aoExcluir(acompanhamento)}
-            >
-              <Trash2 size={16} strokeWidth={2} />
-            </button>
+            <DicaAcao texto="Excluir">
+              <button
+                type="button"
+                className={`${styles.action} ${styles.delete}`}
+                aria-label={`Excluir ${goal.nome}`}
+                onClick={() => aoExcluir(acompanhamento)}
+              >
+                <Trash2 size={16} strokeWidth={2} />
+              </button>
+            </DicaAcao>
           </span>
         </div>
       </div>

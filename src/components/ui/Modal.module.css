@@ -131,3 +131,12 @@
     transform: translateY(8px) scale(0.99);
   }
 }
+
+.fromOrigin,
+.fromOrigin .panel {
+  animation: none;
+}
+
+.fromOrigin .panel {
+  transform-origin: center;
+}

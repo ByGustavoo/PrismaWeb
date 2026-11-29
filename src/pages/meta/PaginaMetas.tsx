@@ -11,6 +11,8 @@ import {
   consultaMetaVazia,
   temFiltrosMetaAtivos,
   tomPreco,
+  classeTendenciaPreco,
+  iconeTendenciaPreco,
   rotuloResultadoMetas,
 } from '@/components/meta';
 import type { ResultadoFormularioMeta, ConsultaMeta } from '@/components/meta';
@@ -25,7 +27,14 @@ import { PARAMETRO_META } from '@/routes/caminhos';
 import { metaService } from '@/services';
 import type { AcompanhamentoMetaDTO, MetaDTO, SalvarMetaPrecoDTO, SituacaoMeta, Tendencia } from '@/types';
 import { formatarMoeda, formatarPercentual } from '@/utils/formatacao';
+import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './PaginaMetas.module.css';
+
+const ESPERA_CHAMADO_ANTES_DO_DETALHE_MS = 360;
+
+function movimentoReduzido(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 function tendenciaTotal(change: number, base: number): Tendencia {
   if (base <= 0 || Math.abs(change / base) <= 0.005) return 'ESTAVEL';
@@ -43,6 +52,10 @@ export function PaginaMetas() {
   );
   const [editing, setEditing] = useState<MetaDTO | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailOrigin, setDetailOrigin] = useState<DOMRect | null>(null);
+  const [arrivingId, setArrivingId] = useState<string | null>(null);
+  const [calledId, setCalledId] = useState<string | null>(null);
+  const gridRef = useRef<HTMLUListElement>(null);
   const [focusPriceForm, setFocusPriceForm] = useState(false);
   const [removing, setRemoving] = useState<AcompanhamentoMetaDTO | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,7 +72,10 @@ export function PaginaMetas() {
   useEffect(() => {
     const requested = searchParams.get(PARAMETRO_META);
     if (!requested) return;
-    setDetailId(requested);
+    setDetailId(null);
+    setDetailOrigin(null);
+    setCalledId(null);
+    setArrivingId(requested);
     setFocusPriceForm(true);
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
@@ -69,6 +85,39 @@ export function PaginaMetas() {
 
   const items = useMemo(() => dados?.itens ?? [], [dados]);
   const visible = useMemo(() => aplicarConsultaMeta(items, query), [items, query]);
+
+  useEffect(() => {
+    if (!arrivingId || !dados) return;
+
+    const card = gridRef.current?.querySelector<HTMLElement>(`[data-meta-id="${CSS.escape(arrivingId)}"]`);
+    if (!card || movimentoReduzido()) {
+      setArrivingId(null);
+      setDetailId(arrivingId);
+      return;
+    }
+
+    let cancelled = false;
+    let timer = 0;
+    const entrances = card.getAnimations().map((animation) => animation.finished.catch(() => undefined));
+
+    void Promise.all(entrances).then(() => {
+      if (cancelled) return;
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      setCalledId(arrivingId);
+
+      timer = window.setTimeout(() => {
+        card.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+        setDetailOrigin(card.getBoundingClientRect());
+        setDetailId(arrivingId);
+        setArrivingId(null);
+      }, ESPERA_CHAMADO_ANTES_DO_DETALHE_MS);
+    });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [arrivingId, dados]);
 
   const detail = useMemo(
     () => (detailId ? items.find((item) => item.meta.id === detailId) ?? null : null),
@@ -82,7 +131,16 @@ export function PaginaMetas() {
     setEditing(null);
   };
 
+  const closeDetail = () => {
+    setDetailId(null);
+    setDetailOrigin(null);
+    setCalledId(null);
+  };
+
   const openDetail = (tracking: AcompanhamentoMetaDTO, focusPrice = false) => {
+    setArrivingId(null);
+    setCalledId(null);
+    setDetailOrigin(null);
     setDetailId(tracking.meta.id);
     setFocusPriceForm(focusPrice);
   };
@@ -167,6 +225,7 @@ export function PaginaMetas() {
   const change = dados?.variacaoTotal ?? 0;
   const trend = tendenciaTotal(change, dados?.totalInicial ?? 0);
   const changePercent = dados && dados.totalInicial > 0 ? (change / dados.totalInicial) * 100 : 0;
+  const TrendIcon = iconeTendenciaPreco[trend];
 
   return (
     <>
@@ -242,9 +301,15 @@ export function PaginaMetas() {
               {
                 rotulo: 'Desde o primeiro registro',
                 valor: (
-                  <span className={styles.pair}>
-                    <ValorMonetario valor={change} tom={tomPreco(trend)} sinal="auto" contarAoAparecer />
-                    <span className={`${styles.percent} tabular`}>{formatarPercentual(Math.abs(changePercent))}</span>
+                  <span className={styles.changeBox}>
+                    <span className={juntarClasses(styles.pair, styles[classeTendenciaPreco[trend]])}>
+                      <TrendIcon className={styles.trendIcon} size={18} strokeWidth={2.25} aria-hidden="true" />
+                      <ValorMonetario valor={change} tom={tomPreco(trend)} sinal="auto" sinalJuntoAosAlgarismos contarAoAparecer />
+                      <span className={styles.separator} aria-hidden="true">
+                        —
+                      </span>
+                      <span className={`${styles.percent} tabular`}>{formatarPercentual(Math.abs(changePercent))}</span>
+                    </span>
                   </span>
                 ),
                 dica: trend === 'ALTA' ? 'A lista ficou mais cara' : trend === 'BAIXA' ? 'A lista ficou mais barata' : 'A lista não mudou de preço',
@@ -280,12 +345,13 @@ export function PaginaMetas() {
                 />
               </Painel>
             ) : (
-              <ul className={styles.grid}>
+              <ul ref={gridRef} className={styles.grid}>
                 {visible.map((tracking, index) => (
                   <CartaoMeta
                     key={tracking.meta.id}
                     acompanhamento={tracking}
                     indice={index}
+                    chamado={calledId === tracking.meta.id}
                     aoAbrir={(item) => openDetail(item)}
                     aoRegistrarPreco={(item) => openDetail(item, true)}
                     aoExcluir={setRemoving}
@@ -307,15 +373,16 @@ export function PaginaMetas() {
 
       <ModalDetalheMeta
         acompanhamento={detail}
+        origem={detailOrigin}
         salvando={saving}
         focarFormularioPreco={focusPriceForm}
-        aoFechar={() => setDetailId(null)}
+        aoFechar={closeDetail}
         aoEditar={(tracking) => {
-          setDetailId(null);
+          closeDetail();
           setEditing(tracking.meta);
         }}
         aoExcluir={(tracking) => {
-          setDetailId(null);
+          closeDetail();
           setRemoving(tracking);
         }}
         aoMudarSituacao={handleStatusChange}

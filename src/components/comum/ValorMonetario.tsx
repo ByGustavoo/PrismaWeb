@@ -14,6 +14,7 @@ export interface ValorMonetarioProps {
   sinal?: 'auto' | 'plus' | 'minus' | 'none';
   animar?: boolean;
   contarAoAparecer?: boolean;
+  sinalJuntoAosAlgarismos?: boolean;
   className?: string;
 }
 
@@ -31,6 +32,7 @@ export function ValorMonetario({
   sinal = 'none',
   animar = false,
   contarAoAparecer = false,
+  sinalJuntoAosAlgarismos = false,
   className,
 }: ValorMonetarioProps) {
   const { valor: shown, executando } = useContagem(valor, contarAoAparecer);
@@ -38,18 +40,43 @@ export function ValorMonetario({
   const prefix = resolverSinal(shown, sinal);
   const { simbolo, algarismos } = formatarPartesMoeda(Math.abs(shown));
 
+  const sign = prefix ? (
+    <span
+      className={juntarClasses(
+        'tabular',
+        styles.sign,
+        prefix === '+' && styles.plus,
+        sinalJuntoAosAlgarismos && styles.signCentered,
+      )}
+    >
+      {prefix}
+    </span>
+  ) : null;
+  const digits =
+    animar && !executando ? (
+      <AlgarismosRolantes digits={algarismos} />
+    ) : (
+      <span className={juntarClasses('tabular', styles.digits, animar && styles.counting)}>{algarismos}</span>
+    );
+
   return (
     <span className={juntarClasses(styles.amount, styles[tom], styles[tamanho], className)}>
-      <span className={styles.prefix}>
-        {prefix ? (
-          <span className={juntarClasses('tabular', styles.sign, prefix === '+' && styles.plus)}>{prefix}</span>
-        ) : null}
-        <span className={styles.symbol}>{simbolo}</span>
-      </span>
-      {animar && !executando ? (
-        <AlgarismosRolantes digits={algarismos} />
+      {sinalJuntoAosAlgarismos ? (
+        <>
+          <span className={styles.symbol}>{simbolo}</span>
+          <span className={styles.prefix}>
+            {sign}
+            {digits}
+          </span>
+        </>
       ) : (
-        <span className={juntarClasses('tabular', styles.digits, animar && styles.counting)}>{algarismos}</span>
+        <>
+          <span className={styles.prefix}>
+            {sign}
+            <span className={styles.symbol}>{simbolo}</span>
+          </span>
+          {digits}
+        </>
       )}
     </span>
   );
