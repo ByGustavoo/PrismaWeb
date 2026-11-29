@@ -11,6 +11,7 @@ export { Interruptor } from './Interruptor';
 export { BarraProgresso } from './BarraProgresso';
 export type { TomProgresso } from './BarraProgresso';
 export { Modal } from './Modal';
+export { DicaAcao } from './DicaAcao';
 export { DialogoConfirmacao } from './DialogoConfirmacao';
 export { Tabela, ContainerTabela, CabecaTabela, CorpoTabela, LinhaTabela, CelulaCabecalho, Celula } from './Tabela';
 export { IndicadorGiratorio, Esqueleto, BlocoCarregando } from './Carregamento';

@@ -1,5 +1,6 @@
 import type { TomSelo } from '@/components/ui';
 import type { LeituraMeta, Opcao, SituacaoMeta } from '@/types';
+import { formatarPercentual } from '@/utils/formatacao';
 
 export const rotuloSituacaoMeta: Record<SituacaoMeta, string> = {
   ACOMPANHANDO: 'Em acompanhamento',
@@ -35,3 +36,9 @@ export const textoLeituraMeta: Record<LeituraMeta, string> = {
 };
 
 export const LEGENDA_VARIACAO_TOTAL_META = 'Desde o primeiro registro';
+
+export function comparacaoComPrecoInicial(percentual: number): string {
+  const rounded = Number(percentual.toFixed(1));
+  if (rounded === 0) return 'Igual ao preço inicial';
+  return `${formatarPercentual(Math.abs(rounded))} ${rounded > 0 ? 'mais caro' : 'mais barato'} que o preço inicial`;
+}

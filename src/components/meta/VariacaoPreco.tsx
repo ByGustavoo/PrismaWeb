@@ -1,10 +1,9 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { Selo } from '@/components/ui';
 import type { Tendencia } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { formatarPercentual } from '@/utils/formatacao';
-import { classeTendenciaPreco, tomPreco, tomSeloPreco, rotuloTendenciaPreco } from './aparencia';
+import { classeTendenciaPreco, iconeTendenciaPreco, tomPreco, tomSeloPreco, rotuloTendenciaPreco } from './aparencia';
 import styles from './VariacaoPreco.module.css';
 
 interface VariacaoPrecoProps {
@@ -26,7 +25,7 @@ export function VariacaoPreco({
   legendaAbaixo = false,
   separarPercentual = false,
 }: VariacaoPrecoProps) {
-  const Icon = tendencia === 'BAIXA' ? ArrowDownRight : tendencia === 'ALTA' ? ArrowUpRight : Minus;
+  const Icon = iconeTendenciaPreco[tendencia];
 
   if (tendencia === 'ESTAVEL') {
     return (

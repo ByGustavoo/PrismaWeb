@@ -21,6 +21,11 @@
   font-weight: 700;
 }
 
+.signCentered {
+  position: relative;
+  top: -0.15em;
+}
+
 .symbol {
   font-family: var(--font-ui);
   font-size: 0.68em;

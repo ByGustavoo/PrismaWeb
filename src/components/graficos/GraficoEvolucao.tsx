@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import type { CSSProperties } from 'react';
 import {
   Area,
   CartesianGrid,
@@ -17,20 +16,14 @@ import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
 import type { PontoEvolucaoDTO } from '@/types';
 import { formatarMoedaCompacta } from '@/utils/formatacao';
 import { DicaGrafico } from './DicaGrafico';
+import { DURACAO_ANIMACAO_SERIE_MS, formaPulso } from './PulsoGrafico';
 import styles from './GraficoEvolucao.module.css';
-
-const DURACAO_ANIMACAO_EVOLUCAO_MS = 800;
 
 interface GraficoEvolucaoProps {
   dados: PontoEvolucaoDTO[];
   altura?: number;
   rotuloValor?: string;
   pulsoNoUltimo?: number;
-}
-
-interface FormaPulso {
-  cx?: number;
-  cy?: number;
 }
 
 export function GraficoEvolucao({
@@ -90,7 +83,7 @@ export function GraficoEvolucao({
             fill={`url(#${gradientId})`}
             activeDot={{ r: 4, strokeWidth: 0 }}
             isAnimationActive={animar}
-            animationDuration={DURACAO_ANIMACAO_EVOLUCAO_MS}
+            animationDuration={DURACAO_ANIMACAO_SERIE_MS}
             animationEasing="ease-out"
           />
           <Line
@@ -103,7 +96,7 @@ export function GraficoEvolucao({
             dot={false}
             activeDot={{ r: 3, strokeWidth: 0 }}
             isAnimationActive={animar}
-            animationDuration={DURACAO_ANIMACAO_EVOLUCAO_MS}
+            animationDuration={DURACAO_ANIMACAO_SERIE_MS}
             animationEasing="ease-out"
           />
           {pulsoNoUltimo && ultimo ? (
@@ -112,27 +105,7 @@ export function GraficoEvolucao({
               x={ultimo.rotulo}
               y={ultimo.valor}
               ifOverflow="visible"
-              shape={({ cx, cy }: FormaPulso) =>
-                cx === undefined || cy === undefined ? (
-                  <g />
-                ) : (
-                  <g
-                    className={styles.pulse}
-                    style={{ '--atraso-pulso': `${animar ? DURACAO_ANIMACAO_EVOLUCAO_MS * 0.75 : 0}ms` } as CSSProperties}
-                  >
-                    <circle className={styles.pulseHalo} cx={cx} cy={cy} r={6} fill={palette.series[0]} />
-                    <circle
-                      className={styles.pulseDot}
-                      cx={cx}
-                      cy={cy}
-                      r={4.5}
-                      fill={palette.series[0]}
-                      stroke={palette.superficie}
-                      strokeWidth={2}
-                    />
-                  </g>
-                )
-              }
+              shape={formaPulso({ cor: palette.series[0], superficie: palette.superficie, animar })}
             />
           ) : null}
         </ComposedChart>

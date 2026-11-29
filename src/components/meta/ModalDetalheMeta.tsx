@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Check, ExternalLink, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
-import { ValorMonetario } from '@/components/comum';
+import { DURACAO_VOO_MOVIMENTACAO_MS, ValorMonetario, VooMovimentacao } from '@/components/comum';
 import { Selo, Botao, SeletorData, CampoTexto, Modal, CampoValor } from '@/components/ui';
-import { LEGENDA_VARIACAO_TOTAL_META, textoLeituraMeta, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
+import { LEGENDA_VARIACAO_TOTAL_META, comparacaoComPrecoInicial, textoLeituraMeta, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
 import { limitesTexto } from '@/constants/validacao';
 import { useIndicadoresRolagem } from '@/hooks/useIndicadoresRolagem';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { AcompanhamentoMetaDTO, MetaDTO, SalvarMetaPrecoDTO, SituacaoMeta } from '@/types';
+import type { AcompanhamentoMetaDTO, MetaDTO, MetaPrecoDTO, SalvarMetaPrecoDTO, SituacaoMeta } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { hojeISO } from '@/utils/data';
-import { formatarDataNumerica, formatarPercentual, interpretarEntradaValor } from '@/utils/formatacao';
+import { formatarDataNumerica, interpretarEntradaValor } from '@/utils/formatacao';
 import { erroValor, erroTexto } from '@/utils/validacao';
+import { revelarTopo } from '@/utils/rolagem';
 import { VariacaoPreco } from './VariacaoPreco';
 import { GraficoHistoricoPreco } from './GraficoHistoricoPreco';
 import { classeTendenciaPreco, tomLeitura, tomPreco } from './aparencia';
@@ -20,6 +21,7 @@ import styles from './ModalDetalheMeta.module.css';
 
 interface ModalDetalheMetaProps {
   acompanhamento: AcompanhamentoMetaDTO | null;
+  origem?: DOMRect | null;
   salvando: boolean;
   focarFormularioPreco: boolean;
   aoFechar: () => void;
@@ -33,6 +35,50 @@ interface FormularioPreco {
   preco: string;
   data: string;
   observacao: string;
+}
+
+interface EntradaHistorico {
+  entry: MetaPrecoDTO;
+  change: number;
+  percentage: number;
+  first: boolean;
+}
+
+interface ChegadaPreco {
+  chave: number;
+  ids: ReadonlySet<string>;
+  origem: DOMRect | null;
+}
+
+const ESPACO_CHEGADA_HISTORICO_PX = 160;
+
+function movimentoReduzido(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function conteudoEntrada({ entry, change, percentage, first }: EntradaHistorico) {
+  return (
+    <>
+      <span className={`${styles.entryDate} tabular`}>{formatarDataNumerica(entry.data)}</span>
+
+      <span className={styles.entryText}>
+        <ValorMonetario valor={entry.preco} tamanho="sm" />
+        {entry.observacao ? <span className={styles.entryNote}>{entry.observacao}</span> : null}
+      </span>
+
+      {first ? (
+        <span className={styles.entryFirst}>Primeiro registro</span>
+      ) : (
+        <VariacaoPreco
+          tamanho="sm"
+          separarPercentual
+          variacao={change}
+          percentual={percentage}
+          tendencia={change > 0 ? 'ALTA' : change < 0 ? 'BAIXA' : 'ESTAVEL'}
+        />
+      )}
+    </>
+  );
 }
 
 function formularioPrecoVazio(): FormularioPreco {
@@ -67,6 +113,7 @@ function validarPreco(form: FormularioPreco, goal: MetaDTO): ErrosCampos<Formula
 
 export function ModalDetalheMeta({
   acompanhamento,
+  origem = null,
   salvando,
   focarFormularioPreco,
   aoFechar,
@@ -77,6 +124,13 @@ export function ModalDetalheMeta({
 }: ModalDetalheMetaProps) {
   const [form, setForm] = useState<FormularioPreco>(formularioPrecoVazio);
   const priceRef = useRef<HTMLInputElement>(null);
+  const registerButtonRef = useRef<HTMLButtonElement>(null);
+  const arrivingRowRef = useRef<HTMLDivElement | null>(null);
+  const arrivedIdsRef = useRef(new Set<string>());
+  const pendingArrivalRef = useRef<{ ids: Set<string>; acompanhamento: AcompanhamentoMetaDTO } | null>(null);
+  const [waitingArrival, setWaitingArrival] = useState(false);
+  const [arrival, setArrival] = useState<ChegadaPreco | null>(null);
+  const [landedKey, setLandedKey] = useState<number | null>(null);
   const { erros, refFormulario, tocar, enviar, reiniciar } = useValidacaoFormulario(
     form,
     (values) => (acompanhamento ? validarPreco(values, acompanhamento.meta) : {}),
@@ -94,11 +148,46 @@ export function ModalDetalheMeta({
   }, [goalId, goalStatus, reiniciar]);
 
   useEffect(() => {
+    pendingArrivalRef.current = null;
+    arrivedIdsRef.current = new Set();
+    setWaitingArrival(false);
+    setArrival(null);
+  }, [goalId]);
+
+  useLayoutEffect(() => {
+    const pending = pendingArrivalRef.current;
+    if (!pending || acompanhamento === pending.acompanhamento) return;
+
+    pendingArrivalRef.current = null;
+    setWaitingArrival(false);
+    if (!acompanhamento) return;
+
+    setForm(formularioPrecoVazio());
+    reiniciar();
+
+    const ids = new Set(acompanhamento.meta.historico.map((entry) => entry.id).filter((id) => !pending.ids.has(id)));
+    if (ids.size === 0) return;
+    ids.forEach((id) => arrivedIdsRef.current.add(id));
+
+    const history = historyScroll.ref.current;
+    const source = priceRef.current ?? registerButtonRef.current;
+    const behavior: ScrollBehavior = movimentoReduzido() ? 'auto' : 'smooth';
+    const origin = history && source ? source.getBoundingClientRect() : null;
+    if (history) {
+      if (history.scrollTop > 0) history.scrollTo({ top: 0, behavior });
+      revelarTopo(history, ESPACO_CHEGADA_HISTORICO_PX, behavior);
+    }
+    setArrival((current) => ({ chave: (current?.chave ?? 0) + 1, ids, origem: origin }));
+  }, [acompanhamento, historyScroll.ref, reiniciar]);
+
+  const findArrivingRow = useCallback(() => arrivingRowRef.current, []);
+
+  useEffect(() => {
     if (!goalId || !focarFormularioPreco) return;
     priceRef.current?.focus();
   }, [goalId, focarFormularioPreco]);
 
-  const entries = useMemo(() => {
+  const entries = useMemo((): EntradaHistorico[] => {
     if (!acompanhamento) return [];
 
     return acompanhamento.meta.historico
@@ -116,9 +205,21 @@ export function ModalDetalheMeta({
 
   const { meta: goal, analise: analysis } = acompanhamento;
   const archived = goal.situacao !== 'ACOMPANHANDO';
+  const busy = salvando || waitingArrival;
+
+  const arrivingEntry = arrival ? entries.find(({ entry }) => arrival.ids.has(entry.id)) : undefined;
+  const plannedFlight =
+    arrival?.origem && arrivingEntry && !movimentoReduzido()
+      ? { entrada: arrivingEntry, origem: arrival.origem, chave: arrival.chave }
+      : null;
+  const flight = plannedFlight && landedKey !== plannedFlight.chave ? plannedFlight : null;
+  const arrivalDelay = plannedFlight ? DURACAO_VOO_MOVIMENTACAO_MS : 0;
 
   const handleRegister = async () => {
-    if (!enviar()) return;
+    if (busy || !enviar()) return;
+
+    pendingArrivalRef.current = { ids: new Set(goal.historico.map((entry) => entry.id)), acompanhamento };
+    setWaitingArrival(true);
 
     const ok = await aoAdicionarPreco(acompanhamento, {
       preco: interpretarEntradaValor(form.preco) ?? 0,
@@ -126,15 +227,16 @@ export function ModalDetalheMeta({
       ...(form.observacao.trim() ? { observacao: form.observacao.trim() } : {}),
     });
 
-    if (ok) {
-      setForm(formularioPrecoVazio());
-      reiniciar();
+    if (!ok) {
+      pendingArrivalRef.current = null;
+      setWaitingArrival(false);
     }
   };
 
   return (
     <Modal
       aberto
+      origem={origem}
       aoFechar={aoFechar}
       titulo={goal.nome}
       seloTitulo={
@@ -166,7 +268,7 @@ export function ModalDetalheMeta({
         <header className={styles.head}>
           <div className={styles.headMain}>
             <span className={styles.headLabel}>Preço atual</span>
-            <ValorMonetario valor={analysis.precoAtual} tamanho="lg" />
+            <ValorMonetario valor={analysis.precoAtual} tamanho="lg" animar />
             {analysis.quantidadeRegistros > 1 ? (
               <VariacaoPreco
                 variacao={analysis.variacao}
@@ -189,48 +291,59 @@ export function ModalDetalheMeta({
           <div>
             <dt>Preço inicial</dt>
             <dd>
-              <ValorMonetario valor={analysis.precoInicial} tamanho="sm" />
+              <ValorMonetario valor={analysis.precoInicial} tamanho="sm" animar />
             </dd>
           </div>
           <div>
             <dt>Menor preço</dt>
             <dd>
-              <ValorMonetario valor={analysis.menorPreco} tamanho="sm" tom="positive" />
+              <ValorMonetario valor={analysis.menorPreco} tamanho="sm" tom="positive" animar />
             </dd>
           </div>
           <div>
             <dt>Maior preço</dt>
             <dd>
-              <ValorMonetario valor={analysis.maiorPreco} tamanho="sm" tom="negative" />
+              <ValorMonetario valor={analysis.maiorPreco} tamanho="sm" tom="negative" animar />
             </dd>
           </div>
           <div>
             <dt>Preço médio</dt>
             <dd>
-              <ValorMonetario valor={analysis.precoMedio} tamanho="sm" tom="muted" />
+              <ValorMonetario valor={analysis.precoMedio} tamanho="sm" tom="muted" animar />
             </dd>
           </div>
           <div>
             <dt>Variação total</dt>
-            <dd className={juntarClasses(styles.pair, styles[classeTendenciaPreco[analysis.tendencia]])}>
-              <ValorMonetario valor={analysis.variacao} tamanho="sm" sinal="auto" tom={tomPreco(analysis.tendencia)} />
-              <span className={styles.pairSeparator} aria-hidden="true">
-                —
+            <dd className={juntarClasses(styles.change, styles[classeTendenciaPreco[analysis.tendencia]])}>
+              <ValorMonetario
+                valor={analysis.variacao}
+                tamanho="sm"
+                sinal="auto"
+                sinalJuntoAosAlgarismos
+                tom={tomPreco(analysis.tendencia)}
+                animar
+              />
+              <span className={styles.changeCaption}>
+                {comparacaoComPrecoInicial(analysis.variacaoPercentual)}
               </span>
-              <span className="tabular">{formatarPercentual(Math.abs(analysis.variacaoPercentual))}</span>
             </dd>
           </div>
           <div>
             <dt>Abaixo do maior preço</dt>
             <dd>
-              <ValorMonetario valor={analysis.economia} tamanho="sm" tom={analysis.economia > 0 ? 'positive' : 'muted'} />
+              <ValorMonetario valor={analysis.economia} tamanho="sm" tom={analysis.economia > 0 ? 'positive' : 'muted'} animar />
             </dd>
           </div>
         </dl>
 
         <div className={styles.chart}>
           {analysis.quantidadeRegistros > 1 ? (
-            <GraficoHistoricoPreco historico={goal.historico} precoMedio={analysis.precoMedio} tendencia={analysis.tendencia} />
+            <GraficoHistoricoPreco
+              historico={goal.historico}
+              precoMedio={analysis.precoMedio}
+              tendencia={analysis.tendencia}
+              {...(arrival ? { pulsoNoUltimo: arrival.chave } : {})}
+            />
           ) : (
             <p className={styles.chartHint}>
               A curva de evolução aparece a partir do segundo preço registrado. Consulte o produto de novo em alguns
@@ -240,12 +353,12 @@ export function ModalDetalheMeta({
         </div>
 
         <section className={styles.register} aria-labelledby="goal-register-title">
-          <h3 className={styles.sectionTitle} id="goal-register-title">
-            Registrar preço
-          </h3>
-          <p className={styles.sectionHint}>
-            Consultou de novo? Anote o valor. O preço anterior continua no histórico — é o que permite comparar.
-          </p>
+          <div className={styles.registerHead}>
+            <h3 className={styles.sectionTitle} id="goal-register-title">
+              Registrar preço
+            </h3>
+            <p className={styles.sectionHint}>Consultou de novo? Anote o valor — o anterior continua no histórico.</p>
+          </div>
 
           <form
             ref={refFormulario}
@@ -289,7 +402,7 @@ export function ModalDetalheMeta({
               erro={erros.observacao}
             />
 
-            <Botao type="submit" className={styles.registerButton} carregando={salvando}>
+            <Botao ref={registerButtonRef} type="submit" className={styles.registerButton} carregando={busy}>
               Registrar
             </Botao>
           </form>
@@ -315,28 +428,24 @@ export function ModalDetalheMeta({
                 {...(historyScroll.rolavel ? { tabIndex: 0 } : {})}
               >
                 <ul className={styles.history}>
-                  {entries.map(({ entry, change, percentage, first }, index) => (
-                    <li key={entry.id} className={juntarClasses(styles.entry, 'list-item-in')} style={{ '--i': index } as CSSProperties}>
-                      <span className={`${styles.entryDate} tabular`}>{formatarDataNumerica(entry.data)}</span>
-
-                      <span className={styles.entryText}>
-                        <ValorMonetario valor={entry.preco} tamanho="sm" />
-                        {entry.observacao ? <span className={styles.entryNote}>{entry.observacao}</span> : null}
-                      </span>
-
-                      {first ? (
-                        <span className={styles.entryFirst}>Primeiro registro</span>
-                      ) : (
-                        <VariacaoPreco
-                          tamanho="sm"
-                          separarPercentual
-                          variacao={change}
-                          percentual={percentage}
-                          tendencia={change > 0 ? 'ALTA' : change < 0 ? 'BAIXA' : 'ESTAVEL'}
-                        />
-                      )}
-                    </li>
-                  ))}
+                  {entries.map((entrada, index) => {
+                    const arriving = arrivedIdsRef.current.has(entrada.entry.id);
+                    return (
+                      <li
+                        key={entrada.entry.id}
+                        className={juntarClasses(styles.item, arriving ? styles.arriving : 'list-item-in')}
+                        style={
+                          arriving
+                            ? ({ '--atraso-chegada': `${arrivalDelay}ms` } as CSSProperties)
+                            : ({ '--i': index } as CSSProperties)
+                        }
+                      >
+                        <div ref={entrada === arrivingEntry ? arrivingRowRef : undefined} className={styles.entry}>
+                          {conteudoEntrada(entrada)}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             </div>
@@ -378,6 +487,17 @@ export function ModalDetalheMeta({
           </div>
         </div>
       </div>
+
+      {flight ? (
+        <VooMovimentacao
+          key={flight.chave}
+          origem={flight.origem}
+          destino={findArrivingRow}
+          aoPousar={() => setLandedKey(flight.chave)}
+        >
+          <div className={styles.entry}>{conteudoEntrada(flight.entrada)}</div>
+        </VooMovimentacao>
+      ) : null}
     </Modal>
   );
 }

@@ -90,23 +90,14 @@
   margin: 0;
 }
 
-.pair {
+.change {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+  flex-direction: column;
+  gap: 2px;
 }
 
-.pair.down {
-  color: var(--positive);
-}
-
-.pair.up {
-  color: var(--negative);
-}
-
-.pairSeparator {
+.changeCaption {
+  font-size: var(--fs-xs);
   color: var(--text-subtle);
 }
 
@@ -154,16 +145,82 @@
   list-style: none;
 }
 
-.entry {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
+.item {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
   border-bottom: 1px solid var(--border);
 }
 
-.entry:last-child {
+.item:last-child {
   border-bottom: none;
+}
+
+.entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-3) 0;
+}
+
+.arriving {
+  animation: abrirLinha var(--duration-slow) var(--ease-out) both;
+}
+
+.arriving::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--space-2) * -1);
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  opacity: 0;
+  pointer-events: none;
+  animation: destacarLinha 2200ms var(--ease-out) var(--atraso-chegada, 0ms) both;
+}
+
+.arriving .entry {
+  overflow: hidden;
+  animation: revelarLinha var(--duration-base) var(--ease-out) var(--atraso-chegada, 0ms) both;
+}
+
+.arriving .entry > :last-child {
+  animation: assentarVariacao var(--duration-slow) var(--ease-spring) calc(var(--atraso-chegada, 0ms) + 140ms) both;
+}
+
+@keyframes assentarVariacao {
+  from {
+    opacity: 0;
+    transform: translateX(10px) scale(0.85);
+  }
+}
+
+@keyframes abrirLinha {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes revelarLinha {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes destacarLinha {
+  0% {
+    opacity: 0;
+  }
+
+  10%,
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 .entryDate {
@@ -310,7 +367,7 @@
       'insight insight history'
       'chart chart history'
       'register register history';
-    gap: var(--space-5) var(--space-6);
+    gap: var(--space-4) var(--space-6);
     align-items: start;
   }
 
@@ -328,7 +385,9 @@
   .analysis {
     grid-area: analysis;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
     margin: 0;
+    padding: var(--space-3) var(--space-4);
   }
 
   .chart {
@@ -338,7 +397,23 @@
   .register {
     grid-area: register;
     margin-top: 0;
+    padding: var(--space-3) var(--space-4) var(--space-4);
     container-type: inline-size;
+  }
+
+  .registerHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .registerHead .sectionHint {
+    margin: 0;
+  }
+
+  .registerFields {
+    margin-top: var(--space-3);
   }
 
   @container (max-width: 639px) {
@@ -388,7 +463,9 @@
     flex: 1;
     min-height: 0;
     margin-right: calc(-1 * (var(--space-3) + var(--scrollbar-size)));
+    margin-left: calc(-1 * var(--space-2));
     padding-right: var(--space-3);
+    padding-left: var(--space-2);
     scrollbar-gutter: stable;
     overflow-x: hidden;
     overflow-y: auto;

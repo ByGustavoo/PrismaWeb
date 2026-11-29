@@ -155,12 +155,12 @@ video/             pacote Remotion do video de apresentacao (ver abaixo)
 src/
 ├── api/           clienteHttp, ErroApi, rotasApi
 ├── components/
-│   ├── ui/        Botao, Painel, CampoTexto, CampoValor, AreaTexto, CampoSelecao, SeletorData, Interruptor, Modal,
+│   ├── ui/        Botao, Painel, CampoTexto, CampoValor, AreaTexto, CampoSelecao, SeletorData, Interruptor, Modal, DicaAcao,
 │   │              DialogoConfirmacao, Selo, Tabela, BarraProgresso, Carregamento, EstadoVazio, Notificacao,
 │   │              Paginacao
 │   ├── comum/     ValorMonetario, MarcaPrisma, IndicadorVariacao, BarraResumo, HistoricoMovimentacoes, VooMovimentacao,
 │   │              ResultadoFiltros
-│   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado)
+│   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado), PulsoGrafico (pulso do ultimo ponto)
 │   ├── layout/    MenuLateral, Cabecalho, EspacoCabecalho, CabecalhoPagina, BuscaGlobal, SeletorPeriodo
 │   ├── boasVindas/ TelaBoasVindas, LinhaDoSaldo (fundo), transicaoBoasVindas (saida por View Transitions)
 │   ├── erro/      MolduraDeErro, SerieInterrompida (cena), LimiteDeErro, TelaDeFalha, FalhaNaTela
@@ -206,7 +206,8 @@ src/
 │                  recorrente, relatorio, sistema, tela
 ├── styles/        tokens.css, global.css
 ├── types/         comum/ (ID, TokenCor, Opcao), dto/<pacote>/<Nome>DTO.ts, enums/<Nome>.ts, index.ts
-└── utils/         juntarClasses, data, formatacao, validacao, foco, mascaraValor, falhaDeTela, paginacao
+└── utils/         juntarClasses, data, formatacao, validacao, foco, mascaraValor, falhaDeTela, paginacao,
+                   rolagem
 ```
 
 **Organizacao por pacote, como no PrismaAPI.** Cada camada (`components`, `pages`, `services`, `types/dto`,
@@ -274,7 +275,12 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
   respiro; o negativo e o `−` tipografico (U+2212), nao o hifen, e o `+` leva peso 700 (`.plus`).
   `formatarPercentualComSinal` usa o mesmo `−`, e o `IndicadorVariacao` separa sinal e numero
   (`formatarPartesPercentualComSinal`) com o mesmo respiro. O sinal fica na posicao do desenho da fonte:
-  subi-lo foi testado e recusado. Nao volte a deslocar o sinal.
+  subi-lo foi testado e recusado. Nao volte a deslocar o sinal. Excecao pedida pelo usuario: em Metas
+  ("Variação total" do detalhe e "Desde o primeiro registro" da `BarraResumo`) o sinal fica entre o
+  "R$" e os algarismos ("R$ −7,13"), por `sinalJuntoAosAlgarismos`; o resto do app segue "−R$". Nessa
+  variante, e so nela, o sinal sobe 0,15em (`.signCentered`), a pedido do usuario: no Archivo o centro do
+  "−" e do "+" a 0,8em fica 0,21em acima da linha de base e o dos algarismos a 0,34em, e a subida deixa o
+  sinal um pouco abaixo do meio exato, que e onde ele parece centrado.
 - **Dois modos de movimento que nao se sobrepoem.** `contarAoAparecer` conta de zero ate o valor uma
   vez, ao aparecer (`useContagem`); `animar` rola os algarismos quando o valor muda. Durante a contagem
   os digitos sao texto e as rodas assumem so no fim, no valor final (a roda assenta por transicao de
@@ -283,7 +289,8 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
   a `BarraResumo` do topo. Cartoes de lista nao contam. Excecao do `animar` (pedido do usuario): o
   cabecalho e a faixa de numeros do detalhe de investimento rolam ao registrar — reais pelo
   `ValorMonetario`, contagem, quantidade de acoes e data pelo `NumeroRolante` (a mesma roda, sem "R$";
-  separadores ficam parados). A trava de "ja contou" fecha na **chegada**, nunca na partida: o
+  separadores ficam parados) — e, pelo mesmo pedido, o preco atual e os seis numeros da analise do
+  detalhe da meta. A trava de "ja contou" fecha na **chegada**, nunca na partida: o
   `StrictMode` monta duas vezes no dev.
 - **O passo da roda e inteiro em pixels**: `--roll-step: round(1.12em, 4px)` em
   `ValorMonetario.module.css`. Com 1,12em cru cada algarismo parava numa fracao de pixel diferente e o
@@ -848,9 +855,10 @@ calculada.
   a linha abre espaco (`grid-template-rows`), uma replica dela (`VooMovimentacao`, portal com
   `requestAnimationFrame`, que segue a linha a cada quadro) sai do botao em arco e pousa exatamente
   sobre ela em `DURACAO_VOO_MOVIMENTACAO_MS`, e a linha aparece com destaque em `--accent-soft` que se
-  apaga. O historico rola ao topo e, empilhado, o modal rola ate ele. O `GraficoEvolucao` transiciona
-  em 800 ms e pulsa o ultimo ponto (`pulsoNoUltimo`), com a superficie em `overflow: visible`. Sob
-  movimento reduzido nao ha voo nem pulso.
+  apaga. O historico rola ao topo e, empilhado, o modal rola ate ele (`revelarTopo`, `utils/rolagem.ts`).
+  O `GraficoEvolucao` transiciona em `DURACAO_ANIMACAO_SERIE_MS` (800 ms) e pulsa o ultimo ponto
+  (`pulsoNoUltimo`, forma de `formaPulso` em `graficos/PulsoGrafico`), com a superficie em `overflow:
+  visible`. Sob movimento reduzido nao ha voo nem pulso. O detalhe da meta repete o mesmo registro.
 - **Onze classes de ativo** (`ClasseAtivo`), cada uma com token fixo em `corClasseAtivo`. `RDB` cobre
   caixinhas; `PREVIDENCIA`, PGBL e VGBL; `POUPANCA` usa `--palette-12` e o icone `HandCoins` (o 6 e
   vermelho, lido como perda). As tres tem dica propria (`dicaClasseAtivo`).
@@ -967,14 +975,26 @@ vitrine.
 - **`VariacaoPreco` e outro componente, nao o `IndicadorVariacao`** (nao unifique): preco que cai e
   verde, e ele sempre escreve "Baixou"/"Subiu" ao lado da seta. O "R$" tem o tamanho dos algarismos —
   unica excecao ao simbolo reduzido, feita no proprio modulo (`.amount > :first-child`). O percentual vai
-  num `Selo` no tom da variacao (`tomSeloPreco`). No historico (`separarPercentual`) e na "Variação
-  total" da analise (`.pairSeparator`) ha travessao entre valor e percentual, em `--text-subtle`; no
-  cartao e no cabecalho do detalhe, nao. A "Variação total" leva a cor da noticia (`tomPreco`) e nao tem
-  seta.
+  num `Selo` no tom da variacao (`tomSeloPreco`). No historico e no cartao (`separarPercentual`) ha
+  travessao entre valor e percentual, em `--text-subtle`; no cabecalho do detalhe, nao (ja ha um
+  travessao antes da legenda). O icone da tendencia sai de `iconeTendenciaPreco`, que o "Desde o primeiro
+  registro" da `BarraResumo` tambem usa: seta verde quando a lista baixou, vermelha quando subiu, e
+  travessao antes do percentual. Esse item mede a propria largura (`@container mudanca-lista`): abaixo
+  de 220px o percentual desce para a linha de baixo, sem o travessao (a 390px e a 820px transbordava). A "Variação total" da
+  analise e o preco atual menos o primeiro: leva a cor da noticia (`tomPreco`), nao tem seta, e o
+  percentual desce para uma linha que diz o que ele e ("17,0% mais barato que o preço inicial",
+  `comparacaoComPrecoInicial`) — o usuario nao entendia o "20,4%" solto ao lado do valor.
 - **A variacao diz em relacao a que e**: no cartao e no cabecalho do detalhe e desde o primeiro preco,
   com `legenda={LEGENDA_VARIACAO_TOTAL_META}` ("Desde o primeiro registro") — no cartao numa linha
   propria (`legendaAbaixo`), no modal ao lado do selo depois de travessao (abaixo de 600px desce, sem o
   travessao). No historico e em relacao a linha anterior, sem legenda.
+- **Acoes do cartao, nessa ordem: registrar preco (+), abrir o site e excluir**, cada uma com dica ao
+  parar o mouse ("Registrar preço", "Abrir o site", "Excluir"), pelo `DicaAcao` (`components/ui`): a dica
+  do produto, que o `title` do navegador nao substitui. Aparece **embaixo** do botao (pedido do usuario),
+  num portal no `body` com posicao fixa, presa a 8px das bordas da janela — dentro do cartao, o cartao
+  seguinte a cobria. Surge depois de 400 ms de mouse parado ou na hora com foco pelo teclado, some no
+  Escape, no clique, ao sair, ao rolar e ao redimensionar; e `aria-hidden`, porque o `aria-label` do
+  botao ja diz mais. No toque nao aparece.
 - **Cartao da meta**: preco logo abaixo do titulo e variacao sempre abaixo do preco (lado a lado nao
   cabia em 324px); a sobra de altura vai para baixo da curva (`margin-bottom: auto` em `.spark` e
   `.sparkHint`). A 320px o `.content` leva `min-width: 0` e o rodape quebra (`flex-wrap`, acoes em
@@ -992,6 +1012,39 @@ vitrine.
   variacao embaixo do preco; observacao por ultimo). O registro reage a propria largura (`@container`):
   abaixo de 640px Observação e "Registrar" descem.
 - A busca tem 220px e diz "Buscar nas metas"; Metas nao entra em `pageOwnsControls`.
+- **Registrar preco funciona como o registro de investimento** (ver Investimentos): o botao segura o
+  carregamento ate a lista nova chegar (a meta que volta do `recarregar` e outro objeto), a linha nova do
+  historico abre espaco e recebe o voo do `VooMovimentacao` a partir do botao, com o destaque em
+  `--accent-soft`; o `GraficoHistoricoPreco` estende a curva e pulsa o ultimo ponto, e os numeros rolam.
+  O voo sai do campo de preco (de onde o valor saiu), e a variacao da linha nova entra logo depois do
+  pouso (`assentarVariacao`). O grafico chega em duas fases, detectadas no render quando o historico
+  ganha um registro no fim (derivar em efeito faria o Recharts animar primeiro ate o valor final): a
+  curva abre espaco com o ponto novo no nivel do anterior (`DURACAO_ABERTURA_MS`) e so depois vai ate o
+  preco novo (`DURACAO_CHEGADA_MS`); o pulso e o rotulo com o preco ("R$ 28,75", `rotulo` do
+  `formaPulso`) aparecem na chegada. Os dados do grafico sao memorizados: um array novo a cada render
+  fazia o Recharts cancelar a animacao e saltar para o fim.
+- **O detalhe da meta cabe na altura do de investimento** (750px a 1920x903, contra 763px), para a
+  notificacao do registro ficar no canto, abaixo de "Editar" e "Fechar", e nao em cima deles. Por isso,
+  a partir de 1100px: linhas da grade a `--space-4`, analise com respiro de `--space-3`, grafico com 180px
+  (220px empilhado) e o titulo "Registrar preço" com a dica curta na mesma linha (`.registerHead`).
+  Deslocar a notificacao para o meio do rodape foi feito e recusado ("ficou no meio da tela"). Conteudo
+  novo no detalhe precisa manter essa altura, ou a notificacao volta a cobrir os botoes.
+- **A media do grafico de preco e uma referencia discreta, mas legivel**: tracejado fino (1px, `5 4`) em
+  `--text-subtle` (`textoEixo` da paleta), com o rotulo "Média R$ 32,18" a esquerda em 11px/500,
+  contornado na cor da superficie do modal (`superficieElevada`). Ja foi `--border-strong` so com
+  "Média" (o usuario nao a via) e `--text-muted` a 1,5px em 600 (chamava atencao demais). Linha e rotulo sao um grupo desenhado pela `shape` da
+  `ReferenceLine` e posto por `transform`, para deslizar ate a media nova ao registrar. O eixo Y usa
+  `formatadorEixoMoeda`: ganha uma casa quando dois rotulos compactos coincidiriam ("R$ 1,25 mil" e nao
+  "R$ 1,3 mil" duas vezes).
+  A linha do historico e um `.item` (grade que abre) com a `.entry` dentro; o `.historyScroll` devolve
+  `--space-2` a esquerda para o destaque nao ser cortado. O eixo X usa o indice como chave (dois precos
+  no mesmo dia teriam o mesmo rotulo, e o pulso cairia no primeiro).
+- **Chegar pelo aviso e uma transicao em tres tempos** (`?meta=<id>`): a lista entra, o cartao da meta
+  rola para a vista e acende (`chamado`: borda `--accent` e um anel que se expande) e, depois de
+  `ESPERA_CHAMADO_ANTES_DO_DETALHE_MS`, o detalhe cresce a partir do retangulo do cartao (`origem` do
+  `Modal`, que anima o painel de la ate o lugar e substitui o `rise`). O foco passa pelo botao do cartao
+  antes de o modal abrir, para voltar a ele ao fechar. Abaixo de 600px o modal continua sendo a folha que
+  sobe; sob movimento reduzido o detalhe abre direto. Clicar no cartao abre como antes, sem origem.
 - **Nao ha scraping nem atualizacao automatica de preco**; o link do produto abre numa aba nova.
 
 ## Relatorios

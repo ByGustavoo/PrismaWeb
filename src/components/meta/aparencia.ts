@@ -1,3 +1,5 @@
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { TomValorMonetario } from '@/components/comum';
 import type { TomSelo } from '@/components/ui';
 import type { LeituraMeta, Tendencia } from '@/types';
@@ -7,6 +9,12 @@ export function tomPreco(trend: Tendencia): TomValorMonetario {
   if (trend === 'ALTA') return 'negative';
   return 'muted';
 }
+
+export const iconeTendenciaPreco: Record<Tendencia, LucideIcon> = {
+  BAIXA: ArrowDownRight,
+  ALTA: ArrowUpRight,
+  ESTAVEL: Minus,
+};
 
 export const rotuloTendenciaPreco: Record<Tendencia, string> = {
   BAIXA: 'Baixou',
