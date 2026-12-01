@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as KeyboardEventReact, RefObject } from 'react';
+import type { AnimationEvent, CSSProperties, KeyboardEvent as KeyboardEventReact, RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDownLeft,
@@ -12,6 +12,7 @@ import {
   PiggyBank,
   Receipt,
   Repeat,
+  Settings2,
   Tag,
   TrendingDown,
   TrendingUp,
@@ -21,8 +22,15 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { EstadoVazio, IndicadorGiratorio } from '@/components/ui';
-import { opcoesAdiamentoAviso } from '@/constants/aviso/aviso';
+import {
+  ENTRADAS_ESCALONADAS_PAINEL_AVISOS,
+  ESPERA_MAXIMA_SAIDA_PAINEL_AVISOS_MS,
+  gruposSeveridadeAviso,
+  opcoesAdiamentoAviso,
+} from '@/constants/aviso/aviso';
 import { useCliqueFora } from '@/hooks/useCliqueFora';
+import { useIndicadoresRolagem } from '@/hooks/useIndicadoresRolagem';
+import { caminhos } from '@/routes/caminhos';
 import { avisoService } from '@/services';
 import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
@@ -50,6 +58,14 @@ const classePorSeveridade: Record<SeveridadeAviso, string> = {
   ATENCAO: 'attention',
   INFO: 'info',
 };
+
+interface GrupoDeAvisos {
+  severidade: SeveridadeAviso;
+  titulo: string;
+  resumo: string;
+  avisos: AvisoDTO[];
+  inicio: number;
+}
 
 interface PainelAvisosProps {
   aberto: boolean;
@@ -92,6 +108,50 @@ function rotuloDosNovos(quantidade: number): string {
 function rotuloDoEstado(aviso: AvisoDTO): string | null {
   if (aviso.estado === 'ADIADO' && aviso.adiadoAte) return `Adiado até ${formatarDataCurta(aviso.adiadoAte)}`;
   return aviso.estado === 'LIDO' ? 'Lido' : null;
+}
+
+function agruparPorSeveridade(avisos: AvisoDTO[]): GrupoDeAvisos[] {
+  let inicio = 0;
+  return gruposSeveridadeAviso.flatMap((grupo) => {
+    const doGrupo = avisos.filter((aviso) => aviso.severidade === grupo.severidade);
+    if (doGrupo.length === 0) return [];
+    const montado = {
+      severidade: grupo.severidade,
+      titulo: grupo.titulo,
+      resumo: grupo.resumo(doGrupo.length),
+      avisos: doGrupo,
+      inicio,
+    };
+    inicio += doGrupo.length;
+    return [montado];
+  });
+}
+
+function atrasoDeEntrada(indice: number): CSSProperties {
+  return { '--i': Math.min(indice, ENTRADAS_ESCALONADAS_PAINEL_AVISOS) } as CSSProperties;
+}
+
+function movimentoReduzido(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function usePresencaDoPainel(aberto: boolean) {
+  const [montado, setMontado] = useState(aberto);
+
+  useEffect(() => {
+    if (aberto) {
+      setMontado(true);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setMontado(false), ESPERA_MAXIMA_SAIDA_PAINEL_AVISOS_MS);
+    return () => window.clearTimeout(timer);
+  }, [aberto]);
+
+  const aoTerminarAnimacao = (event: AnimationEvent<HTMLDivElement>) => {
+    if (!aberto && event.target === event.currentTarget) setMontado(false);
+  };
+
+  return { visivel: aberto || montado, saindo: !aberto && montado, aoTerminarAnimacao };
 }
 
 function useFecharComEscape(aberto: boolean, aoFechar: () => void) {
@@ -208,7 +268,11 @@ function CabecalhoAvisos({
         <h2 ref={titleRef} className={styles.title} tabIndex={-1}>
           Avisos
         </h2>
-        {carregou ? <span className={styles.count}>{rotuloDosNovos(novos)}</span> : null}
+        {carregou ? (
+          <span className={juntarClasses(styles.count, novos > 0 && styles.countFresh, 'tabular')}>
+            {rotuloDosNovos(novos)}
+          </span>
+        ) : null}
       </div>
       {novos > 0 ? (
         <button type="button" className={styles.markAll} onClick={aoMarcarTodos} disabled={marcandoTodos}>
@@ -217,6 +281,68 @@ function CabecalhoAvisos({
         </button>
       ) : null}
     </header>
+  );
+}
+
+function ResumoDosGrupos({ grupos, aoIrPara }: { grupos: GrupoDeAvisos[]; aoIrPara: (severidade: SeveridadeAviso) => void }) {
+  return (
+    <nav className={styles.summary} aria-label="Ir para um grupo de avisos">
+      {grupos.map((grupo, indice) => (
+        <button
+          key={grupo.severidade}
+          type="button"
+          className={juntarClasses(styles.summaryChip, styles[classePorSeveridade[grupo.severidade]], 'list-item-in')}
+          style={atrasoDeEntrada(indice)}
+          onClick={() => aoIrPara(grupo.severidade)}
+        >
+          <span className={styles.dot} aria-hidden="true" />
+          <span className="tabular">{grupo.resumo}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function GrupoNovos({
+  grupo,
+  busyId,
+  aoNavegar,
+  aoMarcarComoLido,
+  aoAdiar,
+}: {
+  grupo: GrupoDeAvisos;
+  busyId: string | null;
+  aoNavegar: () => void;
+  aoMarcarComoLido: (alert: AvisoDTO) => void;
+  aoAdiar: (alert: AvisoDTO, dias: number) => void;
+}) {
+  const tituloId = useId();
+
+  return (
+    <section
+      className={juntarClasses(styles.group, styles[classePorSeveridade[grupo.severidade]])}
+      aria-labelledby={tituloId}
+      data-grupo-aviso={grupo.severidade}
+    >
+      <h3 id={tituloId} className={styles.groupTitle}>
+        <span className={styles.dot} aria-hidden="true" />
+        {grupo.titulo}
+        <span className={juntarClasses(styles.groupCount, 'tabular')}>{grupo.avisos.length}</span>
+      </h3>
+      <ul className={styles.list}>
+        {grupo.avisos.map((alert, index) => (
+          <LinhaAviso
+            key={alert.id}
+            aviso={alert}
+            indice={grupo.inicio + index}
+            ocupado={busyId === alert.id}
+            aoNavegar={aoNavegar}
+            aoMarcarComoLido={() => aoMarcarComoLido(alert)}
+            aoAdiar={(dias) => aoAdiar(alert, dias)}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -269,6 +395,17 @@ function GrupoLidos({
   );
 }
 
+function RodapeAvisos({ aoNavegar }: { aoNavegar: () => void }) {
+  return (
+    <footer className={styles.footer}>
+      <Link className={styles.footerLink} to={caminhos.configuracoes} onClick={aoNavegar}>
+        <Settings2 size={15} strokeWidth={2} aria-hidden="true" />
+        Preferências de avisos
+      </Link>
+    </footer>
+  );
+}
+
 export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvisosProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -276,9 +413,11 @@ export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvis
   const { estaOculto } = useTelas();
   const [showRead, setShowRead] = useState(false);
   const readListId = useId();
+  const { visivel, saindo, aoTerminarAnimacao } = usePresencaDoPainel(aberto);
 
   const alerts = (dados ?? []).filter((alert) => !alert.rota || !estaOculto(alert.rota));
-  const fresh = alerts.filter((alert) => alert.estado === 'NOVO');
+  const grupos = agruparPorSeveridade(alerts.filter((alert) => alert.estado === 'NOVO'));
+  const fresh = grupos.flatMap((grupo) => grupo.avisos);
   const read = alerts.filter((alert) => alert.estado !== 'NOVO');
 
   useEffect(() => {
@@ -286,14 +425,30 @@ export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvis
   }, [fresh.length, aoMudarQuantidade]);
 
   const acoes = useAcoesDosAvisos({ fresh, panelRef, titleRef });
+  const rolagem = useIndicadoresRolagem<HTMLDivElement>([visivel, dados !== null, alerts.length, showRead]);
 
   useCliqueFora(aberto, [panelRef, '[data-notifications-trigger]'], aoFechar);
   useFecharComEscape(aberto, aoFechar);
 
-  if (!aberto) return null;
+  if (!visivel) return null;
+
+  const irParaGrupo = (severidade: SeveridadeAviso) => {
+    const area = rolagem.ref.current;
+    const secao = area?.querySelector<HTMLElement>(`[data-grupo-aviso="${severidade}"]`);
+    if (!area || !secao) return;
+    area.scrollTo({ top: secao.offsetTop, behavior: movimentoReduzido() ? 'auto' : 'smooth' });
+    secao.querySelector<HTMLElement>('[data-aviso-novo]')?.focus({ preventScroll: true });
+  };
 
   return (
-    <div ref={panelRef} className={styles.panel} role="dialog" aria-label="Avisos">
+    <div
+      ref={panelRef}
+      className={juntarClasses(styles.panel, saindo && styles.panelLeaving)}
+      role="dialog"
+      aria-label="Avisos"
+      onAnimationEnd={aoTerminarAnimacao}
+      {...(saindo ? { inert: '' } : {})}
+    >
       <CabecalhoAvisos
         titleRef={titleRef}
         carregou={dados !== null}
@@ -301,6 +456,8 @@ export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvis
         marcandoTodos={acoes.markingAll}
         aoMarcarTodos={acoes.markAllAsRead}
       />
+
+      {grupos.length > 1 ? <ResumoDosGrupos grupos={grupos} aoIrPara={irParaGrupo} /> : null}
 
       {carregando && !dados ? (
         <div className={styles.state}>
@@ -315,40 +472,41 @@ export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvis
           <EstadoVazio titulo="Nenhum aviso" descricao="Nada exige sua atenção no momento." />
         </div>
       ) : (
-        <div className={styles.scroll}>
-          {fresh.length === 0 ? (
-            <div className={styles.allRead}>
-              <EstadoVazio titulo="Tudo lido" descricao="Os avisos voltam aqui quando a situação deles mudar." />
-            </div>
-          ) : (
-            <ul className={styles.list}>
-              {fresh.map((alert, index) => (
-                <LinhaAviso
-                  key={alert.id}
-                  aviso={alert}
-                  indice={index}
-                  ocupado={acoes.busyId === alert.id}
+        <div className={styles.scrollFrame} {...(rolagem.abaixo ? { 'data-abaixo': '' } : {})}>
+          <div ref={rolagem.ref} className={styles.scroll} onScroll={rolagem.medir}>
+            {fresh.length === 0 ? (
+              <div className={styles.allRead}>
+                <EstadoVazio titulo="Tudo lido" descricao="Os avisos voltam aqui quando a situação deles mudar." />
+              </div>
+            ) : (
+              grupos.map((grupo) => (
+                <GrupoNovos
+                  key={grupo.severidade}
+                  grupo={grupo}
+                  busyId={acoes.busyId}
                   aoNavegar={aoFechar}
-                  aoMarcarComoLido={() => acoes.markAsRead(alert)}
-                  aoAdiar={(dias) => acoes.snooze(alert, dias)}
+                  aoMarcarComoLido={acoes.markAsRead}
+                  aoAdiar={acoes.snooze}
                 />
-              ))}
-            </ul>
-          )}
+              ))
+            )}
 
-          {read.length > 0 ? (
-            <GrupoLidos
-              read={read}
-              busyId={acoes.busyId}
-              showRead={showRead}
-              readListId={readListId}
-              aoAlternar={() => setShowRead((value) => !value)}
-              aoNavegar={aoFechar}
-              aoDevolver={acoes.restore}
-            />
-          ) : null}
+            {read.length > 0 ? (
+              <GrupoLidos
+                read={read}
+                busyId={acoes.busyId}
+                showRead={showRead}
+                readListId={readListId}
+                aoAlternar={() => setShowRead((value) => !value)}
+                aoNavegar={aoFechar}
+                aoDevolver={acoes.restore}
+              />
+            ) : null}
+          </div>
         </div>
       )}
+
+      <RodapeAvisos aoNavegar={aoFechar} />
     </div>
   );
 }
@@ -360,7 +518,7 @@ function ConteudoDoAviso({ aviso }: { aviso: AvisoDTO }) {
   return (
     <>
       <span className={juntarClasses(styles.icon, styles[classePorSeveridade[aviso.severidade]])} aria-hidden="true">
-        <Icon size={15} strokeWidth={2} />
+        <Icon size={16} strokeWidth={2} />
       </span>
 
       <span className={styles.text}>
@@ -370,7 +528,7 @@ function ConteudoDoAviso({ aviso }: { aviso: AvisoDTO }) {
       </span>
 
       <span className={styles.meta}>
-        {aviso.valor === undefined ? null : <ValorMonetario valor={aviso.valor} tamanho="sm" tom="muted" />}
+        {aviso.valor === undefined ? null : <ValorMonetario valor={aviso.valor} tamanho="sm" />}
         <span className={juntarClasses(styles.date, 'tabular')}>{formatarDataCurta(aviso.data)}</span>
       </span>
     </>
@@ -474,8 +632,14 @@ function LinhaAviso({ aviso, indice, ocupado, aoNavegar, aoMarcarComoLido, aoAdi
 
   return (
     <li
-      className={juntarClasses(styles.row, 'list-item-in', !fresh && styles.rowRead, ocupado && styles.rowBusy)}
-      style={{ '--i': indice } as CSSProperties}
+      className={juntarClasses(
+        styles.row,
+        'list-item-in',
+        !fresh && styles.rowRead,
+        ocupado && styles.rowBusy,
+        choosingSnooze && styles.rowSnoozing,
+      )}
+      style={atrasoDeEntrada(indice)}
       aria-busy={ocupado}
     >
       {aviso.rota ? (

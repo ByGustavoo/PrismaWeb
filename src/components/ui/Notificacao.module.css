@@ -4,6 +4,8 @@
   bottom: calc(var(--space-5) - var(--space-3));
   z-index: var(--z-toast);
   --largura-minima: min(400px, calc(100vw - var(--space-8)));
+  --entrada-x: 48px;
+  --entrada-y: 0px;
   max-width: min(560px, calc(100vw - var(--space-8)));
   pointer-events: none;
 }
@@ -24,7 +26,7 @@
   max-width: 100%;
   padding-bottom: var(--space-3);
   pointer-events: auto;
-  animation: expand var(--duration-slow) var(--ease-out);
+  animation: abrirEspaco 380ms var(--ease-out);
 }
 
 .clip {
@@ -52,8 +54,9 @@
   opacity: calc(1 - var(--deslize-fracao, 0));
   transition:
     transform var(--duration-base) var(--ease-out),
+    translate var(--duration-base) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out);
-  animation: enter var(--duration-slow) var(--ease-spring);
+  animation: entrarNotificacao 520ms var(--ease-spring);
 }
 
 .toast.paused {
@@ -82,23 +85,89 @@
   --tone-soft: var(--warning-soft);
 }
 
+.info {
+  --tone: var(--accent);
+  --tone-text: var(--accent);
+  --tone-soft: var(--accent-soft);
+}
+
 .badge {
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  margin-top: calc((var(--fs-base) * var(--lh-snug) - 24px) / 2);
+  width: 32px;
+  height: 32px;
   color: var(--tone-text);
   background-color: var(--tone-soft);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
+  animation: surgirSelo 460ms var(--ease-spring) 80ms backwards;
+}
+
+.badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: haloSelo 720ms var(--ease-out) 200ms;
+}
+
+.badge svg {
+  overflow: visible;
+}
+
+.success .badge path {
+  stroke-dasharray: 24;
+  animation: desenharTraco 340ms var(--ease-out) 240ms backwards;
+}
+
+.error .badge {
+  animation:
+    surgirSelo 460ms var(--ease-spring) 80ms backwards,
+    tremerSelo 380ms var(--ease-out) 560ms;
+}
+
+.error .badge path {
+  --comprimento-traco: 18;
+  stroke-dasharray: 18;
+  animation: desenharTraco 260ms var(--ease-out) 240ms backwards;
+}
+
+.error .badge path:nth-child(2) {
+  animation-delay: 340ms;
+}
+
+.warning .badge svg {
+  transform-origin: 50% 80%;
+  animation: balancarAlerta 680ms var(--ease-out) 260ms;
+}
+
+.info .badge svg {
+  animation: subirInfo 420ms var(--ease-spring) 220ms backwards;
+}
+
+.pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: pulsoRepeticao 760ms var(--ease-out);
 }
 
 .text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   flex: 1;
   min-width: 0;
+  min-height: 32px;
   overflow-wrap: anywhere;
   text-wrap: pretty;
+  animation: surgirTexto 420ms var(--ease-out) 70ms backwards;
 }
 
 .title {
@@ -107,6 +176,20 @@
   font-size: var(--fs-base);
   font-weight: 600;
   line-height: var(--lh-snug);
+}
+
+.repeat {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tone-soft);
+  color: var(--tone-text);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 18px;
+  vertical-align: 1px;
+  animation: surgirRepeticao 360ms var(--ease-spring);
 }
 
 .description {
@@ -123,7 +206,7 @@
   flex-shrink: 0;
   width: 28px;
   height: 28px;
-  margin-top: calc((var(--fs-base) * var(--lh-snug) - 28px) / 2);
+  margin-top: 2px;
   color: var(--text-subtle);
   border-radius: var(--radius-sm);
   transition:
@@ -145,6 +228,11 @@
 }
 
 @media (hover: hover) {
+  .toast:hover {
+    border-color: var(--border-strong);
+    translate: 0 -2px;
+  }
+
   .close:hover {
     color: var(--text);
     background-color: var(--surface-muted);
@@ -178,44 +266,142 @@
 
 .leaving {
   pointer-events: none;
-  animation: collapse var(--duration-slow) var(--ease-out) forwards;
+  animation: fecharEspaco 300ms var(--ease-out) 120ms forwards;
 }
 
 .leaving .toast {
-  animation: leave var(--duration-base) var(--ease-out) forwards;
+  animation: sairNotificacao 260ms var(--ease-in) forwards;
 }
 
-@keyframes expand {
+@keyframes abrirEspaco {
   from {
     grid-template-rows: 0fr;
     padding-bottom: 0;
   }
 }
 
-@keyframes enter {
+@keyframes entrarNotificacao {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translate(var(--entrada-x), var(--entrada-y)) scale(0.94);
+  }
+  40% {
+    opacity: 1;
   }
 }
 
-@keyframes leave {
+@keyframes surgirSelo {
   from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-25deg);
+  }
+}
+
+@keyframes haloSelo {
+  from {
+    opacity: 0.7;
+    box-shadow: 0 0 0 0 var(--tone);
+  }
+  to {
+    opacity: 0;
+    box-shadow: 0 0 0 9px var(--tone);
+  }
+}
+
+@keyframes desenharTraco {
+  from {
+    stroke-dashoffset: var(--comprimento-traco, 24);
+  }
+}
+
+@keyframes tremerSelo {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -2px 0;
+  }
+  40% {
+    translate: 2px 0;
+  }
+  60% {
+    translate: -1.5px 0;
+  }
+  80% {
+    translate: 1px 0;
+  }
+}
+
+@keyframes balancarAlerta {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  15% {
+    rotate: -14deg;
+  }
+  35% {
+    rotate: 11deg;
+  }
+  55% {
+    rotate: -6deg;
+  }
+  75% {
+    rotate: 3deg;
+  }
+}
+
+@keyframes subirInfo {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes surgirRepeticao {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes surgirTexto {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+@keyframes pulsoRepeticao {
+  from {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--tone-soft) 70%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--tone);
+  }
+  to {
+    opacity: 0;
+    box-shadow: inset 0 0 0 1.5px var(--tone);
+  }
+}
+
+@keyframes sairNotificacao {
+  from {
+    opacity: calc(1 - var(--deslize-fracao, 0));
     transform: translateX(var(--deslize, 0px));
   }
   to {
     opacity: 0;
-    transform: translateX(calc(var(--deslize, 0px) + 32px));
+    transform: translateX(calc(var(--deslize, 0px) + 60%)) scale(0.98);
   }
 }
 
-@keyframes collapse {
-  0%,
-  35% {
+@keyframes fecharEspaco {
+  from {
     grid-template-rows: 1fr;
     padding-bottom: var(--space-3);
   }
-  100% {
+  to {
     grid-template-rows: 0fr;
     padding-bottom: 0;
   }
@@ -235,6 +421,8 @@
     right: var(--space-3);
     bottom: env(safe-area-inset-bottom, 0px);
     left: var(--space-3);
+    --entrada-x: 0px;
+    --entrada-y: 32px;
     max-width: none;
   }
 
