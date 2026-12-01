@@ -302,7 +302,6 @@ function AnaliseDaMeta({ analysis }: { analysis: AnaliseMetaDTO }) {
             valor={analysis.variacao}
             tamanho="sm"
             sinal="auto"
-            sinalJuntoAosAlgarismos
             tom={tomPreco(analysis.tendencia)}
             animar
           />

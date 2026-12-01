@@ -1,8 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { Tendencia, VariacaoDTO } from '@/types';
-import { ValorMonetario } from './ValorMonetario';
+import { PercentualComSinal, ValorMonetario } from './ValorMonetario';
 import { juntarClasses } from '@/utils/juntarClasses';
-import { formatarPartesPercentualComSinal } from '@/utils/formatacao';
 import styles from './IndicadorVariacao.module.css';
 
 interface IndicadorVariacaoProps {
@@ -28,20 +27,9 @@ export function IndicadorVariacao({ variacao, legenda, sentidoFavoravel = 'ALTA'
       {variacao.percentual === undefined ? (
         <ValorMonetario valor={variacao.diferenca} tamanho="sm" sinal="auto" className={styles.amount} />
       ) : (
-        <Percentual valor={variacao.percentual} />
+        <PercentualComSinal valor={variacao.percentual} />
       )}
       {legenda ? <span className={styles.caption}>{legenda}</span> : null}
-    </span>
-  );
-}
-
-function Percentual({ valor }: { valor: number }) {
-  const { sinal, numero } = formatarPartesPercentualComSinal(valor);
-
-  return (
-    <span className="tabular">
-      {sinal ? <span className={styles.sign}>{sinal}</span> : null}
-      {numero}
     </span>
   );
 }

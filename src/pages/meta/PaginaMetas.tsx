@@ -246,7 +246,7 @@ function VariacaoDaLista({ dados }: { dados: ResumoMetasDTO }) {
     <span className={styles.changeBox}>
       <span className={juntarClasses(styles.pair, styles[classeTendenciaPreco[trend]])}>
         <TrendIcon className={styles.trendIcon} size={18} strokeWidth={2.25} aria-hidden="true" />
-        <ValorMonetario valor={change} tom={tomPreco(trend)} sinal="auto" sinalJuntoAosAlgarismos contarAoAparecer />
+        <ValorMonetario valor={change} tom={tomPreco(trend)} sinal="auto" contarAoAparecer />
         <span className={styles.separator} aria-hidden="true">
           —
         </span>
