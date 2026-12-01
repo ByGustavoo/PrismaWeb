@@ -124,13 +124,20 @@ export function ItemNotificacao({ notificacao, pausado, aoDispensar }: ItemNotif
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
         >
-          <span className={styles.badge} aria-hidden="true">
-            <Icon size={14} strokeWidth={2.5} />
+          {versao > 0 ? <span key={`pulso-${versao}`} className={styles.pulse} aria-hidden="true" /> : null}
+          <span key={`selo-${versao}`} className={styles.badge} aria-hidden="true">
+            <Icon size={16} strokeWidth={2.25} />
           </span>
           <div className={styles.text}>
             <p className={styles.title}>
               <span className="visually-hidden">{rotuloVariante[variante]}: </span>
               {titulo}
+              {versao > 0 ? (
+                <span key={`repeticao-${versao}`} className={juntarClasses(styles.repeat, 'tabular')}>
+                  <span aria-hidden="true">{versao + 1}×</span>
+                  <span className="visually-hidden">, {versao + 1} vezes</span>
+                </span>
+              ) : null}
             </p>
             {descricao ? <p className={styles.description}>{descricao}</p> : null}
           </div>

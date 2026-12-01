@@ -137,6 +137,15 @@
   }
 }
 
+.bellButton[aria-expanded='true'] {
+  background-color: var(--surface-muted);
+  color: var(--text);
+}
+
+.bellButton[aria-expanded='true'] .badgeCount {
+  --badge-ring: var(--surface-muted);
+}
+
 .bell {
   overflow: visible;
   transform-origin: 50% 2px;

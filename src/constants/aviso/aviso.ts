@@ -1,7 +1,33 @@
-import type { Opcao, TipoAviso } from '@/types';
+import type { Opcao, SeveridadeAviso, TipoAviso } from '@/types';
 
 export const DIAS_HORIZONTE_AVISOS = 15;
 export const AVISOS_MAXIMO_NO_CONTADOR = 99;
+export const ESPERA_MAXIMA_SAIDA_PAINEL_AVISOS_MS = 400;
+export const ENTRADAS_ESCALONADAS_PAINEL_AVISOS = 6;
+
+interface GrupoSeveridadeAviso {
+  severidade: SeveridadeAviso;
+  titulo: string;
+  resumo: (quantidade: number) => string;
+}
+
+export const gruposSeveridadeAviso: GrupoSeveridadeAviso[] = [
+  {
+    severidade: 'CRITICO',
+    titulo: 'Urgentes',
+    resumo: (quantidade) => (quantidade === 1 ? '1 urgente' : `${quantidade} urgentes`),
+  },
+  {
+    severidade: 'ATENCAO',
+    titulo: 'Pedem atenção',
+    resumo: (quantidade) => `${quantidade} de atenção`,
+  },
+  {
+    severidade: 'INFO',
+    titulo: 'Para acompanhar',
+    resumo: (quantidade) => `${quantidade} para acompanhar`,
+  },
+];
 
 export type ControleTipoAviso = 'limiteCartao' | 'lembreteInvestimento' | 'lembreteMeta';
 

@@ -1144,15 +1144,28 @@ Toda confirmacao ou falha passa por `useNotificacoes()` (`ProvedorNotificacoes`)
   barra esmaece para 40% da cor (`--tone-edge`), por cor e nao `opacity`. Sob movimento reduzido a barra
   some e o tempo continua.
 - **A cor do tipo fica so na barra de baixo e no icone.** Nao reintroduza borda, faixa lateral nem
-  contorno colorido.
+  contorno colorido. O icone e o mesmo selo das linhas do sino: quadrado de 32px em `--radius-sm`, fundo
+  `--tone-soft` e contorno interno do tom a 22%; o texto se centra nele (`min-height: 32px`). O circulo
+  de 24px de antes ficava timido ao lado do titulo.
+- **Repeticao vira contador**: a mesma mensagem de novo mostra "2×", "3×" ao lado do titulo, no tom
+  (`versao + 1`), alem do pulso. No hover (so com mouse) o cartao sobe 2px pela propriedade `translate`,
+  que nao briga com o `transform` do deslize.
 - **No toque**: segurar pausa, deslizar para a direita mais que `DISTANCIA_DESLIZE_DISPENSA_PX`
   dispensa; o fechar tem area ampliada.
 - **Largura do texto, de 400px a 560px** (`--largura-minima` e `max-width` do `.viewport`), pilha
   alinhada a direita; acima de 560px o texto quebra (720px foi achado grande demais). Abaixo de 600px,
   largura toda com 12px de margem e area segura do iPhone.
 - **No maximo tres**: a quarta empurra a mais antiga; mensagem identica a visivel reinicia o tempo dela.
-- **Saida animada** por `DURACAO_SAIDA_NOTIFICACAO_MS`: o cartao desliza e a linha colapsa por
-  `grid-template-rows` (o espaco entre cartoes e `padding` do item, nao `gap`).
+- **Entrada em camadas**: a linha abre espaco (`abrirEspaco`, `grid-template-rows`) enquanto o cartao
+  desliza 48px da direita com `--ease-spring` (no celular sobe 32px de baixo: `--entrada-x`/`--entrada-y`
+  do `.viewport`); depois o selo surge girando com um halo no tom, e o texto entra. Cada tipo tem o seu
+  gesto no icone: o check do sucesso e o X do erro se desenham (`stroke-dasharray` do comprimento do
+  traco, `--comprimento-traco`) e o erro treme o selo; o triangulo do aviso balanca; o "i" sobe.
+  Mensagem repetida (`versao`) remonta o selo e acende um contorno no tom (`.pulse`).
+- **Saida animada** por `DURACAO_SAIDA_NOTIFICACAO_MS` (500 ms): o cartao acelera para a direita
+  (`--ease-in`, 260 ms) e a linha colapsa por `grid-template-rows` de 120 a 420 ms (o espaco entre
+  cartoes e `padding` do item, nao `gap`). A remocao fica depois do fim do colapso: antes, removia aos
+  360 ms com o colapso ainda no meio, e a pilha saltava.
 - **Acessibilidade**: lista `aria-live="polite"`, erro `role="alert"`, os demais `role="status"`, tipo
   lido antes do titulo. Fechar pelo botao leva o foco a notificacao seguinte ou ao `<main>`.
 - **A pilha vai por portal para o `body`**: o `#root` tem `isolation: isolate`, e dentro dele o
@@ -1171,6 +1184,25 @@ dias).
   aberta diz ate quando recebe compras. Aviso de limite e de investimento nao tem `valor` (um numero
   solto parecia algo a pagar). Porcentagem arredondada, valores formatados.
 - **A urgencia esta na cor do icone** (`critical`/`attention`/`info`), nao no fundo da linha.
+- **Os novos vem agrupados por severidade** (`gruposSeveridadeAviso`, `constants/aviso/aviso.ts`):
+  "Urgentes", "Pedem atenção" e "Para acompanhar", cada grupo com titulo fixo no topo da rolagem
+  (`position: sticky`) e contagem. Com dois grupos ou mais, o topo leva atalhos ("9 urgentes", "17 de
+  atenção") que rolam ate o grupo e levam o foco ao primeiro aviso dele. A ordem de foco depois de "Lido"
+  segue a lista agrupada (`fresh` e o achatado dos grupos). O rodape leva a "Preferências de avisos"
+  (`/configuracoes`); "Lido" e "Adiar" aparecem num grupo compacto com sombra sobre a coluna de valor.
+- **O painel brota do sino e se recolhe nele.** Na entrada, um `clip-path` sai de um retangulo de 44px
+  no canto do sino (`--canto-sino-x`: 19px, 64px abaixo de 680px) ate o painel inteiro (320 ms
+  `--ease-out`), junto de um `scale` de 0,94 com `--ease-spring` (420 ms); a moldura chega antes e o
+  conteudo entra por cima dela: cabecalho aos 40 ms, atalhos aos 65 ms, lista aos 70 ms, linhas em
+  cascata a partir de 80 ms com passo de 22 ms e rodape aos 120 ms. Na saida o conteudo some primeiro
+  (90 ms) e a moldura recua ate o canto do sino em 220 ms (`cubic-bezier(0.4, 0, 0.2, 1)`), apagando so
+  na segunda metade. Com `--ease-in` a moldura vazia ficava parada ~100 ms antes de recuar; com a
+  cascata antiga (140 ms + 32 ms por linha) ela ficava vazia tempo demais na abertura. Fechado, ele continua montado ate o
+  `animationend` da propria saida (`usePresencaDoPainel`), com `inert` enquanto sai; um timer de
+  `ESPERA_MAXIMA_SAIDA_PAINEL_AVISOS_MS` so garante a desmontagem. Desmontar por timer de mesma duracao
+  cortava a saida em 37% de opacidade, porque a animacao comeca um quadro depois. O sino fica marcado
+  (`aria-expanded`) enquanto o painel esta aberto. As linhas entram em cascata ate a oitava
+  (`ENTRADAS_ESCALONADAS_PAINEL_AVISOS`), para a lista longa nao chegar aos poucos.
 - **Ler e adiar marcam a situacao, nao o aviso.** `AvisoDTO.estado` e `NOVO`, `LIDO` ou `ADIADO`
   (`adiadoAte`). O servidor grava em `leituras_avisos` uma assinatura — severidade, data e valor (sem a
   data nos avisos datados de hoje, limite e orcamento) — e o aviso volta a `NOVO` quando ela muda: a
