@@ -9,41 +9,20 @@ import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useCatalogo } from '@/hooks/useCatalogo';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { recorrenteService } from '@/services';
-import type { RecorrenteDTO, SalvarRecorrenteDTO, TipoRecorrente } from '@/types';
+import type { RecorrenteDTO, ResumoRecorrentesDTO, SalvarRecorrenteDTO, TipoRecorrente } from '@/types';
 import { capitalizar, formatarRotuloVencimento } from '@/utils/formatacao';
 import styles from './PaginaRecorrentes.module.css';
 
+interface AcoesDoCartao {
+  aoEditar: (recurring: RecorrenteDTO) => void;
+  aoAlternar: (recurring: RecorrenteDTO) => void;
+  aoExcluir: (recurring: RecorrenteDTO) => void;
+}
+
 const nomeDoTipo: Record<TipoRecorrente, string> = { RECEITA: 'Receita', DESPESA: 'Despesa' };
 
-export function PaginaRecorrentes() {
-  const [editing, setEditing] = useState<RecorrenteDTO | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [removing, setRemoving] = useState<RecorrenteDTO | null>(null);
-  const [saving, setSaving] = useState(false);
-  const toast = useNotificacoes();
-
-  const fetchData = useCallback((signal: AbortSignal) => recorrenteService.buscarResumo(signal), []);
-
-  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchData);
-
-  const summary = dados;
-  const { categorias: categories, origens: sources } = useCatalogo();
-
-  const items = useMemo(() => summary?.itens ?? [], [summary]);
-  const incomes = useMemo(() => items.filter((item) => item.tipo === 'RECEITA'), [items]);
-  const expenses = useMemo(() => items.filter((item) => item.tipo === 'DESPESA'), [items]);
-  const activeCount = useMemo(() => items.filter((item) => item.situacao === 'ATIVO').length, [items]);
-  const nextDue = useMemo(() => expenses.find((item) => item.situacao === 'ATIVO'), [expenses]);
-  const activeIncomes = useMemo(() => incomes.filter((item) => item.situacao === 'ATIVO').length, [incomes]);
-
-  const formOpen = creating || editing !== null;
-
-  const closeForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
-
-  const toPayload = (recurring: RecorrenteDTO): SalvarRecorrenteDTO => ({
+function paraPayload(recurring: RecorrenteDTO): SalvarRecorrenteDTO {
+  return {
     tipo: recurring.tipo,
     descricao: recurring.descricao,
     valor: recurring.valor,
@@ -54,7 +33,26 @@ export function PaginaRecorrentes() {
     situacao: recurring.situacao,
     lancarAutomaticamente: recurring.lancarAutomaticamente,
     observacoes: recurring.observacoes,
-  });
+  };
+}
+
+function ativas(lista: RecorrenteDTO[]): RecorrenteDTO[] {
+  return lista.filter((item) => item.situacao === 'ATIVO');
+}
+
+function vencimentoPorExtenso(item: RecorrenteDTO): string {
+  return capitalizar(formatarRotuloVencimento(item.proximoVencimento));
+}
+
+function dicaDasEntradas(receitasAtivas: number): string {
+  if (receitasAtivas === 0) return 'Nenhuma receita recorrente ativa';
+  return `${receitasAtivas} ${receitasAtivas === 1 ? 'receita ativa' : 'receitas ativas'}, convertidas para o mês`;
+}
+
+function useGravacaoRecorrente(editing: RecorrenteDTO | null, aoSalvar: () => void, recarregar: () => void) {
+  const toast = useNotificacoes();
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<RecorrenteDTO | null>(null);
 
   const handleSubmit = async (payload: SalvarRecorrenteDTO) => {
     const nome = nomeDoTipo[payload.tipo];
@@ -68,8 +66,7 @@ export function PaginaRecorrentes() {
         await recorrenteService.criar(payload);
         toast.sucesso(`${nome} recorrente cadastrada com sucesso!`, `${rotuloFrequencia[payload.frequencia]} — ${payload.descricao}`);
       }
-      closeForm();
-      recarregar();
+      aoSalvar();
     } catch (submitError) {
       toast.erro(`Não foi possível salvar a ${nome.toLowerCase()} recorrente.`, submitError);
     } finally {
@@ -83,7 +80,7 @@ export function PaginaRecorrentes() {
     setSaving(true);
 
     try {
-      await recorrenteService.atualizar(recurring.id, { ...toPayload(recurring), situacao: status });
+      await recorrenteService.atualizar(recurring.id, { ...paraPayload(recurring), situacao: status });
       toast.sucesso(status === 'PAUSADO' ? `${nome} recorrente pausada!` : `${nome} recorrente retomada!`, recurring.descricao);
       recarregar();
     } catch (toggleError) {
@@ -111,26 +108,145 @@ export function PaginaRecorrentes() {
     }
   };
 
-  const renderSection = (titulo: string, meta: string, lista: RecorrenteDTO[]) =>
-    lista.length > 0 ? (
-      <section className={styles.section}>
-        <div className={styles.sectionText}>
-          <h2 className={styles.sectionTitle}>{titulo}</h2>
-          <span className={styles.sectionMeta}>{meta}</span>
-        </div>
-        <ul className={styles.grid}>
-          {lista.map((recurring) => (
-            <CartaoRecorrente
-              key={recurring.id}
-              recorrente={recurring}
-              aoEditar={setEditing}
-              aoAlternar={handleToggle}
-              aoExcluir={setRemoving}
-            />
-          ))}
-        </ul>
-      </section>
-    ) : null;
+  return { saving, removing, setRemoving, handleSubmit, handleToggle, handleDelete };
+}
+
+function EsqueletoRecorrentes() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={5} altura={280} />
+      </Painel>
+    </div>
+  );
+}
+
+function ResumoDasRecorrentes({ summary }: { summary: ResumoRecorrentesDTO }) {
+  const items = summary.itens;
+  const nextDue = ativas(items.filter((item) => item.tipo === 'DESPESA'))[0];
+  const receitasAtivas = ativas(items.filter((item) => item.tipo === 'RECEITA')).length;
+
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'Custo mensal',
+          valor: <ValorMonetario valor={summary.custoMensal} tamanho="lg" animar contarAoAparecer />,
+          dica: 'Despesas por mês, com anuais e semestrais diluídas',
+        },
+        {
+          rotulo: 'Entradas por mês',
+          valor: <ValorMonetario valor={summary.receitaMensal} animar contarAoAparecer />,
+          dica: dicaDasEntradas(receitasAtivas),
+        },
+        {
+          rotulo: 'Ativas',
+          valor: <span className={styles.count}>{ativas(items).length}</span>,
+          dica: `${items.length} ${items.length === 1 ? 'recorrente cadastrada' : 'recorrentes cadastradas'}`,
+        },
+        {
+          rotulo: 'Próximo vencimento',
+          valor: nextDue ? <ValorMonetario valor={nextDue.valor} contarAoAparecer /> : <span className={styles.count}>—</span>,
+          dica: nextDue ? `${nextDue.descricao} — ${vencimentoPorExtenso(nextDue)}` : 'Nenhuma despesa ativa',
+        },
+      ]}
+    />
+  );
+}
+
+function VencendoEmBreve({ vencendo }: { vencendo: RecorrenteDTO[] }) {
+  if (vencendo.length === 0) return null;
+
+  return (
+    <div className={styles.dueSoon} role="status">
+      <span className={styles.dueSoonTitle}>
+        {vencendo.length === 1 ? '1 despesa vence nos próximos' : `${vencendo.length} despesas vencem nos próximos`}{' '}
+        {DIAS_VENCIMENTO_PROXIMO} dias
+      </span>
+      <span className={styles.dueSoonList}>
+        {vencendo.map((item) => `${item.descricao} (${vencimentoPorExtenso(item)})`).join(' — ')}
+      </span>
+    </div>
+  );
+}
+
+function SecaoDeRecorrentes({
+  titulo,
+  descricao,
+  lista,
+  acoes,
+}: {
+  titulo: string;
+  descricao: string;
+  lista: RecorrenteDTO[];
+  acoes: AcoesDoCartao;
+}) {
+  if (lista.length === 0) return null;
+
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionText}>
+        <h2 className={styles.sectionTitle}>{titulo}</h2>
+        <span className={styles.sectionMeta}>{descricao}</span>
+      </div>
+      <ul className={styles.grid}>
+        {lista.map((recurring) => (
+          <CartaoRecorrente
+            key={recurring.id}
+            recorrente={recurring}
+            aoEditar={acoes.aoEditar}
+            aoAlternar={acoes.aoAlternar}
+            aoExcluir={acoes.aoExcluir}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: RecorrenteDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{removing.descricao}</strong>
+      <span className={styles.confirmMeta}>
+        {rotuloFrequencia[removing.frequencia]} — {removing.nomeOrigem}
+      </span>
+      <ValorMonetario valor={removing.valor} />
+    </>
+  );
+}
+
+export function PaginaRecorrentes() {
+  const [editing, setEditing] = useState<RecorrenteDTO | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const fetchData = useCallback((signal: AbortSignal) => recorrenteService.buscarResumo(signal), []);
+  const { dados: summary, carregando, erro, recarregar } = useDadosAssincronos(fetchData);
+  const { categorias: categories, origens: sources } = useCatalogo();
+
+  const items = useMemo(() => summary?.itens ?? [], [summary]);
+  const incomes = useMemo(() => items.filter((item) => item.tipo === 'RECEITA'), [items]);
+  const expenses = useMemo(() => items.filter((item) => item.tipo === 'DESPESA'), [items]);
+
+  const closeForm = () => {
+    setCreating(false);
+    setEditing(null);
+  };
+
+  const gravacao = useGravacaoRecorrente(
+    editing,
+    () => {
+      closeForm();
+      recarregar();
+    },
+    recarregar,
+  );
+
+  const acoes: AcoesDoCartao = { aoEditar: setEditing, aoAlternar: gravacao.handleToggle, aoExcluir: gravacao.setRemoving };
+  const removing = gravacao.removing;
 
   return (
     <>
@@ -144,15 +260,8 @@ export function PaginaRecorrentes() {
         }
       />
 
-      {carregando && !dados ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={5} altura={280} />
-          </Painel>
-        </div>
+      {carregando && !summary ? (
+        <EsqueletoRecorrentes />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -180,68 +289,20 @@ export function PaginaRecorrentes() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'Custo mensal',
-                valor: <ValorMonetario valor={summary.custoMensal} tamanho="lg" animar contarAoAparecer />,
-                dica: 'Despesas por mês, com anuais e semestrais diluídas',
-              },
-              {
-                rotulo: 'Entradas por mês',
-                valor: <ValorMonetario valor={summary.receitaMensal} animar contarAoAparecer />,
-                dica:
-                  activeIncomes > 0
-                    ? `${activeIncomes} ${activeIncomes === 1 ? 'receita ativa' : 'receitas ativas'}, convertidas para o mês`
-                    : 'Nenhuma receita recorrente ativa',
-              },
-              {
-                rotulo: 'Ativas',
-                valor: <span className={styles.count}>{activeCount}</span>,
-                dica: `${items.length} ${items.length === 1 ? 'recorrente cadastrada' : 'recorrentes cadastradas'}`,
-              },
-              {
-                rotulo: 'Próximo vencimento',
-                valor: nextDue ? (
-                  <ValorMonetario valor={nextDue.valor} contarAoAparecer />
-                ) : (
-                  <span className={styles.count}>—</span>
-                ),
-                dica: nextDue
-                  ? `${nextDue.descricao} — ${capitalizar(formatarRotuloVencimento(nextDue.proximoVencimento))}`
-                  : 'Nenhuma despesa ativa',
-              },
-            ]}
-          />
-
-          {summary.vencendoEmBreve.length > 0 ? (
-            <div className={styles.dueSoon} role="status">
-              <span className={styles.dueSoonTitle}>
-                {summary.vencendoEmBreve.length === 1
-                  ? '1 despesa vence nos próximos'
-                  : `${summary.vencendoEmBreve.length} despesas vencem nos próximos`}{' '}
-                {DIAS_VENCIMENTO_PROXIMO} dias
-              </span>
-              <span className={styles.dueSoonList}>
-                {summary.vencendoEmBreve
-                  .map((item) => `${item.descricao} (${capitalizar(formatarRotuloVencimento(item.proximoVencimento))})`)
-                  .join(' — ')}
-              </span>
-            </div>
-          ) : null}
-
-          {renderSection('Receitas', 'Salário, vales e o que chega sempre na mesma data', incomes)}
-          {renderSection('Despesas', 'Contas fixas e assinaturas', expenses)}
+          <ResumoDasRecorrentes summary={summary} />
+          <VencendoEmBreve vencendo={summary.vencendoEmBreve} />
+          <SecaoDeRecorrentes titulo="Receitas" descricao="Salário, vales e o que chega sempre na mesma data" lista={incomes} acoes={acoes} />
+          <SecaoDeRecorrentes titulo="Despesas" descricao="Contas fixas e assinaturas" lista={expenses} acoes={acoes} />
         </div>
       )}
 
       <ModalFormularioRecorrente
-        aberto={formOpen}
+        aberto={creating || editing !== null}
         recorrente={editing}
         categorias={categories}
         origens={sources}
-        salvando={saving}
-        aoEnviar={handleSubmit}
+        salvando={gravacao.saving}
+        aoEnviar={gravacao.handleSubmit}
         aoFechar={closeForm}
       />
 
@@ -254,19 +315,11 @@ export function PaginaRecorrentes() {
             : 'Ela sai da previsão dos próximos meses. Os lançamentos que já aconteceram continuam no histórico.'
         }
         rotuloConfirmar="Excluir"
-        carregando={saving}
-        aoConfirmar={handleDelete}
-        aoCancelar={() => setRemoving(null)}
+        carregando={gravacao.saving}
+        aoConfirmar={gravacao.handleDelete}
+        aoCancelar={() => gravacao.setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{removing.descricao}</strong>
-            <span className={styles.confirmMeta}>
-              {rotuloFrequencia[removing.frequencia]} — {removing.nomeOrigem}
-            </span>
-            <ValorMonetario valor={removing.valor} />
-          </>
-        ) : null}
+        {removing ? <ConteudoDaExclusao removing={removing} /> : null}
       </DialogoConfirmacao>
     </>
   );

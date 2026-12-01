@@ -1,4 +1,4 @@
-export function rolagemDe(element: HTMLElement): HTMLElement | null {
+function rolagemDe(element: HTMLElement): HTMLElement | null {
   let node = element.parentElement;
   while (node) {
     const overflow = getComputedStyle(node).overflowY;

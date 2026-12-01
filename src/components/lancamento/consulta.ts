@@ -10,7 +10,7 @@ import { periodoUltimosDias, periodoDoMes, periodoDoAno } from '@/utils/data';
 
 export const TODOS = 'all';
 
-export type AtalhoPeriodo =
+type AtalhoPeriodo =
   | typeof TODOS
   | 'this-month'
   | 'last-month'

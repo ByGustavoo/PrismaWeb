@@ -4,10 +4,16 @@ import { ErroApi } from './ErroApi';
 
 type ValorConsulta = string | number | boolean | undefined | null;
 
-export interface OpcoesRequisicao {
+interface OpcoesRequisicao {
   consulta?: Record<string, ValorConsulta>;
   signal?: AbortSignal;
   cabecalhos?: Record<string, string>;
+}
+
+interface Cancelamento {
+  signal: AbortSignal;
+  expirou: () => boolean;
+  encerrar: () => void;
 }
 
 const TEMPO_LIMITE_PADRAO_MS = 15000;
@@ -59,54 +65,79 @@ async function interpretarErro(response: Response): Promise<ErroApi> {
   return new ErroApi(message, response.status, code, details);
 }
 
-async function requisitar<T>(method: string, path: string, body?: unknown, options: OpcoesRequisicao = {}): Promise<T> {
+function criarCancelamento(signalExterno?: AbortSignal): Cancelamento {
   const controller = new AbortController();
   let expirou = false;
   const timeout = setTimeout(() => {
     expirou = true;
     controller.abort();
   }, TEMPO_LIMITE_PADRAO_MS);
-  const token = obterTokenAutenticacao();
   const cancelar = () => controller.abort();
 
-  if (options.signal?.aborted) {
+  if (signalExterno?.aborted) {
     controller.abort();
   } else {
-    options.signal?.addEventListener('abort', cancelar, { once: true });
+    signalExterno?.addEventListener('abort', cancelar, { once: true });
   }
+
+  return {
+    signal: controller.signal,
+    expirou: () => expirou,
+    encerrar: () => {
+      clearTimeout(timeout);
+      signalExterno?.removeEventListener('abort', cancelar);
+    },
+  };
+}
+
+function montarCabecalhos(temCorpo: boolean, cabecalhos?: Record<string, string>): Record<string, string> {
+  const token = obterTokenAutenticacao();
+
+  return {
+    Accept: 'application/json',
+    ...(temCorpo ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...cabecalhos,
+  };
+}
+
+async function lerResposta<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw await interpretarErro(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return (await response.json()) as T;
+}
+
+function traduzirFalha(error: unknown, expirou: boolean): unknown {
+  if (error instanceof ErroApi) return error;
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return expirou ? new ErroApi('A requisição demorou demais e foi cancelada!', 0, 'timeout') : error;
+  }
+  return new ErroApi('Não foi possível falar com o servidor!', 0, 'network_error', error);
+}
+
+async function requisitar<T>(method: string, path: string, body?: unknown, options: OpcoesRequisicao = {}): Promise<T> {
+  const cancelamento = criarCancelamento(options.signal);
+  const temCorpo = body !== undefined;
 
   try {
     const response = await fetch(montarUrl(path, options.consulta), {
       method,
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...options.cabecalhos,
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      signal: cancelamento.signal,
+      headers: montarCabecalhos(temCorpo, options.cabecalhos),
+      ...(temCorpo ? { body: JSON.stringify(body) } : {}),
     });
 
-    if (!response.ok) {
-      throw await interpretarErro(response);
-    }
-
-    if (response.status === 204) {
-      return undefined as T;
-    }
-
-    return (await response.json()) as T;
+    return await lerResposta<T>(response);
   } catch (error) {
-    if (error instanceof ErroApi) throw error;
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      if (!expirou) throw error;
-      throw new ErroApi('A requisição demorou demais e foi cancelada!', 0, 'timeout');
-    }
-    throw new ErroApi('Não foi possível falar com o servidor!', 0, 'network_error', error);
+    throw traduzirFalha(error, cancelamento.expirou());
   } finally {
-    clearTimeout(timeout);
-    options.signal?.removeEventListener('abort', cancelar);
+    cancelamento.encerrar();
   }
 }
 

@@ -1,6 +1,6 @@
 const LARGURA_ICONE_SELECAO = 15;
 
-export interface LargurasDosFiltros {
+interface LargurasDosFiltros {
   natural: number;
   justa: number;
   semIcone: number;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, ShoppingBag } from 'lucide-react';
 import { ValorMonetario, BarraResumo, ResultadoFiltros } from '@/components/comum';
@@ -25,10 +26,28 @@ import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { PARAMETRO_META } from '@/routes/caminhos';
 import { metaService } from '@/services';
-import type { AcompanhamentoMetaDTO, MetaDTO, SalvarMetaPrecoDTO, SituacaoMeta, Tendencia } from '@/types';
+import type {
+  AcompanhamentoMetaDTO,
+  AtualizarMetaDTO,
+  MetaDTO,
+  ResumoMetasDTO,
+  SalvarMetaPrecoDTO,
+  SituacaoMeta,
+  Tendencia,
+} from '@/types';
 import { formatarMoeda, formatarPercentual } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './PaginaMetas.module.css';
+
+interface ListaDeMetasProps {
+  query: ConsultaMeta;
+  visible: AcompanhamentoMetaDTO[];
+  gridRef: RefObject<HTMLUListElement>;
+  calledId: string | null;
+  aoLimparFiltros: () => void;
+  aoAbrir: (tracking: AcompanhamentoMetaDTO, focusPrice?: boolean) => void;
+  aoExcluir: (tracking: AcompanhamentoMetaDTO) => void;
+}
 
 const ESPERA_CHAMADO_ANTES_DO_DETALHE_MS = 360;
 
@@ -41,33 +60,38 @@ function tendenciaTotal(change: number, base: number): Tendencia {
   return change > 0 ? 'ALTA' : 'BAIXA';
 }
 
-export function PaginaMetas() {
-  const [query, setQuery] = useState<ConsultaMeta>(consultaMetaVazia);
-  const [creating, setCreating] = useState(false);
-  const filtrosEmpilhados = useFiltrosEmpilhados();
-  const newGoalButton = (
-    <Botao tamanho="sm" icone={Plus} onClick={() => setCreating(true)}>
-      Nova meta
-    </Botao>
-  );
-  const [editing, setEditing] = useState<MetaDTO | null>(null);
+function dicaDaTendencia(trend: Tendencia): string {
+  if (trend === 'ALTA') return 'A lista ficou mais cara';
+  if (trend === 'BAIXA') return 'A lista ficou mais barata';
+  return 'A lista não mudou de preço';
+}
+
+function metaComSituacao(goal: MetaDTO, status: SituacaoMeta): AtualizarMetaDTO {
+  return {
+    nome: goal.nome,
+    situacao: status,
+    ...(goal.url ? { url: goal.url } : {}),
+    ...(goal.urlImagem ? { urlImagem: goal.urlImagem } : {}),
+    ...(goal.observacoes ? { observacoes: goal.observacoes } : {}),
+  };
+}
+
+function cartaoDaMeta(grid: HTMLElement | null, id: string): HTMLElement | null {
+  return grid?.querySelector<HTMLElement>(`[data-meta-id="${CSS.escape(id)}"]`) ?? null;
+}
+
+function entradaDoCartao(card: HTMLElement): Promise<unknown> {
+  return Promise.all(card.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+}
+
+function useDetalheDaMeta(items: AcompanhamentoMetaDTO[], dados: ResumoMetasDTO | null) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailOrigin, setDetailOrigin] = useState<DOMRect | null>(null);
   const [arrivingId, setArrivingId] = useState<string | null>(null);
   const [calledId, setCalledId] = useState<string | null>(null);
-  const gridRef = useRef<HTMLUListElement>(null);
   const [focusPriceForm, setFocusPriceForm] = useState(false);
-  const [removing, setRemoving] = useState<AcompanhamentoMetaDTO | null>(null);
-  const [saving, setSaving] = useState(false);
-  const toast = useNotificacoes();
-  const { atualizarAvisos } = useAvisos();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  const limparFiltros = () => {
-    setQuery(consultaMetaVazia);
-    searchRef.current?.focus();
-  };
+  const gridRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const requested = searchParams.get(PARAMETRO_META);
@@ -80,16 +104,10 @@ export function PaginaMetas() {
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  const fetchData = useCallback((signal: AbortSignal) => metaService.listar({}, signal), []);
-  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchData);
-
-  const items = useMemo(() => dados?.itens ?? [], [dados]);
-  const visible = useMemo(() => aplicarConsultaMeta(items, query), [items, query]);
-
   useEffect(() => {
     if (!arrivingId || !dados) return;
 
-    const card = gridRef.current?.querySelector<HTMLElement>(`[data-meta-id="${CSS.escape(arrivingId)}"]`);
+    const card = cartaoDaMeta(gridRef.current, arrivingId);
     if (!card || movimentoReduzido()) {
       setArrivingId(null);
       setDetailId(arrivingId);
@@ -98,9 +116,8 @@ export function PaginaMetas() {
 
     let cancelled = false;
     let timer = 0;
-    const entrances = card.getAnimations().map((animation) => animation.finished.catch(() => undefined));
 
-    void Promise.all(entrances).then(() => {
+    void entradaDoCartao(card).then(() => {
       if (cancelled) return;
       card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       setCalledId(arrivingId);
@@ -124,26 +141,28 @@ export function PaginaMetas() {
     [detailId, items],
   );
 
-  const formOpen = creating || editing !== null;
-
-  const closeForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
-
-  const closeDetail = () => {
+  const fechar = () => {
     setDetailId(null);
     setDetailOrigin(null);
     setCalledId(null);
   };
 
-  const openDetail = (tracking: AcompanhamentoMetaDTO, focusPrice = false) => {
+  const abrir = (tracking: AcompanhamentoMetaDTO, focusPrice = false) => {
     setArrivingId(null);
     setCalledId(null);
     setDetailOrigin(null);
     setDetailId(tracking.meta.id);
     setFocusPriceForm(focusPrice);
   };
+
+  return { detail, detailOrigin, calledId, focusPriceForm, gridRef, abrir, fechar };
+}
+
+function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarregar: () => void) {
+  const toast = useNotificacoes();
+  const { atualizarAvisos } = useAvisos();
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<AcompanhamentoMetaDTO | null>(null);
 
   const handleSubmit = async (result: ResultadoFormularioMeta) => {
     setSaving(true);
@@ -156,8 +175,7 @@ export function PaginaMetas() {
         await metaService.criar(result.dados);
         toast.sucesso('Meta cadastrada com sucesso!', result.dados.nome);
       }
-      closeForm();
-      recarregar();
+      aoSalvar();
     } catch (submitError) {
       toast.erro('Não foi possível salvar a meta.', submitError);
     } finally {
@@ -183,18 +201,11 @@ export function PaginaMetas() {
   };
 
   const handleStatusChange = async (tracking: AcompanhamentoMetaDTO, status: SituacaoMeta) => {
-    const { meta: goal } = tracking;
     setSaving(true);
 
     try {
-      await metaService.atualizar(goal.id, {
-        nome: goal.nome,
-        situacao: status,
-        ...(goal.url ? { url: goal.url } : {}),
-        ...(goal.urlImagem ? { urlImagem: goal.urlImagem } : {}),
-        ...(goal.observacoes ? { observacoes: goal.observacoes } : {}),
-      });
-      toast.sucesso(notificacaoSituacaoMeta[status], goal.nome);
+      await metaService.atualizar(tracking.meta.id, metaComSituacao(tracking.meta, status));
+      toast.sucesso(notificacaoSituacaoMeta[status], tracking.meta.nome);
       recarregar();
       atualizarAvisos();
     } catch (statusError) {
@@ -222,10 +233,169 @@ export function PaginaMetas() {
     }
   };
 
-  const change = dados?.variacaoTotal ?? 0;
-  const trend = tendenciaTotal(change, dados?.totalInicial ?? 0);
-  const changePercent = dados && dados.totalInicial > 0 ? (change / dados.totalInicial) * 100 : 0;
+  return { saving, removing, setRemoving, handleSubmit, handleAddPrice, handleStatusChange, handleDelete };
+}
+
+function VariacaoDaLista({ dados }: { dados: ResumoMetasDTO }) {
+  const change = dados.variacaoTotal;
+  const trend = tendenciaTotal(change, dados.totalInicial);
+  const changePercent = dados.totalInicial > 0 ? (change / dados.totalInicial) * 100 : 0;
   const TrendIcon = iconeTendenciaPreco[trend];
+
+  return (
+    <span className={styles.changeBox}>
+      <span className={juntarClasses(styles.pair, styles[classeTendenciaPreco[trend]])}>
+        <TrendIcon className={styles.trendIcon} size={18} strokeWidth={2.25} aria-hidden="true" />
+        <ValorMonetario valor={change} tom={tomPreco(trend)} sinal="auto" sinalJuntoAosAlgarismos contarAoAparecer />
+        <span className={styles.separator} aria-hidden="true">
+          —
+        </span>
+        <span className={`${styles.percent} tabular`}>{formatarPercentual(Math.abs(changePercent))}</span>
+      </span>
+    </span>
+  );
+}
+
+function ResumoDasMetas({ dados }: { dados: ResumoMetasDTO }) {
+  const compradas = dados.quantidadeCompradas;
+
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'Em acompanhamento',
+          valor: <span className={`${styles.count} tabular`}>{dados.quantidadeAcompanhando}</span>,
+          dica: compradas > 0 ? `${compradas} ${compradas === 1 ? 'já comprada' : 'já compradas'}` : 'Metas ainda em observação',
+        },
+        {
+          rotulo: 'Custo da lista hoje',
+          valor: <ValorMonetario valor={dados.totalAtual} tamanho="lg" animar contarAoAparecer />,
+          dica: 'Soma dos preços atuais das metas em acompanhamento',
+        },
+        {
+          rotulo: 'Desde o primeiro registro',
+          valor: <VariacaoDaLista dados={dados} />,
+          dica: dicaDaTendencia(tendenciaTotal(dados.variacaoTotal, dados.totalInicial)),
+        },
+        {
+          rotulo: 'Abaixo do maior preço',
+          valor: <ValorMonetario valor={dados.economiaTotal} tom={dados.economiaTotal > 0 ? 'positive' : 'muted'} contarAoAparecer />,
+          dica: 'O quanto os preços de hoje estão abaixo dos picos já registrados',
+        },
+      ]}
+    />
+  );
+}
+
+function EsqueletoMetas() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={4} altura={320} />
+      </Painel>
+    </div>
+  );
+}
+
+function ListaDeMetas({ query, visible, gridRef, calledId, aoLimparFiltros, aoAbrir, aoExcluir }: ListaDeMetasProps) {
+  const filtrando = temFiltrosMetaAtivos(query);
+
+  return (
+    <section className={styles.section}>
+      <ResultadoFiltros
+        texto={rotuloResultadoMetas(query, visible.length)}
+        visivel={filtrando && visible.length > 0}
+        aoLimpar={aoLimparFiltros}
+      />
+
+      {visible.length === 0 ? (
+        <Painel espacamento="none">
+          <EstadoVazio
+            icone={ShoppingBag}
+            titulo="Nenhuma meta encontrada"
+            descricao="Nenhuma meta corresponde à busca e aos filtros escolhidos."
+            acao={
+              filtrando ? (
+                <Botao variante="secondary" onClick={aoLimparFiltros}>
+                  Limpar filtros
+                </Botao>
+              ) : null
+            }
+          />
+        </Painel>
+      ) : (
+        <ul ref={gridRef} className={styles.grid}>
+          {visible.map((tracking, index) => (
+            <CartaoMeta
+              key={tracking.meta.id}
+              acompanhamento={tracking}
+              indice={index}
+              chamado={calledId === tracking.meta.id}
+              aoAbrir={(item) => aoAbrir(item)}
+              aoRegistrarPreco={(item) => aoAbrir(item, true)}
+              aoExcluir={aoExcluir}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: AcompanhamentoMetaDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{removing.meta.nome}</strong>
+      <span className={styles.confirmMeta}>
+        {removing.analise.quantidadeRegistros}{' '}
+        {removing.analise.quantidadeRegistros === 1 ? 'preço registrado' : 'preços registrados'}
+      </span>
+      <ValorMonetario valor={removing.analise.precoAtual} />
+    </>
+  );
+}
+
+export function PaginaMetas() {
+  const [query, setQuery] = useState<ConsultaMeta>(consultaMetaVazia);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<MetaDTO | null>(null);
+  const filtrosEmpilhados = useFiltrosEmpilhados();
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const fetchData = useCallback((signal: AbortSignal) => metaService.listar({}, signal), []);
+  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchData);
+
+  const items = useMemo(() => dados?.itens ?? [], [dados]);
+  const visible = useMemo(() => aplicarConsultaMeta(items, query), [items, query]);
+  const detalhe = useDetalheDaMeta(items, dados);
+
+  const closeForm = () => {
+    setCreating(false);
+    setEditing(null);
+  };
+
+  const gravacao = useGravacaoMeta(
+    editing,
+    () => {
+      closeForm();
+      recarregar();
+    },
+    recarregar,
+  );
+
+  const limparFiltros = () => {
+    setQuery(consultaMetaVazia);
+    searchRef.current?.focus();
+  };
+
+  const newGoalButton = (
+    <Botao tamanho="sm" icone={Plus} onClick={() => setCreating(true)}>
+      Nova meta
+    </Botao>
+  );
 
   return (
     <>
@@ -248,14 +418,7 @@ export function PaginaMetas() {
       />
 
       {carregando && !dados ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={4} altura={320} />
-          </Painel>
-        </div>
+        <EsqueletoMetas />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -283,131 +446,55 @@ export function PaginaMetas() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'Em acompanhamento',
-                valor: <span className={`${styles.count} tabular`}>{dados.quantidadeAcompanhando}</span>,
-                dica:
-                  dados.quantidadeCompradas > 0
-                    ? `${dados.quantidadeCompradas} ${dados.quantidadeCompradas === 1 ? 'já comprada' : 'já compradas'}`
-                    : 'Metas ainda em observação',
-              },
-              {
-                rotulo: 'Custo da lista hoje',
-                valor: <ValorMonetario valor={dados.totalAtual} tamanho="lg" animar contarAoAparecer />,
-                dica: 'Soma dos preços atuais das metas em acompanhamento',
-              },
-              {
-                rotulo: 'Desde o primeiro registro',
-                valor: (
-                  <span className={styles.changeBox}>
-                    <span className={juntarClasses(styles.pair, styles[classeTendenciaPreco[trend]])}>
-                      <TrendIcon className={styles.trendIcon} size={18} strokeWidth={2.25} aria-hidden="true" />
-                      <ValorMonetario valor={change} tom={tomPreco(trend)} sinal="auto" sinalJuntoAosAlgarismos contarAoAparecer />
-                      <span className={styles.separator} aria-hidden="true">
-                        —
-                      </span>
-                      <span className={`${styles.percent} tabular`}>{formatarPercentual(Math.abs(changePercent))}</span>
-                    </span>
-                  </span>
-                ),
-                dica: trend === 'ALTA' ? 'A lista ficou mais cara' : trend === 'BAIXA' ? 'A lista ficou mais barata' : 'A lista não mudou de preço',
-              },
-              {
-                rotulo: 'Abaixo do maior preço',
-                valor: <ValorMonetario valor={dados.economiaTotal} tom={dados.economiaTotal > 0 ? 'positive' : 'muted'} contarAoAparecer />,
-                dica: 'O quanto os preços de hoje estão abaixo dos picos já registrados',
-              },
-            ]}
+          <ResumoDasMetas dados={dados} />
+          <ListaDeMetas
+            query={query}
+            visible={visible}
+            gridRef={detalhe.gridRef}
+            calledId={detalhe.calledId}
+            aoLimparFiltros={limparFiltros}
+            aoAbrir={detalhe.abrir}
+            aoExcluir={gravacao.setRemoving}
           />
-
-          <section className={styles.section}>
-            <ResultadoFiltros
-              texto={rotuloResultadoMetas(query, visible.length)}
-              visivel={temFiltrosMetaAtivos(query) && visible.length > 0}
-              aoLimpar={limparFiltros}
-            />
-
-            {visible.length === 0 ? (
-              <Painel espacamento="none">
-                <EstadoVazio
-                  icone={ShoppingBag}
-                  titulo="Nenhuma meta encontrada"
-                  descricao="Nenhuma meta corresponde à busca e aos filtros escolhidos."
-                  acao={
-                    temFiltrosMetaAtivos(query) ? (
-                      <Botao variante="secondary" onClick={limparFiltros}>
-                        Limpar filtros
-                      </Botao>
-                    ) : null
-                  }
-                />
-              </Painel>
-            ) : (
-              <ul ref={gridRef} className={styles.grid}>
-                {visible.map((tracking, index) => (
-                  <CartaoMeta
-                    key={tracking.meta.id}
-                    acompanhamento={tracking}
-                    indice={index}
-                    chamado={calledId === tracking.meta.id}
-                    aoAbrir={(item) => openDetail(item)}
-                    aoRegistrarPreco={(item) => openDetail(item, true)}
-                    aoExcluir={setRemoving}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
       )}
 
       <ModalFormularioMeta
-        aberto={formOpen}
+        aberto={creating || editing !== null}
         meta={editing}
-        salvando={saving}
-        aoEnviar={handleSubmit}
+        salvando={gravacao.saving}
+        aoEnviar={gravacao.handleSubmit}
         aoFechar={closeForm}
       />
 
       <ModalDetalheMeta
-        acompanhamento={detail}
-        origem={detailOrigin}
-        salvando={saving}
-        focarFormularioPreco={focusPriceForm}
-        aoFechar={closeDetail}
+        acompanhamento={detalhe.detail}
+        origem={detalhe.detailOrigin}
+        salvando={gravacao.saving}
+        focarFormularioPreco={detalhe.focusPriceForm}
+        aoFechar={detalhe.fechar}
         aoEditar={(tracking) => {
-          closeDetail();
+          detalhe.fechar();
           setEditing(tracking.meta);
         }}
         aoExcluir={(tracking) => {
-          closeDetail();
-          setRemoving(tracking);
+          detalhe.fechar();
+          gravacao.setRemoving(tracking);
         }}
-        aoMudarSituacao={handleStatusChange}
-        aoAdicionarPreco={handleAddPrice}
+        aoMudarSituacao={gravacao.handleStatusChange}
+        aoAdicionarPreco={gravacao.handleAddPrice}
       />
 
       <DialogoConfirmacao
-        aberto={removing !== null}
+        aberto={gravacao.removing !== null}
         titulo="Excluir meta"
         descricao="O histórico de preços dessa meta é apagado junto. Se a ideia é só tirá-la da lista, marque como comprada ou cancelada."
         rotuloConfirmar="Excluir"
-        carregando={saving}
-        aoConfirmar={handleDelete}
-        aoCancelar={() => setRemoving(null)}
+        carregando={gravacao.saving}
+        aoConfirmar={gravacao.handleDelete}
+        aoCancelar={() => gravacao.setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{removing.meta.nome}</strong>
-            <span className={styles.confirmMeta}>
-              {removing.analise.quantidadeRegistros}{' '}
-              {removing.analise.quantidadeRegistros === 1 ? 'preço registrado' : 'preços registrados'}
-            </span>
-            <ValorMonetario valor={removing.analise.precoAtual} />
-          </>
-        ) : null}
+        {gravacao.removing ? <ConteudoDaExclusao removing={gravacao.removing} /> : null}
       </DialogoConfirmacao>
     </>
   );

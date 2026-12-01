@@ -157,7 +157,7 @@ src/
 ├── components/
 │   ├── ui/        Botao, Painel, CampoTexto, CampoValor, AreaTexto, CampoSelecao, SeletorData, Interruptor, Modal, DicaAcao,
 │   │              DialogoConfirmacao, Selo, Tabela, BarraProgresso, Carregamento, EstadoVazio, Notificacao,
-│   │              Paginacao
+│   │              Paginacao, PartesCampo (rotulo, dica, erro e contador dos campos; fora do barril)
 │   ├── comum/     ValorMonetario, MarcaPrisma, IndicadorVariacao, BarraResumo, HistoricoMovimentacoes, VooMovimentacao,
 │   │              ResultadoFiltros
 │   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado), PulsoGrafico (pulso do ultimo ponto)
@@ -179,7 +179,8 @@ src/
 │   │              ControlePagamentoParcela, FiltrosParcelamentos, consulta, aparencia (tom da parcela)
 │   ├── investimento/ GraficoAlocacao (rosca), GraficoCarteira, CartaoInvestimento,
 │   │              ModalFormularioInvestimento, ModalDetalheInvestimento, aparencia,
-│   │              contaMovimentacao (opcoes de conta do aporte e do resgate), calculoAcoes (previas)
+│   │              contaMovimentacao (opcoes de conta do aporte e do resgate), calculoAcoes (previas),
+│   │              registroInvestimento (textos, validacao, previas e envio do registro do detalhe)
 │   ├── orcamento/ NavegadorMes, LinhaOrcamento, ModalFormularioOrcamento
 │   ├── recorrente/ CartaoRecorrente, ModalFormularioRecorrente, lancamentoAutomatico (dica e explicacao,
 │   │              usadas tambem no formulario de lancamento)
@@ -259,6 +260,19 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
 - **O projeto nao tem comentarios** — nem de linha, de bloco ou JSDoc, em `.ts`, `.tsx`, `.css`,
   `index.html` e `.gitignore`. Excecoes: as explicacoes das variaveis em `.env.example` e a diretiva
   `/// <reference types="vite/client" />` de `src/vite-env.d.ts`, que nao e comentario.
+- **Uma responsabilidade por funcao, e `export` so no que outro arquivo usa** (PRM-65, como no
+  PrismaAPI). Logica longa vira passos com nome em funcoes do proprio modulo (validar em
+  `errosDosValores` + `errosDasEscolhas`, montar o envio em `paraPayload`, previa em `previaDe...`).
+  Componente que junta varias partes da tela ganha subcomponentes no mesmo arquivo (privados, com o
+  mesmo `.module.css`), e estado com efeito proprio vira hook nomeado no mesmo arquivo
+  (`useGravacao*` das paginas, `useChegadaNoHistorico`, `usePaginaDeLancamentos`). Regra pura que
+  cresce sai para um `.ts` ao lado (`registroInvestimento`, como `calculoAcoes`). Tipo, funcao ou
+  constante que so o arquivo usa nao leva `export` — o "private" do TypeScript. Nao ha metodo `static`
+  alem do `getDerivedStateFromError` do `LimiteDeErro`, que o React exige estatico. Ao extrair,
+  cuidado com prop testada por verdade: `acao` do `CabecalhoPainel` e `children` do
+  `DialogoConfirmacao` desenham um involucro quando nao sao `null`, entao a condicao fica na chamada,
+  nao dentro de um componente que devolve `null`; e estado que precisa sobreviver ao fechar (o grupo
+  "Lidos e adiados" do sino) fica em quem continua montado.
 - `tsconfig` roda com `noUnusedLocals`, `noUnusedParameters` e `noUncheckedIndexedAccess`: indice de
   array devolve `T | undefined` — trate, nao use `!`.
 - Moeda, numero e data passam por `src/utils/formatacao.ts` (`Intl`, `LOCALIDADE = 'pt-BR'`,

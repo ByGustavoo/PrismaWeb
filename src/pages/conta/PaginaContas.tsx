@@ -11,40 +11,42 @@ import { contaService } from '@/services';
 import type { ContaDTO, SalvarContaDTO } from '@/types';
 import styles from './PaginaContas.module.css';
 
+interface ResumoContas {
+  total: number;
+  excluded: number;
+  activeCount: number;
+  inactiveCount: number;
+}
+
+function somarSaldos(accounts: ContaDTO[]): number {
+  return accounts.reduce((sum, item) => sum + item.saldo, 0);
+}
+
+function resumoDasContas(accounts: ContaDTO[]): ResumoContas {
+  const active = accounts.filter((account) => account.situacao === 'ATIVO');
+  return {
+    total: somarSaldos(active.filter((account) => account.incluirNoTotal)),
+    excluded: somarSaldos(active.filter((account) => !account.incluirNoTotal)),
+    activeCount: active.length,
+    inactiveCount: accounts.length - active.length,
+  };
+}
+
+function dicaDasInativas(inactiveCount: number): string {
+  if (inactiveCount === 0) return 'Nenhuma inativa';
+  return `${inactiveCount} ${inactiveCount === 1 ? 'inativa' : 'inativas'}`;
+}
+
 function participacaoDe(account: ContaDTO, total: number): number | undefined {
   if (total <= 0 || account.situacao !== 'ATIVO' || !account.incluirNoTotal) return undefined;
   if (account.saldo <= 0) return undefined;
   return account.saldo / total;
 }
 
-export function PaginaContas() {
-  const [editing, setEditing] = useState<ContaDTO | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [removing, setRemoving] = useState<ContaDTO | null>(null);
-  const [saving, setSaving] = useState(false);
+function useGravacaoConta(editing: ContaDTO | null, aoSalvar: () => void, recarregar: () => void) {
   const toast = useNotificacoes();
-
-  const fetchAccounts = useCallback((signal: AbortSignal) => contaService.listar(signal), []);
-  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchAccounts);
-
-  const accounts = useMemo(() => dados ?? [], [dados]);
-
-  const summary = useMemo(() => {
-    const active = accounts.filter((account) => account.situacao === 'ATIVO');
-    return {
-      total: active.filter((account) => account.incluirNoTotal).reduce((sum, item) => sum + item.saldo, 0),
-      excluded: active.filter((account) => !account.incluirNoTotal).reduce((sum, item) => sum + item.saldo, 0),
-      activeCount: active.length,
-      inactiveCount: accounts.length - active.length,
-    };
-  }, [accounts]);
-
-  const formOpen = creating || editing !== null;
-
-  const closeForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<ContaDTO | null>(null);
 
   const handleSubmit = async (payload: SalvarContaDTO) => {
     setSaving(true);
@@ -57,8 +59,7 @@ export function PaginaContas() {
         await contaService.criar(payload);
         toast.sucesso('Conta cadastrada com sucesso!', payload.nome);
       }
-      closeForm();
-      recarregar();
+      aoSalvar();
     } catch (submitError) {
       toast.erro('Não foi possível salvar a conta.', submitError);
     } finally {
@@ -83,6 +84,82 @@ export function PaginaContas() {
     }
   };
 
+  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+}
+
+function EsqueletoContas() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={5} altura={280} />
+      </Painel>
+    </div>
+  );
+}
+
+function ResumoDasContas({ summary }: { summary: ResumoContas }) {
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'Saldo total',
+          valor: <ValorMonetario valor={summary.total} tamanho="lg" contarAoAparecer />,
+          dica: 'Soma das contas ativas que entram no total',
+        },
+        {
+          rotulo: 'Fora do saldo total',
+          valor: <ValorMonetario valor={summary.excluded} tom="muted" contarAoAparecer />,
+          dica: 'Contas marcadas para não somar',
+        },
+        {
+          rotulo: 'Contas',
+          valor: <span className={styles.count}>{summary.activeCount} ativas</span>,
+          dica: dicaDasInativas(summary.inactiveCount),
+        },
+      ]}
+    />
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: ContaDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{removing.nome}</strong>
+      <span className={styles.confirmMeta}>
+        {removing.instituicao} — {rotuloTipoConta[removing.tipo]}
+      </span>
+      <ValorMonetario valor={removing.saldo} />
+    </>
+  );
+}
+
+export function PaginaContas() {
+  const [editing, setEditing] = useState<ContaDTO | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const fetchAccounts = useCallback((signal: AbortSignal) => contaService.listar(signal), []);
+  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchAccounts);
+
+  const accounts = useMemo(() => dados ?? [], [dados]);
+  const summary = useMemo(() => resumoDasContas(accounts), [accounts]);
+
+  const closeForm = () => {
+    setCreating(false);
+    setEditing(null);
+  };
+
+  const { saving, removing, setRemoving, handleSubmit, handleDelete } = useGravacaoConta(
+    editing,
+    () => {
+      closeForm();
+      recarregar();
+    },
+    recarregar,
+  );
+
   return (
     <>
       <CabecalhoPagina
@@ -96,14 +173,7 @@ export function PaginaContas() {
       />
 
       {carregando && !dados ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={5} altura={280} />
-          </Painel>
-        </div>
+        <EsqueletoContas />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -131,28 +201,7 @@ export function PaginaContas() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'Saldo total',
-                valor: <ValorMonetario valor={summary.total} tamanho="lg" contarAoAparecer />,
-                dica: 'Soma das contas ativas que entram no total',
-              },
-              {
-                rotulo: 'Fora do saldo total',
-                valor: <ValorMonetario valor={summary.excluded} tom="muted" contarAoAparecer />,
-                dica: 'Contas marcadas para não somar',
-              },
-              {
-                rotulo: 'Contas',
-                valor: <span className={styles.count}>{summary.activeCount} ativas</span>,
-                dica:
-                  summary.inactiveCount > 0
-                    ? `${summary.inactiveCount} ${summary.inactiveCount === 1 ? 'inativa' : 'inativas'}`
-                    : 'Nenhuma inativa',
-              },
-            ]}
-          />
+          <ResumoDasContas summary={summary} />
 
           <section className={styles.section} aria-labelledby="titulo-contas">
             <h2 id="titulo-contas" className="visually-hidden">
@@ -174,7 +223,7 @@ export function PaginaContas() {
       )}
 
       <ModalFormularioConta
-        aberto={formOpen}
+        aberto={creating || editing !== null}
         conta={editing}
         salvando={saving}
         aoEnviar={handleSubmit}
@@ -190,15 +239,7 @@ export function PaginaContas() {
         aoConfirmar={handleDelete}
         aoCancelar={() => setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{removing.nome}</strong>
-            <span className={styles.confirmMeta}>
-              {removing.instituicao} — {rotuloTipoConta[removing.tipo]}
-            </span>
-            <ValorMonetario valor={removing.saldo} />
-          </>
-        ) : null}
+        {removing ? <ConteudoDaExclusao removing={removing} /> : null}
       </DialogoConfirmacao>
     </>
   );

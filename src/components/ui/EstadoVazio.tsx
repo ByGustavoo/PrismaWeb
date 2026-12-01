@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Inbox } from 'lucide-react';
 import styles from './EstadoVazio.module.css';
 
-export interface EstadoVazioProps {
+interface EstadoVazioProps {
   icone?: LucideIcon;
   titulo: string;
   descricao?: string;

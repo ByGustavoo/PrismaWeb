@@ -7,6 +7,18 @@ interface IndicadoresRolagem {
   abaixo: boolean;
 }
 
+function medirIndicadores(element: HTMLElement): IndicadoresRolagem {
+  return {
+    rolavel: element.scrollHeight > element.clientHeight + 1,
+    acima: element.scrollTop > 1,
+    abaixo: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
+  };
+}
+
+function mesmosIndicadores(a: IndicadoresRolagem, b: IndicadoresRolagem): boolean {
+  return a.rolavel === b.rolavel && a.acima === b.acima && a.abaixo === b.abaixo;
+}
+
 export function useIndicadoresRolagem<T extends HTMLElement>(
   dependencias: DependencyList,
   aoMedir?: (elemento: T) => void,
@@ -22,17 +34,8 @@ export function useIndicadoresRolagem<T extends HTMLElement>(
 
     aoMedirRef.current?.(element);
 
-    const next = {
-      rolavel: element.scrollHeight > element.clientHeight + 1,
-      acima: element.scrollTop > 1,
-      abaixo: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
-    };
-
-    setIndicadores((current) =>
-      current.rolavel === next.rolavel && current.acima === next.acima && current.abaixo === next.abaixo
-        ? current
-        : next,
-    );
+    const next = medirIndicadores(element);
+    setIndicadores((current) => (mesmosIndicadores(current, next) ? current : next));
   }, []);
 
   useEffect(() => {

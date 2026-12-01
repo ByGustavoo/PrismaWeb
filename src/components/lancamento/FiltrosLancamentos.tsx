@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ArrowLeftRight, CalendarRange, CircleDot, Search, SlidersHorizontal, Tag, Wallet, X } from 'lucide-react';
 import { EspacoCabecalho } from '@/components/layout';
 import { Botao, SeletorData, CampoTexto, CampoSelecao } from '@/components/ui';
@@ -54,6 +54,72 @@ function paraOpcoes(entries: Array<[string, string]>, allLabel: string): Opcao[]
   return [{ valor: TODOS, rotulo: allLabel }, ...sorted];
 }
 
+type AjusteDaLinha = 'natural' | 'justo' | 'semIcone';
+
+function opcoesDeCategoria(categorias: CategoriaDTO[], tipoCategoria: TipoCategoria | undefined): Opcao[] {
+  return paraOpcoes(
+    categorias
+      .filter((categoria) => !tipoCategoria || categoria.tipo === tipoCategoria)
+      .map((categoria) => [categoria.id, categoria.nome] as [string, string]),
+    'Todas as categorias',
+  );
+}
+
+function ajusteQueCabe(linha: HTMLElement): AjusteDaLinha {
+  const larguras = largurasDosFiltros(linha);
+  const disponivel = linha.clientWidth;
+  if (larguras.natural <= disponivel) return 'natural';
+  return larguras.justa <= disponivel ? 'justo' : 'semIcone';
+}
+
+function useAjusteDaLinha(linhaRef: RefObject<HTMLDivElement>, isCompact: boolean, medirDeNovo: unknown[]): AjusteDaLinha {
+  const [ajuste, setAjuste] = useState<AjusteDaLinha>('natural');
+
+  useLayoutEffect(() => {
+    const linha = linhaRef.current;
+    if (!linha || isCompact) {
+      setAjuste('natural');
+      return;
+    }
+
+    const medir = () => setAjuste(ajusteQueCabe(linha));
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(linha);
+    [...linha.children].forEach((filho) => observador.observe(filho));
+    return () => observador.disconnect();
+  }, [linhaRef, isCompact, ...medirDeNovo]);
+
+  return ajuste;
+}
+
+function IntervaloPersonalizado({
+  consulta,
+  aoAlterar,
+}: {
+  consulta: ConsultaLancamento;
+  aoAlterar: (patch: Partial<ConsultaLancamento>) => void;
+}) {
+  return (
+    <div className={styles.range}>
+      <SeletorData
+        className={styles.date}
+        rotulo="De"
+        value={consulta.dataInicial}
+        max={consulta.dataFinal || undefined}
+        onChange={(dataInicial) => aoAlterar({ dataInicial })}
+      />
+      <SeletorData
+        className={styles.date}
+        rotulo="Até"
+        value={consulta.dataFinal}
+        min={consulta.dataInicial || undefined}
+        onChange={(dataFinal) => aoAlterar({ dataFinal })}
+      />
+    </div>
+  );
+}
+
 export function FiltrosLancamentos({
   consulta,
   aoAlterar,
@@ -65,16 +131,7 @@ export function FiltrosLancamentos({
   mostrarFiltroCategoria,
   ordenacao,
 }: FiltrosLancamentosProps) {
-  const categoryOptions = useMemo(
-    () =>
-      paraOpcoes(
-        categorias
-          .filter((categoria) => !tipoCategoria || categoria.tipo === tipoCategoria)
-          .map((categoria) => [categoria.id, categoria.nome] as [string, string]),
-        'Todas as categorias',
-      ),
-    [categorias, tipoCategoria],
-  );
+  const categoryOptions = useMemo(() => opcoesDeCategoria(categorias, tipoCategoria), [categorias, tipoCategoria]);
 
   const accountOptions = useMemo(
     () => paraOpcoes(origens.map((item) => [item.id, item.nome] as [string, string]), 'Todas as contas'),
@@ -89,26 +146,7 @@ export function FiltrosLancamentos({
   const activeCount = contarFiltrosAtivos(consulta);
   const showControls = !isCompact || expanded;
   const linhaRef = useRef<HTMLDivElement>(null);
-  const [ajuste, setAjuste] = useState<'natural' | 'justo' | 'semIcone'>('natural');
-
-  useLayoutEffect(() => {
-    const linha = linhaRef.current;
-    if (!linha || isCompact) {
-      setAjuste('natural');
-      return;
-    }
-
-    const medir = () => {
-      const larguras = largurasDosFiltros(linha);
-      const disponivel = linha.clientWidth;
-      setAjuste(larguras.natural <= disponivel ? 'natural' : larguras.justa <= disponivel ? 'justo' : 'semIcone');
-    };
-    medir();
-    const observador = new ResizeObserver(medir);
-    observador.observe(linha);
-    [...linha.children].forEach((filho) => observador.observe(filho));
-    return () => observador.disconnect();
-  }, [isCompact, categoryOptions, accountOptions, mostrarFiltroTipo, mostrarFiltroCategoria]);
+  const ajuste = useAjusteDaLinha(linhaRef, isCompact, [categoryOptions, accountOptions, mostrarFiltroTipo, mostrarFiltroCategoria]);
 
   const search = (
     <CampoTexto
@@ -229,24 +267,7 @@ export function FiltrosLancamentos({
         {ordenacao}
       </div>
 
-      {showControls && consulta.periodo === 'custom' ? (
-        <div className={styles.range}>
-          <SeletorData
-            className={styles.date}
-            rotulo="De"
-            value={consulta.dataInicial}
-            max={consulta.dataFinal || undefined}
-            onChange={(dataInicial) => aoAlterar({ dataInicial })}
-          />
-          <SeletorData
-            className={styles.date}
-            rotulo="Até"
-            value={consulta.dataFinal}
-            min={consulta.dataInicial || undefined}
-            onChange={(dataFinal) => aoAlterar({ dataFinal })}
-          />
-        </div>
-      ) : null}
+      {showControls && consulta.periodo === 'custom' ? <IntervaloPersonalizado consulta={consulta} aoAlterar={aoAlterar} /> : null}
     </div>
   );
 }

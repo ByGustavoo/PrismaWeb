@@ -63,12 +63,12 @@ export function navegacaoVisivel(secoes: SecaoNavegacao[], estaOculto: (destino:
     .filter((secao) => secao.itens.length > 0);
 }
 
-export interface OpcaoTela {
+interface OpcaoTela {
   tela: Tela;
   rotulo: string;
 }
 
-export interface GrupoTelas {
+interface GrupoTelas {
   titulo: string;
   telas: OpcaoTela[];
 }

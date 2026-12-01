@@ -1,7 +1,7 @@
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './Carregamento.module.css';
 
-export interface IndicadorGiratorioProps {
+interface IndicadorGiratorioProps {
   tamanho?: number;
   rotulo?: string;
 }
@@ -15,7 +15,7 @@ export function IndicadorGiratorio({ tamanho = 20, rotulo }: IndicadorGiratorioP
   );
 }
 
-export interface EsqueletoProps {
+interface EsqueletoProps {
   largura?: string | number;
   altura?: string | number;
   raio?: string;

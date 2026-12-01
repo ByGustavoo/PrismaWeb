@@ -5,7 +5,7 @@ import styles from './BarraProgresso.module.css';
 
 export type TomProgresso = 'accent' | 'positive' | 'warning' | 'negative' | 'neutral';
 
-export interface BarraProgressoProps {
+interface BarraProgressoProps {
   valor: number;
   tom?: TomProgresso;
   segmentos?: number;

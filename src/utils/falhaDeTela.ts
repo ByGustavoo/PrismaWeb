@@ -1,10 +1,10 @@
 import { NOME_APLICACAO } from '@/constants/aplicacao';
 
-export type MotivoFalhaDeTela = 'CARREGAMENTO' | 'EXECUCAO';
+type MotivoFalhaDeTela = 'CARREGAMENTO' | 'EXECUCAO';
 
-export type AlcanceFalhaDeTela = 'TELA' | 'APLICACAO';
+type AlcanceFalhaDeTela = 'TELA' | 'APLICACAO';
 
-export interface FalhaDeTela {
+interface FalhaDeTela {
   motivo: MotivoFalhaDeTela;
   sobretitulo: string;
   titulo: string;

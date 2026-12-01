@@ -6,7 +6,7 @@ import { telaService } from '@/services';
 import type { Tela } from '@/types';
 import { useNotificacoes } from './ProvedorNotificacoes';
 
-export type EstadoGravacaoTelas = 'parado' | 'salvando' | 'salvo';
+type EstadoGravacaoTelas = 'parado' | 'salvando' | 'salvo';
 
 interface ValorContextoTelas {
   telasOcultas: Tela[];

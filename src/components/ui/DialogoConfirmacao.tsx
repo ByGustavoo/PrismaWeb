@@ -3,7 +3,7 @@ import { Botao } from './Botao';
 import { Modal } from './Modal';
 import styles from './DialogoConfirmacao.module.css';
 
-export interface DialogoConfirmacaoProps {
+interface DialogoConfirmacaoProps {
   aberto: boolean;
   titulo: string;
   descricao?: string;

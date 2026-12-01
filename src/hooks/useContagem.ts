@@ -10,7 +10,7 @@ function prefereMovimentoReduzido(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export interface Contagem {
+interface Contagem {
   valor: number;
   executando: boolean;
 }

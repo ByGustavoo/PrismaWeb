@@ -60,6 +60,36 @@ interface Contexto {
   semQuantidade: boolean;
 }
 
+interface PreviaRendimento {
+  profit: number;
+  profitability: number;
+}
+
+interface PreviaCompraInicial {
+  quantity: number;
+  price: number;
+  fees: number;
+  total: number;
+  averagePrice: number;
+  today: number | null;
+}
+
+interface PreviaConversao {
+  averagePrice: number;
+  quote: number;
+}
+
+type MudarCampo = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => void;
+
+interface CamposDoCadastroProps {
+  form: EstadoFormulario;
+  erros: ErrosCampos<EstadoFormulario>;
+  tocar: (field: keyof EstadoFormulario) => void;
+  set: MudarCampo;
+  accountOptions: Opcao[];
+  chosenAccount: ContaDTO | undefined;
+}
+
 const limites = {
   nome: limitesTexto.nomeInvestimento,
   instituicao: limitesTexto.instituicao,
@@ -98,9 +128,8 @@ function erroValorOpcional(raw: string, sujeito: string, sinal: 'positive' | 'no
   return erroValor(raw, { sujeito, ausente: '', sinal });
 }
 
-function validar(form: EstadoFormulario, { editando, semQuantidade }: Contexto): ErrosCampos<EstadoFormulario> {
-  const acao = form.classeAtivo === 'ACOES';
-  const errors: ErrosCampos<EstadoFormulario> = {
+function errosDosDadosGerais(form: EstadoFormulario, acao: boolean): ErrosCampos<EstadoFormulario> {
+  return {
     nome: erroTexto(form.nome, {
       sujeito: acao ? 'O nome da empresa' : 'O nome do investimento',
       ausente: acao ? 'Informe o nome da empresa!' : 'Informe o nome do investimento!',
@@ -113,42 +142,56 @@ function validar(form: EstadoFormulario, { editando, semQuantidade }: Contexto):
     }),
     observacoes: erroTexto(form.observacoes, { sujeito: 'A observação', maximo: limitesTexto.observacoes }),
   };
+}
 
-  if (acao) errors.codigo = erroCodigoAcao(form.codigo);
-
-  if (semQuantidade) errors.quantidade = erroQuantidadeInteira(form.quantidade, 'Informe quantas ações você tem!');
-
-  if (editando) return errors;
-
-  if (acao) {
-    errors.quantidade = erroQuantidadeInteira(form.quantidade, 'Informe quantas ações você comprou!');
-    errors.precoUnitario = erroValor(form.precoUnitario, {
+function errosDaCompraInicial(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return {
+    quantidade: erroQuantidadeInteira(form.quantidade, 'Informe quantas ações você comprou!'),
+    precoUnitario: erroValor(form.precoUnitario, {
       sujeito: 'O preço por ação',
       ausente: 'Informe o preço pago por ação!',
       sinal: 'positive',
-    });
-    errors.taxas = erroValorOpcional(form.taxas, 'As taxas', 'non-negative');
-    errors.cotacao = erroValorOpcional(form.cotacao, 'A cotação', 'positive');
-  } else {
-    errors.aportado = erroValor(form.aportado, {
+    }),
+    taxas: erroValorOpcional(form.taxas, 'As taxas', 'non-negative'),
+    cotacao: erroValorOpcional(form.cotacao, 'A cotação', 'positive'),
+  };
+}
+
+function errosDaAplicacaoInicial(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return {
+    aportado: erroValor(form.aportado, {
       sujeito: 'A aplicação inicial',
       ausente: 'Informe o valor da aplicação inicial!',
       sinal: 'positive',
-    });
-    errors.valorAtual = erroValor(form.valorAtual, {
+    }),
+    valorAtual: erroValor(form.valorAtual, {
       sujeito: 'O saldo atual',
       ausente: 'Informe quanto o investimento vale hoje!',
       sinal: 'non-negative',
-    });
-  }
+    }),
+  };
+}
 
-  if (!form.dataInicio) {
-    errors.dataInicio = acao ? 'Informe a data da compra!' : 'Informe a data da aplicação inicial!';
-  } else if (form.dataInicio > hojeISO()) {
-    errors.dataInicio = acao ? 'A compra não pode estar no futuro!' : 'A aplicação inicial não pode estar no futuro!';
-  }
+function erroDaDataInicial(dataInicio: string, acao: boolean): string | undefined {
+  if (!dataInicio) return acao ? 'Informe a data da compra!' : 'Informe a data da aplicação inicial!';
+  if (dataInicio > hojeISO()) return acao ? 'A compra não pode estar no futuro!' : 'A aplicação inicial não pode estar no futuro!';
+  return undefined;
+}
 
-  return errors;
+function validar(form: EstadoFormulario, { editando, semQuantidade }: Contexto): ErrosCampos<EstadoFormulario> {
+  const acao = form.classeAtivo === 'ACOES';
+  const errors = errosDosDadosGerais(form, acao);
+
+  if (acao) errors.codigo = erroCodigoAcao(form.codigo);
+  if (semQuantidade) errors.quantidade = erroQuantidadeInteira(form.quantidade, 'Informe quantas ações você tem!');
+  if (editando) return errors;
+
+  const erroData = erroDaDataInicial(form.dataInicio, acao);
+  return {
+    ...errors,
+    ...(acao ? errosDaCompraInicial(form) : errosDaAplicacaoInicial(form)),
+    ...(erroData ? { dataInicio: erroData } : {}),
+  };
 }
 
 function descricaoDoModal(editando: boolean, acao: boolean, semQuantidade: boolean): string {
@@ -157,6 +200,273 @@ function descricaoDoModal(editando: boolean, acao: boolean, semQuantidade: boole
   if (editando) return 'Aportes e saldo têm registro próprio, no detalhe do investimento, para o histórico não se perder.';
   if (acao) return 'Informe quantas ações você comprou e por quanto. O total, o preço médio e o saldo saem dessa conta.';
   return 'Informe quanto você aplicou no começo e quanto o investimento vale hoje.';
+}
+
+function dicaDaClasse(investimento: InvestimentoDTO | null, form: EstadoFormulario): string | undefined {
+  if (investimento?.classeAtivo === 'ACOES') return 'Ações não trocam de classe depois do cadastro.';
+  if (!investimento && form.classeAtivo === 'ACOES') return 'Acompanhada pela quantidade e cotação.';
+  return dicaClasseAtivo[form.classeAtivo];
+}
+
+function opcoesDeClasse(investimento: InvestimentoDTO | null): Opcao[] {
+  if (!investimento) return opcoesClasse;
+  return investimento.classeAtivo === 'ACOES' ? opcoesSoAcoes : opcoesClasseSemAcoes;
+}
+
+function previaDoRendimento(form: EstadoFormulario): PreviaRendimento | null {
+  const invested = interpretarEntradaValor(form.aportado);
+  const currentValue = interpretarEntradaValor(form.valorAtual);
+  if (invested === undefined || currentValue === undefined || invested <= 0) return null;
+
+  return { profit: currentValue - invested, profitability: ((currentValue - invested) / invested) * 100 };
+}
+
+function previaDaCompraInicial(form: EstadoFormulario): PreviaCompraInicial | null {
+  const quantity = Number(form.quantidade);
+  const price = interpretarEntradaValor(form.precoUnitario);
+  const fees = interpretarEntradaValor(form.taxas) ?? 0;
+  if (!form.quantidade || quantity <= 0 || price === undefined || price <= 0 || fees < 0) return null;
+
+  const total = custoDaCompra(quantity, price, fees);
+  const quote = interpretarEntradaValor(form.cotacao);
+  const today = quote !== undefined && quote > 0 && quote !== price ? quote * quantity : null;
+
+  return { quantity, price, fees, total, averagePrice: precoMedio(total, quantity), today };
+}
+
+function previaDaConversao(investimento: InvestimentoDTO, quantidade: string): PreviaConversao | null {
+  const quantity = Number(quantidade);
+  if (!quantidade || quantity <= 0) return null;
+
+  return {
+    averagePrice: precoMedio(investimento.aportado, quantity),
+    quote: precoMedio(investimento.valorAtual, quantity),
+  };
+}
+
+function resultadoDaEdicao(form: EstadoFormulario, semQuantidade: boolean): ResultadoFormularioInvestimento {
+  return {
+    modo: 'update',
+    dados: {
+      nome: form.nome,
+      classeAtivo: form.classeAtivo,
+      instituicao: form.instituicao,
+      reservaEmergencia: form.reservaEmergencia,
+      observacoes: form.observacoes,
+      ...(form.classeAtivo === 'ACOES' ? { codigo: form.codigo } : {}),
+      ...(semQuantidade ? { quantidade: Number(form.quantidade) } : {}),
+    },
+  };
+}
+
+function resultadoDoCadastroDeAcao(form: EstadoFormulario, conta: ContaDTO | undefined): ResultadoFormularioInvestimento {
+  const fees = interpretarEntradaValor(form.taxas);
+  const quote = interpretarEntradaValor(form.cotacao);
+
+  return {
+    modo: 'createAcao',
+    dados: {
+      codigo: form.codigo,
+      nome: form.nome,
+      instituicao: form.instituicao,
+      quantidade: Number(form.quantidade),
+      precoUnitario: interpretarEntradaValor(form.precoUnitario) ?? 0,
+      ...(fees !== undefined && fees > 0 ? { taxas: fees } : {}),
+      ...(quote !== undefined ? { cotacao: quote } : {}),
+      dataInicio: form.dataInicio,
+      reservaEmergencia: form.reservaEmergencia,
+      observacoes: form.observacoes,
+      ...(conta ? { idConta: conta.id } : {}),
+    },
+  };
+}
+
+function resultadoDoCadastroPorValor(form: EstadoFormulario, conta: ContaDTO | undefined): ResultadoFormularioInvestimento {
+  return {
+    modo: 'create',
+    dados: {
+      nome: form.nome,
+      classeAtivo: form.classeAtivo,
+      instituicao: form.instituicao,
+      reservaEmergencia: form.reservaEmergencia,
+      observacoes: form.observacoes,
+      aportado: interpretarEntradaValor(form.aportado) ?? 0,
+      valorAtual: interpretarEntradaValor(form.valorAtual) ?? 0,
+      dataInicio: form.dataInicio,
+      ...(conta ? { idConta: conta.id } : {}),
+    },
+  };
+}
+
+function montarResultado(
+  form: EstadoFormulario,
+  investimento: InvestimentoDTO | null,
+  conta: ContaDTO | undefined,
+): ResultadoFormularioInvestimento {
+  if (investimento) return resultadoDaEdicao(form, ehAcaoSemQuantidade(investimento));
+  if (form.classeAtivo === 'ACOES') return resultadoDoCadastroDeAcao(form, conta);
+  return resultadoDoCadastroPorValor(form, conta);
+}
+
+function CamposDoCadastroDeAcao({ form, erros, tocar, set, accountOptions, chosenAccount }: CamposDoCadastroProps) {
+  return (
+    <>
+      <CampoValor
+        required
+        rotulo="Preço por ação"
+        valor={form.precoUnitario}
+        aoMudar={(value) => set('precoUnitario', value)}
+        onBlur={() => tocar('precoUnitario')}
+        erro={erros.precoUnitario}
+      />
+
+      <CampoValor
+        rotulo="Taxas"
+        valor={form.taxas}
+        aoMudar={(value) => set('taxas', value)}
+        onBlur={() => tocar('taxas')}
+        erro={erros.taxas}
+        dica="Corretagem e emolumentos, se houver."
+      />
+
+      <SeletorData
+        required
+        rotulo="Data da compra"
+        max={hojeISO()}
+        value={form.dataInicio}
+        onChange={(startDate) => set('dataInicio', startDate)}
+        erro={erros.dataInicio}
+      />
+
+      <CampoValor
+        rotulo="Cotação de hoje"
+        valor={form.cotacao}
+        aoMudar={(value) => set('cotacao', value)}
+        onBlur={() => tocar('cotacao')}
+        erro={erros.cotacao}
+        dica="Sem ela, vale o preço pago."
+      />
+
+      <CampoSelecao
+        className={styles.wide}
+        rotulo="Saiu de qual conta?"
+        opcoes={accountOptions}
+        value={form.idConta}
+        onChange={(value) => set('idConta', value)}
+        dica={
+          chosenAccount
+            ? `O total da compra sai do saldo de ${chosenAccount.nome} e aparece como transferência em Lançamentos.`
+            : 'O saldo das suas contas não muda.'
+        }
+      />
+    </>
+  );
+}
+
+function CamposDoCadastroPorValor({ form, erros, tocar, set, accountOptions, chosenAccount }: CamposDoCadastroProps) {
+  return (
+    <>
+      <CampoValor
+        required
+        rotulo="Aplicação inicial"
+        valor={form.aportado}
+        aoMudar={(value) => set('aportado', value)}
+        onBlur={() => tocar('aportado')}
+        erro={erros.aportado}
+        dica="O dinheiro que você colocou no começo. Os próximos aportes entram pelo detalhe."
+      />
+
+      <CampoValor
+        required
+        rotulo="Saldo atual"
+        valor={form.valorAtual}
+        aoMudar={(value) => set('valorAtual', value)}
+        onBlur={() => tocar('valorAtual')}
+        erro={erros.valorAtual}
+        dica="Quanto vale hoje, já com o rendimento."
+      />
+
+      <SeletorData
+        required
+        rotulo="Data da aplicação inicial"
+        max={hojeISO()}
+        value={form.dataInicio}
+        onChange={(startDate) => set('dataInicio', startDate)}
+        erro={erros.dataInicio}
+      />
+
+      <CampoSelecao
+        rotulo="Saiu de qual conta?"
+        opcoes={accountOptions}
+        value={form.idConta}
+        onChange={(value) => set('idConta', value)}
+        dica={
+          chosenAccount
+            ? `A aplicação inicial sai do saldo de ${chosenAccount.nome} e aparece como transferência em Lançamentos.`
+            : 'O saldo das suas contas não muda.'
+        }
+      />
+    </>
+  );
+}
+
+function PreviaDoRendimento({ previa }: { previa: PreviaRendimento }) {
+  return (
+    <p className={styles.preview}>
+      <strong className={styles.previewValue}>
+        <ValorMonetario valor={previa.profit} tamanho="md" sinal="auto" />
+        <span className="tabular">{formatarPercentualComSinal(previa.profitability)}</span>
+      </strong>
+      <span className={styles.previewText}>
+        {previa.profit >= 0 ? 'De rendimento' : 'De perda'} sobre a aplicação inicial, registrado hoje como atualização de
+        saldo.
+      </span>
+    </p>
+  );
+}
+
+function PreviaDaCompraInicial({ previa }: { previa: PreviaCompraInicial }) {
+  return (
+    <div className={styles.preview} aria-live="polite">
+      <span className={styles.previewText}>Total da compra</span>
+      <strong className={styles.previewValue}>
+        <ValorMonetario valor={previa.total} tamanho="md" />
+      </strong>
+      <span className={styles.previewText}>
+        {rotuloQuantidadeAcoes(previa.quantity)} a <ValorMonetario valor={previa.price} tamanho="sm" />
+        {previa.fees > 0 ? (
+          <>
+            {' '}mais <ValorMonetario valor={previa.fees} tamanho="sm" /> de taxas
+          </>
+        ) : null}{' '}
+        — Preço médio de <ValorMonetario valor={previa.averagePrice} tamanho="sm" />.
+      </span>
+      {previa.today !== null ? (
+        <span className={styles.previewText}>
+          Hoje valem <ValorMonetario valor={previa.today} tamanho="sm" />, com resultado de{' '}
+          <ValorMonetario
+            valor={previa.today - previa.total}
+            tamanho="sm"
+            sinal="auto"
+            tom={tomRendimento(previa.today - previa.total)}
+          />
+          .
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function PreviaDaConversao({ previa }: { previa: PreviaConversao }) {
+  return (
+    <p className={styles.preview} aria-live="polite">
+      <span className={styles.previewText}>
+        Preço médio de <ValorMonetario valor={previa.averagePrice} tamanho="sm" /> e cotação de{' '}
+        <ValorMonetario valor={previa.quote} tamanho="sm" />. Daqui em diante, registre compras, vendas e cotações no
+        detalhe da ação.
+      </span>
+    </p>
+  );
 }
 
 export function ModalFormularioInvestimento({ aberto, investimento, contas, salvando, aoEnviar, aoFechar }: ModalFormularioInvestimentoProps) {
@@ -177,116 +487,25 @@ export function ModalFormularioInvestimento({ aberto, investimento, contas, salv
 
   const isShare = form.classeAtivo === 'ACOES';
 
-  const preview = useMemo(() => {
-    if (editing || isShare) return null;
-    const invested = interpretarEntradaValor(form.aportado);
-    const currentValue = interpretarEntradaValor(form.valorAtual);
-    if (invested === undefined || currentValue === undefined || invested <= 0) return null;
-
-    return { profit: currentValue - invested, profitability: ((currentValue - invested) / invested) * 100 };
-  }, [editing, isShare, form.aportado, form.valorAtual]);
-
-  const purchasePreview = useMemo(() => {
-    if (editing || !isShare) return null;
-    const quantity = Number(form.quantidade);
-    const price = interpretarEntradaValor(form.precoUnitario);
-    const fees = interpretarEntradaValor(form.taxas) ?? 0;
-    if (!form.quantidade || quantity <= 0 || price === undefined || price <= 0 || fees < 0) return null;
-
-    const total = custoDaCompra(quantity, price, fees);
-    const quote = interpretarEntradaValor(form.cotacao);
-    const today = quote !== undefined && quote > 0 && quote !== price ? quote * quantity : null;
-
-    return { quantity, price, fees, total, averagePrice: precoMedio(total, quantity), today };
-  }, [editing, isShare, form.quantidade, form.precoUnitario, form.taxas, form.cotacao]);
-
-  const conversionPreview = useMemo(() => {
-    if (!withoutQuantity || !investimento) return null;
-    const quantity = Number(form.quantidade);
-    if (!form.quantidade || quantity <= 0) return null;
-
-    return {
-      averagePrice: precoMedio(investimento.aportado, quantity),
-      quote: precoMedio(investimento.valorAtual, quantity),
-    };
-  }, [withoutQuantity, investimento, form.quantidade]);
+  const preview = useMemo(() => (editing || isShare ? null : previaDoRendimento(form)), [editing, isShare, form]);
+  const purchasePreview = useMemo(() => (editing || !isShare ? null : previaDaCompraInicial(form)), [editing, isShare, form]);
+  const conversionPreview = useMemo(
+    () => (withoutQuantity && investimento ? previaDaConversao(investimento, form.quantidade) : null),
+    [withoutQuantity, investimento, form.quantidade],
+  );
 
   const accountOptions = useMemo(() => opcoesContaMovimentacao(contas, 'Nenhuma — Já estava investido'), [contas]);
   const chosenAccount = contas.find((account) => account.id === form.idConta);
 
-  const classOptions = !editing ? opcoesClasse : investimento.classeAtivo === 'ACOES' ? opcoesSoAcoes : opcoesClasseSemAcoes;
-
-  const set = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => {
+  const set: MudarCampo = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    const base = {
-      nome: form.nome,
-      classeAtivo: form.classeAtivo,
-      instituicao: form.instituicao,
-      reservaEmergencia: form.reservaEmergencia,
-      observacoes: form.observacoes,
-    };
-
-    if (editing) {
-      aoEnviar({
-        modo: 'update',
-        dados: {
-          ...base,
-          ...(isShare ? { codigo: form.codigo } : {}),
-          ...(withoutQuantity ? { quantidade: Number(form.quantidade) } : {}),
-        },
-      });
-      return;
-    }
-
-    const account = chosenAccount ? { idConta: chosenAccount.id } : {};
-
-    if (isShare) {
-      const fees = interpretarEntradaValor(form.taxas);
-      const quote = interpretarEntradaValor(form.cotacao);
-      aoEnviar({
-        modo: 'createAcao',
-        dados: {
-          codigo: form.codigo,
-          nome: form.nome,
-          instituicao: form.instituicao,
-          quantidade: Number(form.quantidade),
-          precoUnitario: interpretarEntradaValor(form.precoUnitario) ?? 0,
-          ...(fees !== undefined && fees > 0 ? { taxas: fees } : {}),
-          ...(quote !== undefined ? { cotacao: quote } : {}),
-          dataInicio: form.dataInicio,
-          reservaEmergencia: form.reservaEmergencia,
-          observacoes: form.observacoes,
-          ...account,
-        },
-      });
-      return;
-    }
-
-    aoEnviar({
-      modo: 'create',
-      dados: {
-        ...base,
-        aportado: interpretarEntradaValor(form.aportado) ?? 0,
-        valorAtual: interpretarEntradaValor(form.valorAtual) ?? 0,
-        dataInicio: form.dataInicio,
-        ...account,
-      },
-    });
+    if (enviar()) aoEnviar(montarResultado(form, investimento, chosenAccount));
   };
 
-  const classHint =
-    editing && investimento.classeAtivo === 'ACOES'
-      ? 'Ações não trocam de classe depois do cadastro.'
-      : editing
-        ? dicaClasseAtivo[form.classeAtivo]
-        : isShare
-          ? 'Acompanhada pela quantidade e cotação.'
-          : dicaClasseAtivo[form.classeAtivo];
+  const camposDoCadastro = { form, erros, tocar, set, accountOptions, chosenAccount };
 
   return (
     <Modal
@@ -331,11 +550,11 @@ export function ModalFormularioInvestimento({ aberto, investimento, contas, salv
         <CampoSelecao
           required
           rotulo="Tipo de ativo"
-          opcoes={classOptions}
+          opcoes={opcoesDeClasse(investimento)}
           value={form.classeAtivo}
           onChange={(value) => set('classeAtivo', value as ClasseAtivo)}
           disabled={editing && investimento.classeAtivo === 'ACOES'}
-          {...(classHint ? { dica: classHint } : {})}
+          dica={dicaDaClasse(investimento, form)}
         />
 
         <CampoTexto
@@ -377,106 +596,14 @@ export function ModalFormularioInvestimento({ aberto, investimento, contas, salv
             onBlur={() => tocar('quantidade')}
             maxLength={DIGITOS_MAXIMOS_QUANTIDADE_ACOES}
             erro={erros.quantidade}
-            {...(withoutQuantity && investimento
-              ? { dica: 'O preço médio sai do total aportado, e a cotação, do saldo atual.' }
-              : {})}
+            {...(withoutQuantity ? { dica: 'O preço médio sai do total aportado, e a cotação, do saldo atual.' } : {})}
           />
         ) : null}
 
         {editing ? null : isShare ? (
-          <>
-            <CampoValor
-              required
-              rotulo="Preço por ação"
-              valor={form.precoUnitario}
-              aoMudar={(value) => set('precoUnitario', value)}
-              onBlur={() => tocar('precoUnitario')}
-              erro={erros.precoUnitario}
-            />
-
-            <CampoValor
-              rotulo="Taxas"
-              valor={form.taxas}
-              aoMudar={(value) => set('taxas', value)}
-              onBlur={() => tocar('taxas')}
-              erro={erros.taxas}
-              dica="Corretagem e emolumentos, se houver."
-            />
-
-            <SeletorData
-              required
-              rotulo="Data da compra"
-              max={hojeISO()}
-              value={form.dataInicio}
-              onChange={(startDate) => set('dataInicio', startDate)}
-              erro={erros.dataInicio}
-            />
-
-            <CampoValor
-              rotulo="Cotação de hoje"
-              valor={form.cotacao}
-              aoMudar={(value) => set('cotacao', value)}
-              onBlur={() => tocar('cotacao')}
-              erro={erros.cotacao}
-              dica="Sem ela, vale o preço pago."
-            />
-
-            <CampoSelecao
-              className={styles.wide}
-              rotulo="Saiu de qual conta?"
-              opcoes={accountOptions}
-              value={form.idConta}
-              onChange={(value) => set('idConta', value)}
-              dica={
-                chosenAccount
-                  ? `O total da compra sai do saldo de ${chosenAccount.nome} e aparece como transferência em Lançamentos.`
-                  : 'O saldo das suas contas não muda.'
-              }
-            />
-          </>
+          <CamposDoCadastroDeAcao {...camposDoCadastro} />
         ) : (
-          <>
-            <CampoValor
-              required
-              rotulo="Aplicação inicial"
-              valor={form.aportado}
-              aoMudar={(value) => set('aportado', value)}
-              onBlur={() => tocar('aportado')}
-              erro={erros.aportado}
-              dica="O dinheiro que você colocou no começo. Os próximos aportes entram pelo detalhe."
-            />
-
-            <CampoValor
-              required
-              rotulo="Saldo atual"
-              valor={form.valorAtual}
-              aoMudar={(value) => set('valorAtual', value)}
-              onBlur={() => tocar('valorAtual')}
-              erro={erros.valorAtual}
-              dica="Quanto vale hoje, já com o rendimento."
-            />
-
-            <SeletorData
-              required
-              rotulo="Data da aplicação inicial"
-              max={hojeISO()}
-              value={form.dataInicio}
-              onChange={(startDate) => set('dataInicio', startDate)}
-              erro={erros.dataInicio}
-            />
-
-            <CampoSelecao
-              rotulo="Saiu de qual conta?"
-              opcoes={accountOptions}
-              value={form.idConta}
-              onChange={(value) => set('idConta', value)}
-              dica={
-                chosenAccount
-                  ? `A aplicação inicial sai do saldo de ${chosenAccount.nome} e aparece como transferência em Lançamentos.`
-                  : 'O saldo das suas contas não muda.'
-              }
-            />
-          </>
+          <CamposDoCadastroPorValor {...camposDoCadastro} />
         )}
 
         <Interruptor
@@ -498,59 +625,9 @@ export function ModalFormularioInvestimento({ aberto, investimento, contas, salv
           erro={erros.observacoes}
         />
 
-        {preview ? (
-          <p className={styles.preview}>
-            <strong className={styles.previewValue}>
-              <ValorMonetario valor={preview.profit} tamanho="md" sinal="auto" />
-              <span className="tabular">{formatarPercentualComSinal(preview.profitability)}</span>
-            </strong>
-            <span className={styles.previewText}>
-              {preview.profit >= 0 ? 'De rendimento' : 'De perda'} sobre a aplicação inicial, registrado hoje como
-              atualização de saldo.
-            </span>
-          </p>
-        ) : null}
-
-        {purchasePreview ? (
-          <div className={styles.preview} aria-live="polite">
-            <span className={styles.previewText}>Total da compra</span>
-            <strong className={styles.previewValue}>
-              <ValorMonetario valor={purchasePreview.total} tamanho="md" />
-            </strong>
-            <span className={styles.previewText}>
-              {rotuloQuantidadeAcoes(purchasePreview.quantity)} a{' '}
-              <ValorMonetario valor={purchasePreview.price} tamanho="sm" />
-              {purchasePreview.fees > 0 ? (
-                <>
-                  {' '}mais <ValorMonetario valor={purchasePreview.fees} tamanho="sm" /> de taxas
-                </>
-              ) : null}{' '}
-              — Preço médio de <ValorMonetario valor={purchasePreview.averagePrice} tamanho="sm" />.
-            </span>
-            {purchasePreview.today !== null ? (
-              <span className={styles.previewText}>
-                Hoje valem <ValorMonetario valor={purchasePreview.today} tamanho="sm" />, com resultado de{' '}
-                <ValorMonetario
-                  valor={purchasePreview.today - purchasePreview.total}
-                  tamanho="sm"
-                  sinal="auto"
-                  tom={tomRendimento(purchasePreview.today - purchasePreview.total)}
-                />
-                .
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {conversionPreview ? (
-          <p className={styles.preview} aria-live="polite">
-            <span className={styles.previewText}>
-              Preço médio de <ValorMonetario valor={conversionPreview.averagePrice} tamanho="sm" /> e cotação de{' '}
-              <ValorMonetario valor={conversionPreview.quote} tamanho="sm" />. Daqui em diante, registre compras, vendas e
-              cotações no detalhe da ação.
-            </span>
-          </p>
-        ) : null}
+        {preview ? <PreviaDoRendimento previa={preview} /> : null}
+        {purchasePreview ? <PreviaDaCompraInicial previa={purchasePreview} /> : null}
+        {conversionPreview ? <PreviaDaConversao previa={conversionPreview} /> : null}
 
         <p className={styles.legend}>* Campos obrigatórios.</p>
 

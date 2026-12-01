@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CreditCard, Receipt } from 'lucide-react';
 import { ehVencidaRecente } from '@/components/fatura/aparencia';
@@ -11,10 +12,36 @@ import { dentroDosProximosMeses, dentroDosUltimosMeses, filtroFaturasDesde } fro
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { PARAMETRO_CARTAO, PARAMETRO_FATURA } from '@/routes/caminhos';
 import { cartaoService, faturaService } from '@/services';
-import type { FaturaCartaoDTO, Opcao } from '@/types';
+import type { CartaoDTO, FaturaCartaoDTO, Opcao } from '@/types';
 import { chaveMesPorDeslocamento, hojeISO } from '@/utils/data';
 import { capitalizar, formatarRotuloVencimento } from '@/utils/formatacao';
 import styles from './PaginaFaturas.module.css';
+
+interface GruposDeFaturas {
+  toPay: FaturaCartaoDTO[];
+  current: FaturaCartaoDTO[];
+  upcoming: FaturaCartaoDTO[];
+  past: FaturaCartaoDTO[];
+}
+
+interface ResumoFaturas {
+  toPay: number;
+  current: number;
+  upcoming: number;
+  upcomingCount: number;
+  nextDue: string | undefined;
+}
+
+interface SecaoDeLinhasProps {
+  titulo: string;
+  faturas: FaturaCartaoDTO[];
+  opcoes: Opcao[];
+  janela: string;
+  rotuloJanela: string;
+  vazio: ReactNode;
+  aoMudarJanela: (janela: string) => void;
+  aoAbrir: (fatura: FaturaCartaoDTO) => void;
+}
 
 const TODOS_MESES = 'all';
 
@@ -38,13 +65,70 @@ function rotuloQuantidade(count: number): string {
   return `${count} ${count === 1 ? 'fatura' : 'faturas'}`;
 }
 
-export function PaginaFaturas() {
-  const [cardId, setCardId] = useState<string>(TODOS_CARTOES);
-  const [upcomingRange, setUpcomingRange] = useState('3');
-  const [pastRange, setPastRange] = useState('3');
-  const [openInvoice, setOpenInvoice] = useState<FaturaCartaoDTO | null>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
+function somarTotal(list: FaturaCartaoDTO[]): number {
+  return list.reduce((total, item) => total + item.total, 0);
+}
 
+function somarRestante(list: FaturaCartaoDTO[]): number {
+  return list.reduce((total, item) => total + item.valorRestante, 0);
+}
+
+function gruposDeFaturas(invoices: FaturaCartaoDTO[], today: string): GruposDeFaturas {
+  return {
+    toPay: invoices.filter((item) => item.situacao === 'FECHADA' || ehVencidaRecente(item, today)),
+    current: invoices.filter((item) => item.situacao === 'ABERTA'),
+    upcoming: invoices.filter((item) => item.situacao === 'FUTURA'),
+    past: invoices
+      .filter((item) => item.situacao === 'PAGA' || (item.situacao === 'VENCIDA' && !ehVencidaRecente(item, today)))
+      .slice()
+      .reverse(),
+  };
+}
+
+function resumoDasFaturas(groups: GruposDeFaturas): ResumoFaturas {
+  return {
+    toPay: somarRestante(groups.toPay),
+    current: somarRestante(groups.current),
+    upcoming: somarRestante(groups.upcoming),
+    upcomingCount: groups.upcoming.length,
+    nextDue: groups.toPay[0]?.dataVencimento,
+  };
+}
+
+function opcoesDeCartao(creditCards: CartaoDTO[]): Opcao[] {
+  return [{ valor: TODOS_CARTOES, rotulo: 'Todos' }, ...creditCards.map((card) => ({ valor: card.id, rotulo: card.nome }))];
+}
+
+function useFaturasECartoes(pastRange: string) {
+  const fetchInvoices = useCallback(
+    (signal: AbortSignal) => faturaService.listar(filtroFaturasDesde(quantidadeDeMeses(pastRange)), signal),
+    [pastRange],
+  );
+  const fetchCards = useCallback((signal: AbortSignal) => cartaoService.listar(signal), []);
+
+  const faturas = useDadosAssincronos(fetchInvoices, [pastRange]);
+  const cartoes = useDadosAssincronos(fetchCards);
+  const recarregarFaturas = faturas.recarregar;
+  const recarregarCartoes = cartoes.recarregar;
+
+  const recarregar = useCallback(() => {
+    if (faturas.erro) recarregarFaturas();
+    if (cartoes.erro) recarregarCartoes();
+  }, [faturas.erro, cartoes.erro, recarregarFaturas, recarregarCartoes]);
+
+  return {
+    faturas: faturas.dados,
+    cartoes: cartoes.dados,
+    carregou: faturas.dados !== null && cartoes.dados !== null,
+    carregando: faturas.carregando || cartoes.carregando,
+    erro: faturas.erro ?? cartoes.erro,
+    recarregar,
+    recarregarFaturas,
+  };
+}
+
+function useFaturaPedida(faturas: FaturaCartaoDTO[] | null, setCardId: (id: string) => void, abrir: (fatura: FaturaCartaoDTO | null) => void) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [requestedInvoiceId, setRequestedInvoiceId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,78 +138,137 @@ export function PaginaFaturas() {
     if (requestedCard) setCardId(requestedCard);
     if (requestedInvoice) setRequestedInvoiceId(requestedInvoice);
     setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams]);
-
-  const fetchInvoices = useCallback(
-    (signal: AbortSignal) =>
-      faturaService.listar(filtroFaturasDesde(quantidadeDeMeses(pastRange)), signal),
-    [pastRange],
-  );
-  const fetchCards = useCallback((signal: AbortSignal) => cartaoService.listar(signal), []);
-
-  const faturas = useDadosAssincronos(fetchInvoices, [pastRange]);
-  const cartoes = useDadosAssincronos(fetchCards);
-  const recarregarFaturas = faturas.recarregar;
-  const recarregarCartoes = cartoes.recarregar;
-  const dados = faturas.dados && cartoes.dados ? { faturas: faturas.dados, cartoes: cartoes.dados } : null;
-  const carregando = faturas.carregando || cartoes.carregando;
-  const erro = faturas.erro ?? cartoes.erro;
-
-  const recarregar = useCallback(() => {
-    if (faturas.erro) recarregarFaturas();
-    if (cartoes.erro) recarregarCartoes();
-  }, [faturas.erro, cartoes.erro, recarregarFaturas, recarregarCartoes]);
-
-  const allInvoices = useMemo(() => faturas.dados ?? [], [faturas.dados]);
+  }, [searchParams, setSearchParams, setCardId]);
 
   useEffect(() => {
-    if (!requestedInvoiceId || !faturas.dados) return;
-    setOpenInvoice(faturas.dados.find((invoice) => invoice.id === requestedInvoiceId) ?? null);
+    if (!requestedInvoiceId || !faturas) return;
+    abrir(faturas.find((invoice) => invoice.id === requestedInvoiceId) ?? null);
     setRequestedInvoiceId(null);
-  }, [requestedInvoiceId, faturas.dados]);
-  const creditCards = useMemo(() => (cartoes.dados ?? []).filter(ehCartaoCredito), [cartoes.dados]);
+  }, [requestedInvoiceId, faturas, abrir]);
+}
 
-  const cardOptions = useMemo<Opcao[]>(
-    () => [
-      { valor: TODOS_CARTOES, rotulo: 'Todos' },
-      ...creditCards.map((card) => ({ valor: card.id, rotulo: card.nome })),
-    ],
-    [creditCards],
+function EsqueletoFaturas() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={5} altura={300} />
+      </Painel>
+    </div>
   );
+}
+
+function ResumoDasFaturas({ summary }: { summary: ResumoFaturas }) {
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'A pagar agora',
+          valor: <ValorMonetario valor={summary.toPay} tamanho="lg" contarAoAparecer />,
+          dica: summary.nextDue ? capitalizar(formatarRotuloVencimento(summary.nextDue)) : 'Nenhuma fatura fechada',
+        },
+        {
+          rotulo: 'Ciclo em aberto',
+          valor: <ValorMonetario valor={summary.current} tom="muted" contarAoAparecer />,
+          dica: 'Ainda acumulando compras',
+        },
+        {
+          rotulo: 'Já comprometido',
+          valor: <ValorMonetario valor={summary.upcoming} tom="muted" contarAoAparecer />,
+          dica: `${summary.upcomingCount} ${summary.upcomingCount === 1 ? 'fatura futura' : 'faturas futuras'}`,
+        },
+      ]}
+    />
+  );
+}
+
+function SecaoDeDestaques({
+  titulo,
+  descricao,
+  faturas,
+  aoAbrir,
+}: {
+  titulo: string;
+  descricao: string;
+  faturas: FaturaCartaoDTO[];
+  aoAbrir: (fatura: FaturaCartaoDTO) => void;
+}) {
+  if (faturas.length === 0) return null;
+
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHeader}>
+        <div className={styles.sectionText}>
+          <h2 className={styles.sectionTitle}>{titulo}</h2>
+          <span className={styles.sectionMeta}>{descricao}</span>
+        </div>
+      </div>
+      <div className={styles.highlights}>
+        {faturas.map((invoice) => (
+          <DestaqueFatura key={invoice.id} fatura={invoice} aoAbrir={aoAbrir} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SecaoDeLinhas({ titulo, faturas, opcoes, janela, rotuloJanela, vazio, aoMudarJanela, aoAbrir }: SecaoDeLinhasProps) {
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHeader}>
+        <div className={styles.sectionText}>
+          <h2 className={styles.sectionTitle}>{titulo}</h2>
+          <span className={styles.sectionMeta}>
+            {rotuloQuantidade(faturas.length)}
+            <span className={styles.separator} aria-hidden="true">
+              —
+            </span>
+            Total <ValorMonetario valor={somarTotal(faturas)} tamanho="sm" tom="muted" />
+          </span>
+        </div>
+        <CampoSelecao
+          className={styles.rangeFilter}
+          larguraPelaMaiorOpcao
+          opcoes={opcoes}
+          value={janela}
+          onChange={aoMudarJanela}
+          aria-label={rotuloJanela}
+        />
+      </div>
+      {faturas.length > 0 ? (
+        <ul className={styles.rows}>
+          {faturas.map((invoice) => (
+            <LinhaFatura key={invoice.id} fatura={invoice} aoAbrir={aoAbrir} />
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.sectionEmpty}>{vazio}</p>
+      )}
+    </section>
+  );
+}
+
+export function PaginaFaturas() {
+  const [cardId, setCardId] = useState<string>(TODOS_CARTOES);
+  const [upcomingRange, setUpcomingRange] = useState('3');
+  const [pastRange, setPastRange] = useState('3');
+  const [openInvoice, setOpenInvoice] = useState<FaturaCartaoDTO | null>(null);
+
+  const { faturas, cartoes, carregou, carregando, erro, recarregar, recarregarFaturas } = useFaturasECartoes(pastRange);
+  useFaturaPedida(faturas, setCardId, setOpenInvoice);
+
+  const allInvoices = useMemo(() => faturas ?? [], [faturas]);
+  const creditCards = useMemo(() => (cartoes ?? []).filter(ehCartaoCredito), [cartoes]);
+  const cardOptions = useMemo(() => opcoesDeCartao(creditCards), [creditCards]);
 
   const invoices = useMemo(
     () => (cardId === TODOS_CARTOES ? allInvoices : allInvoices.filter((invoice) => invoice.idCartao === cardId)),
     [allInvoices, cardId],
   );
-
-  const groups = useMemo(() => {
-    const today = hojeISO();
-
-    const toPay = invoices.filter((item) => item.situacao === 'FECHADA' || ehVencidaRecente(item, today));
-    const current = invoices.filter((item) => item.situacao === 'ABERTA');
-    const upcoming = invoices.filter((item) => item.situacao === 'FUTURA');
-    const past = invoices
-      .filter((item) => item.situacao === 'PAGA' || (item.situacao === 'VENCIDA' && !ehVencidaRecente(item, today)))
-      .slice()
-      .reverse();
-
-    return { toPay, current, upcoming, past };
-  }, [invoices]);
-
-  const sum = (list: FaturaCartaoDTO[]) => list.reduce((total, item) => total + item.total, 0);
-  const sumRemaining = (list: FaturaCartaoDTO[]) => list.reduce((total, item) => total + item.valorRestante, 0);
-
-  const summary = useMemo(() => {
-    const nextDue = groups.toPay[0]?.dataVencimento;
-
-    return {
-      toPay: sumRemaining(groups.toPay),
-      current: sumRemaining(groups.current),
-      upcoming: sumRemaining(groups.upcoming),
-      upcomingCount: groups.upcoming.length,
-      nextDue,
-    };
-  }, [groups]);
+  const groups = useMemo(() => gruposDeFaturas(invoices, hojeISO()), [invoices]);
+  const summary = useMemo(() => resumoDasFaturas(groups), [groups]);
 
   const thisMonth = chaveMesPorDeslocamento(0);
 
@@ -145,7 +288,7 @@ export function PaginaFaturas() {
         titulo="Faturas"
         descricao="O ciclo em aberto, o que ainda vem e o que já foi pago"
         acoes={
-          dados && !erro && creditCards.length > 1 ? (
+          carregou && !erro && creditCards.length > 1 ? (
             <CampoSelecao
               className={styles.filter}
               larguraPelaMaiorOpcao
@@ -161,15 +304,8 @@ export function PaginaFaturas() {
         }
       />
 
-      {carregando && !dados ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={5} altura={300} />
-          </Painel>
-        </div>
+      {carregando && !carregou ? (
+        <EsqueletoFaturas />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -192,27 +328,7 @@ export function PaginaFaturas() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'A pagar agora',
-                valor: <ValorMonetario valor={summary.toPay} tamanho="lg" contarAoAparecer />,
-                dica: summary.nextDue
-                  ? capitalizar(formatarRotuloVencimento(summary.nextDue))
-                  : 'Nenhuma fatura fechada',
-              },
-              {
-                rotulo: 'Ciclo em aberto',
-                valor: <ValorMonetario valor={summary.current} tom="muted" contarAoAparecer />,
-                dica: 'Ainda acumulando compras',
-              },
-              {
-                rotulo: 'Já comprometido',
-                valor: <ValorMonetario valor={summary.upcoming} tom="muted" contarAoAparecer />,
-                dica: `${summary.upcomingCount} ${summary.upcomingCount === 1 ? 'fatura futura' : 'faturas futuras'}`,
-              },
-            ]}
-          />
+          <ResumoDasFaturas summary={summary} />
 
           {invoices.length === 0 ? (
             <Painel espacamento="none">
@@ -224,110 +340,53 @@ export function PaginaFaturas() {
             </Painel>
           ) : null}
 
-          {groups.toPay.length > 0 ? (
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <div className={styles.sectionText}>
-                  <h2 className={styles.sectionTitle}>A pagar</h2>
-                  <span className={styles.sectionMeta}>Ciclo fechado, aguardando pagamento</span>
-                </div>
-              </div>
-              <div className={styles.highlights}>
-                {groups.toPay.map((invoice) => (
-                  <DestaqueFatura key={invoice.id} fatura={invoice} aoAbrir={setOpenInvoice} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          {groups.current.length > 0 ? (
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <div className={styles.sectionText}>
-                  <h2 className={styles.sectionTitle}>Fatura atual</h2>
-                  <span className={styles.sectionMeta}>Ciclo em andamento, ainda aceita compras</span>
-                </div>
-              </div>
-              <div className={styles.highlights}>
-                {groups.current.map((invoice) => (
-                  <DestaqueFatura key={invoice.id} fatura={invoice} aoAbrir={setOpenInvoice} />
-                ))}
-              </div>
-            </section>
-          ) : null}
+          <SecaoDeDestaques
+            titulo="A pagar"
+            descricao="Ciclo fechado, aguardando pagamento"
+            faturas={groups.toPay}
+            aoAbrir={setOpenInvoice}
+          />
+          <SecaoDeDestaques
+            titulo="Fatura atual"
+            descricao="Ciclo em andamento, ainda aceita compras"
+            faturas={groups.current}
+            aoAbrir={setOpenInvoice}
+          />
 
           {groups.upcoming.length > 0 ? (
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <div className={styles.sectionText}>
-                  <h2 className={styles.sectionTitle}>Próximas faturas</h2>
-                  <span className={styles.sectionMeta}>
-                    {rotuloQuantidade(visibleUpcoming.length)}
-                    <span className={styles.separator} aria-hidden="true">
-                      —
-                    </span>
-                    Total <ValorMonetario valor={sum(visibleUpcoming)} tamanho="sm" tom="muted" />
-                  </span>
-                </div>
-                <CampoSelecao
-                  className={styles.rangeFilter}
-                  larguraPelaMaiorOpcao
-                  opcoes={opcoesJanelaProximas}
-                  value={upcomingRange}
-                  onChange={setUpcomingRange}
-                  aria-label="Período das próximas faturas"
-                />
-              </div>
-              {visibleUpcoming.length > 0 ? (
-                <ul className={styles.rows}>
-                  {visibleUpcoming.map((invoice) => (
-                    <LinhaFatura key={invoice.id} fatura={invoice} aoAbrir={setOpenInvoice} />
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.sectionEmpty}>
-                  Nenhuma fatura futura nesse período. As {groups.upcoming.length} restantes aparecem em
-                  &ldquo;Todas as futuras&rdquo;.
-                </p>
-              )}
-            </section>
+            <SecaoDeLinhas
+              titulo="Próximas faturas"
+              faturas={visibleUpcoming}
+              opcoes={opcoesJanelaProximas}
+              janela={upcomingRange}
+              rotuloJanela="Período das próximas faturas"
+              vazio={
+                <>
+                  Nenhuma fatura futura nesse período. As {groups.upcoming.length} restantes aparecem em &ldquo;Todas as
+                  futuras&rdquo;.
+                </>
+              }
+              aoMudarJanela={setUpcomingRange}
+              aoAbrir={setOpenInvoice}
+            />
           ) : null}
 
           {groups.past.length > 0 ? (
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <div className={styles.sectionText}>
-                  <h2 className={styles.sectionTitle}>Faturas anteriores</h2>
-                  <span className={styles.sectionMeta}>
-                    {rotuloQuantidade(visiblePast.length)}
-                    <span className={styles.separator} aria-hidden="true">
-                      —
-                    </span>
-                    Total <ValorMonetario valor={sum(visiblePast)} tamanho="sm" tom="muted" />
-                  </span>
-                </div>
-                <CampoSelecao
-                  className={styles.rangeFilter}
-                  larguraPelaMaiorOpcao
-                  opcoes={opcoesJanelaAnteriores}
-                  value={pastRange}
-                  onChange={setPastRange}
-                  aria-label="Período das faturas anteriores"
-                />
-              </div>
-              {visiblePast.length > 0 ? (
-                <ul className={styles.rows}>
-                  {visiblePast.map((invoice) => (
-                    <LinhaFatura key={invoice.id} fatura={invoice} aoAbrir={setOpenInvoice} />
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.sectionEmpty}>
+            <SecaoDeLinhas
+              titulo="Faturas anteriores"
+              faturas={visiblePast}
+              opcoes={opcoesJanelaAnteriores}
+              janela={pastRange}
+              rotuloJanela="Período das faturas anteriores"
+              vazio={
+                <>
                   Nenhuma fatura nesse período. As {groups.past.length} anteriores aparecem em &ldquo;Todas as
                   anteriores&rdquo;.
-                </p>
-              )}
-            </section>
+                </>
+              }
+              aoMudarJanela={setPastRange}
+              aoAbrir={setOpenInvoice}
+            />
           ) : null}
         </div>
       )}

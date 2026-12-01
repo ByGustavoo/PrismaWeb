@@ -7,7 +7,7 @@ import { CampoTexto } from './CampoTexto';
 import type { CampoTextoProps } from './CampoTexto';
 import styles from './Campo.module.css';
 
-export interface CampoValorProps
+interface CampoValorProps
   extends Omit<CampoTextoProps, 'value' | 'onChange' | 'prefixo' | 'inputMode' | 'type' | 'limiteCaracteres'> {
   valor: string;
   aoMudar: (valor: string) => void;

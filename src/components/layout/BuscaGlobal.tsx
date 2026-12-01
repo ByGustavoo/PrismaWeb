@@ -19,7 +19,6 @@ import styles from './BuscaGlobal.module.css';
 
 const LIMITES = { transaction: 5, category: 3, account: 4 };
 
-
 type GrupoResultado = 'transaction' | 'category' | 'account' | 'all';
 
 interface ResultadoBusca {
@@ -38,6 +37,20 @@ interface Catalogo {
   origens: OrigemDTO[];
 }
 
+interface BuscaGlobalProps {
+  expandido?: boolean;
+  aoRecolher?: () => void;
+}
+
+interface OpcaoBuscaProps {
+  id: string;
+  resultado: ResultadoBusca;
+  ativo: boolean;
+  aoApontar: () => void;
+  aoEscolher: () => void;
+}
+
+type Corresponde = (...fields: Array<string | undefined | null>) => boolean;
 
 const rotuloGrupo: Record<GrupoResultado, string> = {
   transaction: 'Lançamentos',
@@ -46,16 +59,17 @@ const rotuloGrupo: Record<GrupoResultado, string> = {
   all: '',
 };
 
-function montarResultados(catalog: Catalogo, term: string): ResultadoBusca[] {
+function criarCorrespondencia(term: string): Corresponde {
   const needle = normalizarBusca(term);
-  const matches = (...fields: Array<string | undefined | null>) =>
-    fields.some((field) => (field ? normalizarBusca(field).includes(needle) : false));
+  return (...fields) => fields.some((field) => (field ? normalizarBusca(field).includes(needle) : false));
+}
 
-  const transactionResults = catalog.lancamentos
-    .filter((item) => matches(item.descricao, item.observacoes, item.categoria?.nome, item.nomeOrigem, item.nomeContaDestino))
+function resultadosDeLancamentos(lancamentos: LancamentoDTO[], corresponde: Corresponde): ResultadoBusca[] {
+  return lancamentos
+    .filter((item) => corresponde(item.descricao, item.observacoes, item.categoria?.nome, item.nomeOrigem, item.nomeContaDestino))
     .sort((a, b) => b.data.localeCompare(a.data))
     .slice(0, LIMITES.transaction)
-    .map<ResultadoBusca>((item) => ({
+    .map((item) => ({
       chave: `transaction-${item.id}`,
       grupo: 'transaction',
       rotulo: item.descricao,
@@ -64,11 +78,13 @@ function montarResultados(catalog: Catalogo, term: string): ResultadoBusca[] {
       icone: iconePorTipo[item.tipo],
       lancamento: item,
     }));
+}
 
-  const categoryResults = catalog.categorias
-    .filter((item) => matches(item.nome))
+function resultadosDeCategorias(categorias: CategoriaDTO[], corresponde: Corresponde): ResultadoBusca[] {
+  return categorias
+    .filter((item) => corresponde(item.nome))
     .slice(0, LIMITES.category)
-    .map<ResultadoBusca>((item) => ({
+    .map((item) => ({
       chave: `category-${item.id}`,
       grupo: 'category',
       rotulo: item.nome,
@@ -76,11 +92,13 @@ function montarResultados(catalog: Catalogo, term: string): ResultadoBusca[] {
       destino: `${caminhos.lancamentos}?${PARAMETRO_CATEGORIA}=${item.id}`,
       icone: Tag,
     }));
+}
 
-  const accountResults = catalog.origens
-    .filter((item) => matches(item.nome))
+function resultadosDeOrigens(origens: OrigemDTO[], corresponde: Corresponde): ResultadoBusca[] {
+  return origens
+    .filter((item) => corresponde(item.nome))
     .slice(0, LIMITES.account)
-    .map<ResultadoBusca>((item) => ({
+    .map((item) => ({
       chave: `account-${item.id}`,
       grupo: 'account',
       rotulo: item.nome,
@@ -88,31 +106,38 @@ function montarResultados(catalog: Catalogo, term: string): ResultadoBusca[] {
       destino: `${caminhos.lancamentos}?${PARAMETRO_CONTA}=${item.id}`,
       icone: item.grupo === 'CARTAO' ? CreditCard : Wallet,
     }));
-
-  return [...transactionResults, ...categoryResults, ...accountResults];
 }
 
-interface BuscaGlobalProps {
-  expandido?: boolean;
-  aoRecolher?: () => void;
+function montarResultados(catalog: Catalogo, term: string): ResultadoBusca[] {
+  const corresponde = criarCorrespondencia(term);
+
+  return [
+    ...resultadosDeLancamentos(catalog.lancamentos, corresponde),
+    ...resultadosDeCategorias(catalog.categorias, corresponde),
+    ...resultadosDeOrigens(catalog.origens, corresponde),
+  ];
 }
 
-export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps) {
-  const navigate = useNavigate();
-  const baseId = useId();
-  const listId = `${baseId}-list`;
+function resultadoVerTodos(trimmed: string): ResultadoBusca {
+  return {
+    chave: 'all',
+    grupo: 'all',
+    rotulo: `Ver todos os lançamentos com "${trimmed}"`,
+    dica: '',
+    destino: `${caminhos.lancamentos}?${PARAMETRO_BUSCA}=${encodeURIComponent(trimmed)}`,
+    icone: Search,
+  };
+}
 
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+function grupoQueAbre(items: ResultadoBusca[], index: number): GrupoResultado | null {
+  const grupo = items[index]?.grupo;
+  if (grupo === undefined || grupo === 'all') return null;
+  return items[index - 1]?.grupo === grupo ? null : grupo;
+}
 
-  const [term, setTerm] = useState('');
-  const [focused, setFocused] = useState(false);
+function useLancamentosDaBusca(focused: boolean, trimmed: string) {
   const [transactions, setTransactions] = useState<LancamentoDTO[]>([]);
   const [searching, setSearching] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const catalogo = useCatalogo(focused);
-
-  const trimmed = term.trim();
 
   useEffect(() => {
     if (!focused || !trimmed) {
@@ -142,6 +167,64 @@ export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps)
     };
   }, [focused, trimmed]);
 
+  return { transactions, searching };
+}
+
+function OpcaoBusca({ id, resultado, ativo, aoApontar, aoEscolher }: OpcaoBuscaProps) {
+  const Icon = resultado.icone;
+
+  return (
+    <li
+      id={id}
+      role="option"
+      aria-selected={ativo}
+      data-active={ativo}
+      className={juntarClasses(styles.option, resultado.grupo === 'all' && styles.optionAll, ativo && styles.optionActive)}
+      onPointerEnter={aoApontar}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        aoEscolher();
+      }}
+    >
+      <Icon className={styles.optionIcon} size={15} strokeWidth={2} aria-hidden="true" />
+
+      <span className={styles.optionText}>
+        <span className={styles.optionLabel}>{resultado.rotulo}</span>
+        {resultado.dica ? <span className={styles.optionHint}>{resultado.dica}</span> : null}
+      </span>
+
+      {resultado.lancamento ? (
+        <ValorMonetario
+          valor={resultado.lancamento.valor}
+          tamanho="sm"
+          tom={tomPorTipo[resultado.lancamento.tipo]}
+          sinal={sinalPorTipo[resultado.lancamento.tipo]}
+        />
+      ) : null}
+
+      {resultado.grupo === 'all' ? (
+        <CornerDownLeft className={styles.optionIcon} size={14} strokeWidth={2} aria-hidden="true" />
+      ) : null}
+    </li>
+  );
+}
+
+export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps) {
+  const navigate = useNavigate();
+  const baseId = useId();
+  const listId = `${baseId}-list`;
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const [term, setTerm] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const catalogo = useCatalogo(focused);
+
+  const trimmed = term.trim();
+  const { transactions, searching } = useLancamentosDaBusca(focused, trimmed);
+
   useEffect(() => {
     if (expandido) inputRef.current?.focus();
   }, [expandido]);
@@ -156,19 +239,7 @@ export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps)
     [catalogo, transactions, trimmed],
   );
 
-  const seeAll = useMemo<ResultadoBusca>(
-    () => ({
-      chave: 'all',
-      grupo: 'all',
-      rotulo: `Ver todos os lançamentos com "${trimmed}"`,
-      dica: '',
-      destino: `${caminhos.lancamentos}?${PARAMETRO_BUSCA}=${encodeURIComponent(trimmed)}`,
-      icone: Search,
-    }),
-    [trimmed],
-  );
-
-  const items = useMemo(() => [...results, seeAll], [results, seeAll]);
+  const items = useMemo(() => [...results, resultadoVerTodos(trimmed)], [results, trimmed]);
   const open = focused && trimmed !== '';
 
   useEffect(() => setActiveIndex(0), [trimmed]);
@@ -201,36 +272,25 @@ export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps)
     rootRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [open, activeIndex]);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    switch (event.key) {
-      case 'ArrowDown':
-        if (!open) return;
-        event.preventDefault();
-        setActiveIndex((current) => Math.min(current + 1, items.length - 1));
-        return;
-      case 'ArrowUp':
-        if (!open) return;
-        event.preventDefault();
-        setActiveIndex((current) => Math.max(current - 1, 0));
-        return;
-      case 'Enter':
-        if (!open) return;
-        event.preventDefault();
-        go(items[activeIndex]);
-        return;
-      case 'Escape':
-        event.preventDefault();
-        if (open) setFocused(false);
-        else collapse();
-        return;
-      case 'Tab':
-        setFocused(false);
-        return;
-      default:
-    }
+  const navegarNaLista = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!open) return;
+    event.preventDefault();
+    if (event.key === 'ArrowDown') setActiveIndex((current) => Math.min(current + 1, items.length - 1));
+    else if (event.key === 'ArrowUp') setActiveIndex((current) => Math.max(current - 1, 0));
+    else go(items[activeIndex]);
   };
 
-  let lastGroup: GrupoResultado | null = null;
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter') {
+      navegarNaLista(event);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (open) setFocused(false);
+      else collapse();
+    } else if (event.key === 'Tab') {
+      setFocused(false);
+    }
+  };
 
   return (
     <div className={juntarClasses(styles.root, expandido && styles.rootExpanded)} ref={rootRef}>
@@ -272,11 +332,7 @@ export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps)
           ) : null}
 
           {items.map((result, index) => {
-            const header = result.grupo !== 'all' && result.grupo !== lastGroup ? result.grupo : null;
-            lastGroup = result.grupo;
-
-            const Icon = result.icone;
-            const isActive = index === activeIndex;
+            const header = grupoQueAbre(items, index);
 
             return (
               <Fragment key={result.chave}>
@@ -286,42 +342,13 @@ export function BuscaGlobal({ expandido = false, aoRecolher }: BuscaGlobalProps)
                   </li>
                 ) : null}
 
-                <li
+                <OpcaoBusca
                   id={`${baseId}-option-${index}`}
-                  role="option"
-                  aria-selected={isActive}
-                  data-active={isActive}
-                  className={juntarClasses(
-                    styles.option,
-                    result.grupo === 'all' && styles.optionAll,
-                    isActive && styles.optionActive,
-                  )}
-                  onPointerEnter={() => setActiveIndex(index)}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    go(result);
-                  }}
-                >
-                  <Icon className={styles.optionIcon} size={15} strokeWidth={2} aria-hidden="true" />
-
-                  <span className={styles.optionText}>
-                    <span className={styles.optionLabel}>{result.rotulo}</span>
-                    {result.dica ? <span className={styles.optionHint}>{result.dica}</span> : null}
-                  </span>
-
-                  {result.lancamento ? (
-                    <ValorMonetario
-                      valor={result.lancamento.valor}
-                      tamanho="sm"
-                      tom={tomPorTipo[result.lancamento.tipo]}
-                      sinal={sinalPorTipo[result.lancamento.tipo]}
-                    />
-                  ) : null}
-
-                  {result.grupo === 'all' ? (
-                    <CornerDownLeft className={styles.optionIcon} size={14} strokeWidth={2} aria-hidden="true" />
-                  ) : null}
-                </li>
+                  resultado={result}
+                  ativo={index === activeIndex}
+                  aoApontar={() => setActiveIndex(index)}
+                  aoEscolher={() => go(result)}
+                />
               </Fragment>
             );
           })}

@@ -61,8 +61,8 @@ function erroLink(value: string, subject: string): string | undefined {
   return undefined;
 }
 
-function validar(form: EstadoFormulario, editing: boolean): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {
+function errosDosDados(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return {
     nome: erroTexto(form.nome, {
       sujeito: 'O nome do produto',
       ausente: 'Informe o nome do produto!',
@@ -72,22 +72,42 @@ function validar(form: EstadoFormulario, editing: boolean): ErrosCampos<EstadoFo
     urlImagem: erroLink(form.urlImagem, 'O endereço da imagem'),
     observacoes: erroTexto(form.observacoes, { sujeito: 'A observação', maximo: limitesTexto.observacoes }),
   };
+}
 
-  if (editing) return errors;
+function erroDaDataDoRegistro(data: string): string | undefined {
+  if (!data) return 'Informe a data do registro!';
+  if (data > hojeISO()) return 'A data do registro não pode estar no futuro!';
+  return undefined;
+}
 
-  errors.preco = erroValor(form.preco, {
-    sujeito: 'O preço inicial',
-    ausente: 'Informe o preço que você viu!',
-    sinal: 'positive',
-  });
+function errosDoPrimeiroPreco(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  const erroData = erroDaDataDoRegistro(form.data);
+  return {
+    preco: erroValor(form.preco, {
+      sujeito: 'O preço inicial',
+      ausente: 'Informe o preço que você viu!',
+      sinal: 'positive',
+    }),
+    ...(erroData ? { data: erroData } : {}),
+  };
+}
 
-  if (!form.data) {
-    errors.data = 'Informe a data do registro!';
-  } else if (form.data > hojeISO()) {
-    errors.data = 'A data do registro não pode estar no futuro!';
-  }
+function validar(form: EstadoFormulario, editing: boolean): ErrosCampos<EstadoFormulario> {
+  return editing ? errosDosDados(form) : { ...errosDosDados(form), ...errosDoPrimeiroPreco(form) };
+}
 
-  return errors;
+function paraResultado(form: EstadoFormulario, editing: boolean): ResultadoFormularioMeta {
+  const shared = {
+    nome: form.nome,
+    url: form.url.trim(),
+    urlImagem: form.urlImagem.trim(),
+    situacao: form.situacao,
+    observacoes: form.observacoes,
+  };
+
+  return editing
+    ? { modo: 'update', dados: shared }
+    : { modo: 'create', dados: { ...shared, preco: interpretarEntradaValor(form.preco) ?? 0, data: form.data } };
 }
 
 export function ModalFormularioMeta({ aberto, meta, salvando, aoEnviar, aoFechar }: ModalFormularioMetaProps) {
@@ -110,21 +130,7 @@ export function ModalFormularioMeta({ aberto, meta, salvando, aoEnviar, aoFechar
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    const shared = {
-      nome: form.nome,
-      url: form.url.trim(),
-      urlImagem: form.urlImagem.trim(),
-      situacao: form.situacao,
-      observacoes: form.observacoes,
-    };
-
-    aoEnviar(
-      editing
-        ? { modo: 'update', dados: shared }
-        : { modo: 'create', dados: { ...shared, preco: interpretarEntradaValor(form.preco) ?? 0, data: form.data } },
-    );
+    if (enviar()) aoEnviar(paraResultado(form, editing));
   };
 
   return (

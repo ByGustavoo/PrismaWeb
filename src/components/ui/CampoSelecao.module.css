@@ -5,17 +5,6 @@
   min-width: 0;
 }
 
-.label {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.required {
-  margin-left: 2px;
-  color: var(--negative);
-}
-
 .trigger {
   display: flex;
   align-items: center;
@@ -229,16 +218,6 @@
   padding: var(--space-3);
   font-size: var(--fs-sm);
   color: var(--text-subtle);
-}
-
-.hint {
-  font-size: var(--fs-xs);
-  color: var(--text-subtle);
-}
-
-.error {
-  font-size: var(--fs-xs);
-  color: var(--negative);
 }
 
 @keyframes menuIn {

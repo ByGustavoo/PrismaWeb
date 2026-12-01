@@ -29,19 +29,42 @@ const controles: Record<ControleTipoAviso, { campo: CampoNumerico; opcoes: Opcao
 
 type EstadoGravacao = 'parado' | 'salvando' | 'salvo';
 
-export function PainelPreferenciasAvisos() {
+type GrupoDeTipos = (typeof gruposTiposAviso)[number];
+type ItemDeTipo = GrupoDeTipos['itens'][number];
+
+interface AcoesDasPreferencias {
+  preferences: PreferenciasAvisosDTO;
+  ligado: (tipo: TipoAviso) => boolean;
+  aoAlternarTipo: (tipo: TipoAviso, ligado: boolean) => void;
+  aoMudarNumero: (campo: CampoNumerico, valor: string) => void;
+}
+
+function tiposComEscolha(tiposDesligados: TipoAviso[], tipo: TipoAviso, ligado: boolean): TipoAviso[] {
+  return ligado ? tiposDesligados.filter((item) => item !== tipo) : [...tiposDesligados, tipo];
+}
+
+function mensagemDaDevolucao(quantidade: number): string {
+  return quantidade === 1
+    ? '1 aviso lido ou adiado voltou aos novos.'
+    : `${quantidade} avisos lidos ou adiados voltaram aos novos.`;
+}
+
+function descricaoDosDeixadosDeLado(quantidade: number): string {
+  if (quantidade === 0) return 'Nenhum aviso lido ou adiado no momento.';
+  if (quantidade === 1) return '1 aviso está fora dos novos. Ele volta sozinho quando a situação mudar.';
+  return `${quantidade} avisos estão fora dos novos. Eles voltam sozinhos quando a situação mudar.`;
+}
+
+function usePreferenciasAvisos() {
   const toast = useNotificacoes();
-  const { avisos, atualizarAvisos } = useAvisos();
+  const { atualizarAvisos } = useAvisos();
   const [preferences, setPreferences] = useState<PreferenciasAvisosDTO | null>(null);
   const [saveState, setSaveState] = useState<EstadoGravacao>('parado');
-  const [restoring, setRestoring] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
 
   const fetchPreferences = useCallback((signal: AbortSignal) => avisoService.buscarPreferencias(signal), []);
   const loaded = useDadosAssincronos(fetchPreferences);
-
-  const setAside = (avisos ?? []).filter((alert) => alert.estado !== 'NOVO').length;
 
   useEffect(() => {
     if (loaded.dados) setPreferences(loaded.dados);
@@ -69,10 +92,7 @@ export function PainelPreferenciasAvisos() {
 
   const toggleType = (tipo: TipoAviso, ligado: boolean) => {
     if (!preferences) return;
-    const tiposDesligados = ligado
-      ? preferences.tiposDesligados.filter((item) => item !== tipo)
-      : [...preferences.tiposDesligados, tipo];
-    save({ ...preferences, tiposDesligados }, preferences);
+    save({ ...preferences, tiposDesligados: tiposComEscolha(preferences.tiposDesligados, tipo, ligado) }, preferences);
   };
 
   const changeNumber = (campo: CampoNumerico, valor: string) => {
@@ -82,14 +102,21 @@ export function PainelPreferenciasAvisos() {
     save({ ...preferences, [campo]: numero }, preferences);
   };
 
+  const enabled = (tipo: TipoAviso) => !preferences?.tiposDesligados.includes(tipo);
+
+  return { preferences, saveState, loaded, toggleType, changeNumber, enabled };
+}
+
+function useDevolverAvisos(setAside: number) {
+  const toast = useNotificacoes();
+  const { atualizarAvisos } = useAvisos();
+  const [restoring, setRestoring] = useState(false);
+
   const restoreAll = async () => {
     setRestoring(true);
     try {
       await avisoService.devolverTodosAosNovos();
-      toast.sucesso(
-        'Avisos devolvidos ao sino!',
-        setAside === 1 ? '1 aviso lido ou adiado voltou aos novos.' : `${setAside} avisos lidos ou adiados voltaram aos novos.`,
-      );
+      toast.sucesso('Avisos devolvidos ao sino!', mensagemDaDevolucao(setAside));
       atualizarAvisos();
     } catch (causa) {
       toast.erro('Não foi possível devolver os avisos ao sino.', causa);
@@ -98,28 +125,133 @@ export function PainelPreferenciasAvisos() {
     }
   };
 
-  const enabled = (tipo: TipoAviso) => !preferences?.tiposDesligados.includes(tipo);
+  return { restoring, restoreAll };
+}
+
+function EstadoDaGravacao({ saveState }: { saveState: EstadoGravacao }) {
+  return (
+    <span className={styles.saveState} aria-live="polite">
+      {saveState === 'salvando' ? (
+        <>
+          <IndicadorGiratorio tamanho={13} />
+          Salvando
+        </>
+      ) : saveState === 'salvo' ? (
+        <>
+          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+          Alterações salvas
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+function ItemDeAviso({ item, acoes }: { item: ItemDeTipo; acoes: AcoesDasPreferencias }) {
+  const on = acoes.ligado(item.tipo);
+  const control = item.controle ? controles[item.controle] : null;
+
+  return (
+    <li className={styles.item}>
+      <Interruptor
+        checked={on}
+        onChange={(ligado) => acoes.aoAlternarTipo(item.tipo, ligado)}
+        rotulo={item.rotulo}
+        {...(item.dica ? { dica: item.dica } : {})}
+        className={styles.switch}
+      />
+      {control ? (
+        <CampoSelecao
+          opcoes={control.opcoes}
+          value={String(acoes.preferences[control.campo])}
+          onChange={(valor) => acoes.aoMudarNumero(control.campo, valor)}
+          tamanho="sm"
+          larguraPelaMaiorOpcao
+          disabled={!on}
+          aria-label={control.rotulo}
+          className={styles.itemControl}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+function GrupoDeAvisos({ group, acoes }: { group: GrupoDeTipos; acoes: AcoesDasPreferencias }) {
+  const anyEnabled = group.itens.some((item) => acoes.ligado(item.tipo));
+
+  return (
+    <section className={styles.group} aria-label={group.titulo}>
+      <header className={styles.groupHeader}>
+        <h3 className={styles.groupTitle}>{group.titulo}</h3>
+        {group.usaAntecedencia ? (
+          <CampoSelecao
+            opcoes={opcoesAntecedenciaAviso}
+            value={String(acoes.preferences.diasAntecedencia)}
+            onChange={(valor) => acoes.aoMudarNumero('diasAntecedencia', valor)}
+            tamanho="sm"
+            larguraPelaMaiorOpcao
+            prefixo="Avisar:"
+            disabled={!anyEnabled}
+            aria-label="Antecedência dos avisos de pagamentos e agenda"
+          />
+        ) : null}
+      </header>
+
+      <ul className={styles.items}>
+        {group.itens.map((item) => (
+          <ItemDeAviso key={item.tipo} item={item} acoes={acoes} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DevolverAvisos({ setAside }: { setAside: number }) {
+  const { restoring, restoreAll } = useDevolverAvisos(setAside);
+
+  return (
+    <div className={styles.restore}>
+      <span className={styles.restoreIcon} aria-hidden="true">
+        <BellRing size={16} strokeWidth={2} />
+      </span>
+      <div className={styles.restoreText}>
+        <span className={styles.restoreTitle}>Avisos lidos e adiados</span>
+        <span className={styles.restoreDescription}>{descricaoDosDeixadosDeLado(setAside)}</span>
+      </div>
+      <Botao
+        variante="secondary"
+        tamanho="sm"
+        icone={RotateCw}
+        onClick={restoreAll}
+        carregando={restoring}
+        disabled={setAside === 0 || restoring}
+      >
+        Mostrar de novo
+      </Botao>
+    </div>
+  );
+}
+
+function EsqueletoPreferencias() {
+  return (
+    <div className={styles.skeleton} aria-busy="true">
+      {Array.from({ length: 5 }).map((_, index) => (
+        <Esqueleto key={index} largura={index % 2 === 0 ? 260 : 200} altura={18} />
+      ))}
+    </div>
+  );
+}
+
+export function PainelPreferenciasAvisos() {
+  const { avisos } = useAvisos();
+  const { preferences, saveState, loaded, toggleType, changeNumber, enabled } = usePreferenciasAvisos();
+  const setAside = (avisos ?? []).filter((alert) => alert.estado !== 'NOVO').length;
 
   return (
     <Painel>
       <CabecalhoPainel
         titulo="Avisos"
         descricao="Escolha o que aparece no sino e com quanta antecedência"
-        acao={
-          <span className={styles.saveState} aria-live="polite">
-            {saveState === 'salvando' ? (
-              <>
-                <IndicadorGiratorio tamanho={13} />
-                Salvando
-              </>
-            ) : saveState === 'salvo' ? (
-              <>
-                <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-                Alterações salvas
-              </>
-            ) : null}
-          </span>
-        }
+        acao={<EstadoDaGravacao saveState={saveState} />}
       />
       <CorpoPainel>
         {loaded.erro && !preferences ? (
@@ -133,94 +265,19 @@ export function PainelPreferenciasAvisos() {
             }
           />
         ) : !preferences ? (
-          <div className={styles.skeleton} aria-busy="true">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <Esqueleto key={index} largura={index % 2 === 0 ? 260 : 200} altura={18} />
-            ))}
-          </div>
+          <EsqueletoPreferencias />
         ) : (
           <div className={styles.layout}>
             <div className={styles.groups}>
-              {gruposTiposAviso.map((group) => {
-                const anyEnabled = group.itens.some((item) => enabled(item.tipo));
+              {gruposTiposAviso.map((group) => (
+                <GrupoDeAvisos
+                  key={group.titulo}
+                  group={group}
+                  acoes={{ preferences, ligado: enabled, aoAlternarTipo: toggleType, aoMudarNumero: changeNumber }}
+                />
+              ))}
 
-                return (
-                  <section key={group.titulo} className={styles.group} aria-label={group.titulo}>
-                    <header className={styles.groupHeader}>
-                      <h3 className={styles.groupTitle}>{group.titulo}</h3>
-                      {group.usaAntecedencia ? (
-                        <CampoSelecao
-                          opcoes={opcoesAntecedenciaAviso}
-                          value={String(preferences.diasAntecedencia)}
-                          onChange={(valor) => changeNumber('diasAntecedencia', valor)}
-                          tamanho="sm"
-                          larguraPelaMaiorOpcao
-                          prefixo="Avisar:"
-                          disabled={!anyEnabled}
-                          aria-label="Antecedência dos avisos de pagamentos e agenda"
-                        />
-                      ) : null}
-                    </header>
-
-                    <ul className={styles.items}>
-                      {group.itens.map((item) => {
-                        const on = enabled(item.tipo);
-                        const control = item.controle ? controles[item.controle] : null;
-
-                        return (
-                          <li key={item.tipo} className={styles.item}>
-                            <Interruptor
-                              checked={on}
-                              onChange={(ligado) => toggleType(item.tipo, ligado)}
-                              rotulo={item.rotulo}
-                              {...(item.dica ? { dica: item.dica } : {})}
-                              className={styles.switch}
-                            />
-                            {control ? (
-                              <CampoSelecao
-                                opcoes={control.opcoes}
-                                value={String(preferences[control.campo])}
-                                onChange={(valor) => changeNumber(control.campo, valor)}
-                                tamanho="sm"
-                                larguraPelaMaiorOpcao
-                                disabled={!on}
-                                aria-label={control.rotulo}
-                                className={styles.itemControl}
-                              />
-                            ) : null}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                );
-              })}
-
-              <div className={styles.restore}>
-                <span className={styles.restoreIcon} aria-hidden="true">
-                  <BellRing size={16} strokeWidth={2} />
-                </span>
-                <div className={styles.restoreText}>
-                  <span className={styles.restoreTitle}>Avisos lidos e adiados</span>
-                  <span className={styles.restoreDescription}>
-                    {setAside === 0
-                      ? 'Nenhum aviso lido ou adiado no momento.'
-                      : setAside === 1
-                        ? '1 aviso está fora dos novos. Ele volta sozinho quando a situação mudar.'
-                        : `${setAside} avisos estão fora dos novos. Eles voltam sozinhos quando a situação mudar.`}
-                  </span>
-                </div>
-                <Botao
-                  variante="secondary"
-                  tamanho="sm"
-                  icone={RotateCw}
-                  onClick={restoreAll}
-                  carregando={restoring}
-                  disabled={setAside === 0 || restoring}
-                >
-                  Mostrar de novo
-                </Botao>
-              </div>
+              <DevolverAvisos setAside={setAside} />
             </div>
           </div>
         )}

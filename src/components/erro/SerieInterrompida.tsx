@@ -38,7 +38,7 @@ function comprimentoAte(index: number) {
 
 const COMPRIMENTO_DESENHO = comprimentoAte(HISTORICO.length - 1);
 
-export type TomSerieInterrompida = 'acento' | 'erro';
+type TomSerieInterrompida = 'acento' | 'erro';
 
 export function SerieInterrompida({ tom = 'acento' }: { tom?: TomSerieInterrompida }) {
   const id = useId().replace(/:/g, '');

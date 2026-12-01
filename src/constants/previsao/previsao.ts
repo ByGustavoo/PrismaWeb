@@ -1,11 +1,11 @@
 import type { MesPrevisaoDTO } from '@/types';
 
-export type ChaveLinhaPrevisao = keyof Pick<
+type ChaveLinhaPrevisao = keyof Pick<
   MesPrevisaoDTO,
   'receita' | 'recorrentes' | 'parcelas' | 'variavel' | 'agendados' | 'aportes'
 >;
 
-export interface LinhaPrevisao {
+interface LinhaPrevisao {
   chave: ChaveLinhaPrevisao;
   rotulo: string;
   entrada: boolean;

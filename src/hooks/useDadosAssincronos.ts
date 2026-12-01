@@ -7,7 +7,7 @@ interface EstadoAssincrono<T> {
   erro: Error | null;
 }
 
-export interface ResultadoAssincrono<T> extends EstadoAssincrono<T> {
+interface ResultadoAssincrono<T> extends EstadoAssincrono<T> {
   recarregar: () => void;
 }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Filter, Plus } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
@@ -51,7 +52,7 @@ import {
   valoresNovoLancamento,
 } from '@/routes/caminhos';
 import { lancamentoService } from '@/services';
-import type { LancamentoDTO, OrdenacaoLancamento, SalvarLancamentoDTO, TipoLancamento } from '@/types';
+import type { CategoriaDTO, LancamentoDTO, OrdenacaoLancamento, OrigemDTO, PaginaLancamentosDTO, SalvarLancamentoDTO, TipoLancamento } from '@/types';
 import { formatarDataCompleta, formatarInteiro } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './PaginaLancamentos.module.css';
@@ -64,6 +65,50 @@ interface PaginaLancamentosProps {
 
 type ModoFormulario = 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA';
 
+interface PedidoDaUrl {
+  modo?: ModoFormulario;
+  idEdicao: string | null;
+  filtros: Partial<ConsultaLancamento> | null;
+}
+
+interface EstadoFormulario {
+  formMode: ModoFormulario | null;
+  editing: LancamentoDTO | null;
+  abrirCriacao: (mode: ModoFormulario) => void;
+  abrirEdicao: (transaction: LancamentoDTO) => void;
+  fechar: () => void;
+}
+
+interface OpcoesVisualizacao {
+  preferredView: VisualizacaoLancamentos;
+  setPreferredView: (visao: VisualizacaoLancamentos) => void;
+  view: VisualizacaoLancamentos;
+  isCompact: boolean;
+  tableFits: boolean;
+  movimentoReduzido: boolean;
+}
+
+interface OpcoesOrdenacao {
+  toolbarRef: RefObject<HTMLDivElement>;
+  mostrarOrdenacao: boolean;
+  isCompact: boolean;
+  movimentoReduzido: boolean;
+  medirDeNovo: unknown[];
+}
+
+interface ListaDeLancamentosProps {
+  transactions: LancamentoDTO[];
+  view: VisualizacaoLancamentos;
+  isCompact: boolean;
+  tipo?: TipoLancamento;
+  query: ConsultaLancamento;
+  tableRef: RefObject<HTMLDivElement>;
+  ordenacao: ReactNode;
+  aoOrdenar: (field: OrdenacaoLancamento) => void;
+  aoEditar: (transaction: LancamentoDTO) => void;
+  aoExcluir: (transaction: LancamentoDTO) => void;
+}
+
 function consultaDaUrl(parametros: URLSearchParams): ConsultaLancamento {
   return {
     ...consultaVazia,
@@ -73,64 +118,120 @@ function consultaDaUrl(parametros: URLSearchParams): ConsultaLancamento {
   };
 }
 
-export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentosProps) {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [query, setQuery] = useState<ConsultaLancamento>(() => consultaDaUrl(searchParams));
+function pedidoDaUrl(parametros: URLSearchParams): PedidoDaUrl | null {
+  const requestedForm = parametros.get(PARAMETRO_NOVO_LANCAMENTO);
+  const requestedEdit = parametros.get(PARAMETRO_EDITAR_LANCAMENTO);
+  const search = parametros.get(PARAMETRO_BUSCA);
+  const categoryId = parametros.get(PARAMETRO_CATEGORIA);
+  const accountId = parametros.get(PARAMETRO_CONTA);
+
+  if (!requestedForm && !requestedEdit && !search && !categoryId && !accountId) return null;
+
+  const modo = requestedForm ? valoresNovoLancamento[requestedForm as keyof typeof valoresNovoLancamento] : undefined;
+  const filtros =
+    search || categoryId || accountId
+      ? {
+          ...(search ? { busca: search } : {}),
+          ...(categoryId ? { idCategoria: categoryId } : {}),
+          ...(accountId ? { idOrigem: accountId } : {}),
+        }
+      : null;
+
+  return { ...(modo ? { modo } : {}), idEdicao: requestedEdit, filtros };
+}
+
+function semFiltros(current: ConsultaLancamento): ConsultaLancamento {
+  return { ...consultaVazia, campoOrdenacao: current.campoOrdenacao, direcaoOrdenacao: current.direcaoOrdenacao };
+}
+
+function ordenarPor(current: ConsultaLancamento, field: OrdenacaoLancamento): ConsultaLancamento {
+  return current.campoOrdenacao === field
+    ? { ...current, direcaoOrdenacao: current.direcaoOrdenacao === 'ASC' ? 'DESC' : 'ASC' }
+    : { ...current, campoOrdenacao: field, direcaoOrdenacao: direcaoInicialOrdenacao[field] };
+}
+
+function destinoDoLancamentoGerado(transaction: LancamentoDTO): string | null {
+  if (transaction.parcela) return `${caminhos.parcelamentos}?${PARAMETRO_COMPRA}=${transaction.parcela.idCompra}`;
+  if (transaction.investimento) {
+    return `${caminhos.investimentos}?${PARAMETRO_INVESTIMENTO}=${transaction.investimento.idInvestimento}`;
+  }
+  return null;
+}
+
+function detalheDoLancamento(payload: SalvarLancamentoDTO): string {
+  return payload.repeticao ? `${rotuloFrequencia[payload.repeticao]} — ${payload.descricao}` : payload.descricao;
+}
+
+function visualizacaoDosDados(
+  dados: PaginaLancamentosDTO | null,
+  ehTablet: boolean,
+  preferredView: VisualizacaoLancamentos,
+): VisualizacaoLancamentos {
+  if (!dados || ehTablet) return preferredView;
+  return dados.tamanho === TAMANHO_PAGINA_LANCAMENTOS_CARTOES ? 'cards' : 'table';
+}
+
+function ordenacaoCabeNosFiltros(area: HTMLElement, larguraGuardada: { current: number | null }): boolean | null {
+  const linha = area.querySelector<HTMLElement>('[data-linha-filtros]');
+  const atual = area.querySelector<HTMLElement>('[data-ordenacao]');
+  if (!linha || !atual) return null;
+
+  if (linha.contains(atual)) larguraGuardada.current = atual.getBoundingClientRect().width;
+  const larguraOrdenacao = larguraGuardada.current ?? atual.getBoundingClientRect().width + FOLGA_ORDENACAO_PEQUENA_PX;
+  const necessario = largurasDosFiltros(linha).natural + espacoEntreFiltros(linha) + larguraOrdenacao;
+  return necessario <= linha.clientWidth;
+}
+
+function useFormularioLancamento(): EstadoFormulario {
+  const [formMode, setFormMode] = useState<ModoFormulario | null>(null);
+  const [editing, setEditing] = useState<LancamentoDTO | null>(null);
+
+  const abrirCriacao = useCallback((mode: ModoFormulario) => {
+    setEditing(null);
+    setFormMode(mode);
+  }, []);
+
+  const abrirEdicao = useCallback((transaction: LancamentoDTO) => {
+    setEditing(transaction);
+    setFormMode(transaction.tipo);
+  }, []);
+
+  const fechar = useCallback(() => {
+    setFormMode(null);
+    setEditing(null);
+  }, []);
+
+  return { formMode, editing, abrirCriacao, abrirEdicao, fechar };
+}
+
+function usePedidoDaUrl(
+  [searchParams, setSearchParams]: ReturnType<typeof useSearchParams>,
+  abrirCriacao: (mode: ModoFormulario) => void,
+  setPendingEditId: Dispatch<SetStateAction<string | null>>,
+  setQuery: Dispatch<SetStateAction<ConsultaLancamento>>,
+) {
+  useEffect(() => {
+    const pedido = pedidoDaUrl(searchParams);
+    if (!pedido) return;
+
+    if (pedido.modo) abrirCriacao(pedido.modo);
+    if (pedido.idEdicao) setPendingEditId(pedido.idEdicao);
+    const filtros = pedido.filtros;
+    if (filtros) setQuery((current) => ({ ...semFiltros(current), ...filtros }));
+
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams, abrirCriacao, setPendingEditId, setQuery]);
+}
+
+function usePaginaDeLancamentos(
+  query: ConsultaLancamento,
+  tipo: TipoLancamento | undefined,
+  tamanhoPagina: number,
+  movimentoReduzido: boolean,
+) {
   const [paginacao, setPaginacao] = useState({ chave: '', inicio: 0 });
   const [alturaReservada, setAlturaReservada] = useState<number | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
-  const [formMode, setFormMode] = useState<ModoFormulario | null>(null);
-  const [editing, setEditing] = useState<LancamentoDTO | null>(null);
-  const [removing, setRemoving] = useState<LancamentoDTO | null>(null);
-  const [pendingEditId, setPendingEditId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const navigate = useNavigate();
-  const toast = useNotificacoes();
-  const { estaOculto } = useTelas();
-  const isCompact = useEhCompacto();
-  const movimentoReduzido = useConsultaMidia('(prefers-reduced-motion: reduce)');
-  const { categorias: categories, origens: sources } = useCatalogo();
-  const [preferredView, setPreferredView] = useArmazenamentoLocal<VisualizacaoLancamentos>(
-    CHAVE_VISUALIZACAO_LANCAMENTOS,
-    'table',
-  );
-  const ehTablet = useEhTablet();
-  const tamanhoPagina =
-    !ehTablet && preferredView === 'cards' ? TAMANHO_PAGINA_LANCAMENTOS_CARTOES : TAMANHO_PAGINA_LANCAMENTOS;
-
-  useEffect(() => {
-    const requestedForm = searchParams.get(PARAMETRO_NOVO_LANCAMENTO);
-    const requestedEdit = searchParams.get(PARAMETRO_EDITAR_LANCAMENTO);
-    const search = searchParams.get(PARAMETRO_BUSCA);
-    const categoryId = searchParams.get(PARAMETRO_CATEGORIA);
-    const accountId = searchParams.get(PARAMETRO_CONTA);
-
-    if (!requestedForm && !requestedEdit && !search && !categoryId && !accountId) return;
-
-    const mode = requestedForm
-      ? valoresNovoLancamento[requestedForm as keyof typeof valoresNovoLancamento]
-      : undefined;
-
-    if (mode) {
-      setEditing(null);
-      setFormMode(mode);
-    }
-
-    if (requestedEdit) setPendingEditId(requestedEdit);
-
-    if (search || categoryId || accountId) {
-      setQuery((current) => ({
-        ...consultaVazia,
-        campoOrdenacao: current.campoOrdenacao,
-        direcaoOrdenacao: current.direcaoOrdenacao,
-        ...(search ? { busca: search } : {}),
-        ...(categoryId ? { idCategoria: categoryId } : {}),
-        ...(accountId ? { idOrigem: accountId } : {}),
-      }));
-    }
-
-    setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams]);
 
   const buscaComAtraso = useValorComAtraso(query.busca, ESPERA_ENTRE_TECLAS_MS);
   const buscaParaServidor = query.busca.trim() === '' ? '' : buscaComAtraso;
@@ -146,13 +247,9 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     [consultaServidor, tipo, pagina, tamanhoPagina],
   );
 
-  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchTransactions, [
-    chaveFiltro,
-    pagina,
-    tamanhoPagina,
-  ]);
-  const trocandoPagina =
-    carregando && dados !== null && dados.tamanho === tamanhoPagina && dados.pagina !== pagina;
+  const resultado = useDadosAssincronos(fetchTransactions, [chaveFiltro, pagina, tamanhoPagina]);
+  const { dados, carregando } = resultado;
+  const trocandoPagina = carregando && dados !== null && dados.tamanho === tamanhoPagina && dados.pagina !== pagina;
 
   useEffect(() => {
     if (!trocandoPagina) setAlturaReservada(null);
@@ -170,26 +267,29 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     listaRef.current?.focus({ preventScroll: true });
   };
 
+  return { ...resultado, pagina, trocandoPagina, alturaReservada, listaRef, irParaPagina };
+}
+
+function useAberturaDoLancamento(
+  abrirEdicao: (transaction: LancamentoDTO) => void,
+  dados: PaginaLancamentosDTO | null,
+  pendingEditId: string | null,
+  setPendingEditId: Dispatch<SetStateAction<string | null>>,
+) {
+  const navigate = useNavigate();
+  const toast = useNotificacoes();
+  const { estaOculto } = useTelas();
+
   const openEdit = useCallback(
     (transaction: LancamentoDTO) => {
-      if (transaction.parcela) {
-        if (!estaOculto(caminhos.parcelamentos)) {
-          navigate(`${caminhos.parcelamentos}?${PARAMETRO_COMPRA}=${transaction.parcela.idCompra}`);
-        }
-        return;
+      const destino = destinoDoLancamentoGerado(transaction);
+      if (destino === null) {
+        abrirEdicao(transaction);
+      } else if (!estaOculto(destino)) {
+        navigate(destino);
       }
-
-      if (transaction.investimento) {
-        if (!estaOculto(caminhos.investimentos)) {
-          navigate(`${caminhos.investimentos}?${PARAMETRO_INVESTIMENTO}=${transaction.investimento.idInvestimento}`);
-        }
-        return;
-      }
-
-      setEditing(transaction);
-      setFormMode(transaction.tipo);
     },
-    [navigate, estaOculto],
+    [abrirEdicao, navigate, estaOculto],
   );
 
   useEffect(() => {
@@ -207,17 +307,12 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
       .buscar(pendingEditId)
       .then(openEdit)
       .catch((causa: unknown) => toast.erro('Não foi possível abrir o lançamento.', causa));
-  }, [pendingEditId, dados, openEdit, toast]);
+  }, [pendingEditId, dados, openEdit, toast, setPendingEditId]);
 
-  const transactions = useMemo(() => dados?.itens ?? [], [dados]);
-  const quantidadeTotal = dados?.quantidadeTotal ?? 0;
-  const total = dados?.resultado ?? 0;
-  const { areaRef: toolbarRef, tabelaRef: tableRef, cabe: tableFits } = useTabelaCabe(transactions);
-  const visaoDosDados: VisualizacaoLancamentos =
-    dados && !ehTablet ? (dados.tamanho === TAMANHO_PAGINA_LANCAMENTOS_CARTOES ? 'cards' : 'table') : preferredView;
-  const view = isCompact || !tableFits ? 'cards' : visaoDosDados;
-  const filtered = temFiltrosAtivos(query);
+  return openEdit;
+}
 
+function useTrocaDeVisualizacao({ preferredView, setPreferredView, view, isCompact, tableFits, movimentoReduzido }: OpcoesVisualizacao) {
   const [visaoPedida, setVisaoPedida] = useState<VisualizacaoLancamentos | null>(null);
   const visaoAlvo = visaoPedida ?? preferredView;
   const emTroca = !isCompact && tableFits && visaoAlvo !== view;
@@ -256,7 +351,10 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     return () => window.clearTimeout(espera);
   }, [animandoTroca]);
 
-  const mostrarOrdenacao = view === 'cards' && !isCompact && !emTroca;
+  return { visaoAlvo, emTroca, alterarVisualizacao, animandoTroca };
+}
+
+function useLugarDaOrdenacao({ toolbarRef, mostrarOrdenacao, isCompact, movimentoReduzido, medirDeNovo }: OpcoesOrdenacao) {
   const [ordenacaoMontada, setOrdenacaoMontada] = useState(mostrarOrdenacao);
   if (mostrarOrdenacao && !ordenacaoMontada) setOrdenacaoMontada(true);
 
@@ -268,15 +366,8 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     if (!area || !ordenacaoMontada || isCompact) return;
 
     const medir = () => {
-      const linha = area.querySelector<HTMLElement>('[data-linha-filtros]');
-      const atual = area.querySelector<HTMLElement>('[data-ordenacao]');
-      if (!linha || !atual) return;
-
-      if (linha.contains(atual)) larguraOrdenacaoRef.current = atual.getBoundingClientRect().width;
-      const larguraOrdenacao =
-        larguraOrdenacaoRef.current ?? atual.getBoundingClientRect().width + FOLGA_ORDENACAO_PEQUENA_PX;
-      const necessario = largurasDosFiltros(linha).natural + espacoEntreFiltros(linha) + larguraOrdenacao;
-      setOrdenacaoNosFiltros(necessario <= linha.clientWidth);
+      const cabe = ordenacaoCabeNosFiltros(area, larguraOrdenacaoRef);
+      if (cabe !== null) setOrdenacaoNosFiltros(cabe);
     };
 
     medir();
@@ -285,68 +376,35 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     const linha = area.querySelector('[data-linha-filtros]');
     if (linha) [...linha.children].forEach((filho) => observador.observe(filho));
     return () => observador.disconnect();
-  }, [toolbarRef, ordenacaoMontada, ordenacaoNosFiltros, isCompact, categories, sources, tipo]);
+  }, [toolbarRef, ordenacaoMontada, ordenacaoNosFiltros, isCompact, ...medirDeNovo]);
 
   useEffect(() => {
     if (mostrarOrdenacao || !ordenacaoMontada) return;
-    const espera = window.setTimeout(
-      () => setOrdenacaoMontada(false),
-      movimentoReduzido ? 0 : DURACAO_SAIDA_ORDENACAO_MS,
-    );
+    const espera = window.setTimeout(() => setOrdenacaoMontada(false), movimentoReduzido ? 0 : DURACAO_SAIDA_ORDENACAO_MS);
     return () => window.clearTimeout(espera);
   }, [mostrarOrdenacao, ordenacaoMontada, movimentoReduzido]);
 
-  const patchQuery = (patch: Partial<ConsultaLancamento>) => setQuery((current) => ({ ...current, ...patch }));
+  return { ordenacaoMontada, ordenacaoNosFiltros };
+}
 
-  const clearFilters = () =>
-    setQuery((current) => ({
-      ...consultaVazia,
-      campoOrdenacao: current.campoOrdenacao,
-      direcaoOrdenacao: current.direcaoOrdenacao,
-    }));
-
-  const handleSort = (field: OrdenacaoLancamento) =>
-    setQuery((current) =>
-      current.campoOrdenacao === field
-        ? { ...current, direcaoOrdenacao: current.direcaoOrdenacao === 'ASC' ? 'DESC' : 'ASC' }
-        : { ...current, campoOrdenacao: field, direcaoOrdenacao: direcaoInicialOrdenacao[field] },
-    );
-
-  const ordenacao = (saindo = false, tamanho: 'sm' | 'md' = 'md') => (
-    <OrdenacaoLancamentos
-      campoOrdenacao={query.campoOrdenacao}
-      direcaoOrdenacao={query.direcaoOrdenacao}
-      aoOrdenar={handleSort}
-      saindo={saindo}
-      tamanho={tamanho}
-    />
-  );
-
-  const closeForm = () => {
-    setFormMode(null);
-    setEditing(null);
-  };
-
-  const openCreate = (mode: ModoFormulario) => {
-    setEditing(null);
-    setFormMode(mode);
-  };
+function useGravacaoLancamento(editing: LancamentoDTO | null, aoSalvar: () => void, aoExcluir: () => void) {
+  const toast = useNotificacoes();
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<LancamentoDTO | null>(null);
 
   const handleSubmit = async (payload: SalvarLancamentoDTO) => {
     setSaving(true);
     const noun = rotuloTipoLancamento[payload.tipo];
-    const detail = payload.repeticao ? `${rotuloFrequencia[payload.repeticao]} — ${payload.descricao}` : payload.descricao;
 
     try {
       if (editing) {
         await lancamentoService.atualizar(editing.id, payload);
-        toast.sucesso(`${noun} atualizada com sucesso!`, detail);
+        toast.sucesso(`${noun} atualizada com sucesso!`, detalheDoLancamento(payload));
       } else {
         await lancamentoService.criar(payload);
-        toast.sucesso(`${noun} cadastrada com sucesso!`, detail);
+        toast.sucesso(`${noun} cadastrada com sucesso!`, detalheDoLancamento(payload));
       }
-      closeForm();
-      recarregar();
+      aoSalvar();
     } catch (submitError) {
       toast.erro('Não foi possível salvar o lançamento.', submitError);
     } finally {
@@ -362,7 +420,7 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
       await lancamentoService.excluir(removing.id);
       toast.sucesso(`${rotuloTipoLancamento[removing.tipo]} excluída com sucesso!`, removing.descricao);
       setRemoving(null);
-      recarregar();
+      aoExcluir();
     } catch (deleteError) {
       toast.erro('Não foi possível excluir o lançamento.', deleteError);
     } finally {
@@ -370,30 +428,247 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     }
   };
 
+  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+}
+
+function AcoesNovoLancamento({ tipo, aoCriar }: { tipo?: TipoLancamento; aoCriar: (mode: ModoFormulario) => void }) {
+  if (tipo) {
+    return (
+      <Botao tamanho="sm" icone={Plus} onClick={() => aoCriar(tipo)}>
+        Nova {rotuloTipoLancamento[tipo].toLowerCase()}
+      </Botao>
+    );
+  }
+
+  return (
+    <div className={styles.newButtons}>
+      <Botao variante="secondary" tamanho="sm" icone={Plus} onClick={() => aoCriar('RECEITA')}>
+        Receita
+      </Botao>
+      <Botao variante="secondary" tamanho="sm" icone={Plus} onClick={() => aoCriar('DESPESA')}>
+        Despesa
+      </Botao>
+      <Botao tamanho="sm" icone={Plus} onClick={() => aoCriar('TRANSFERENCIA')}>
+        Transferência
+      </Botao>
+    </div>
+  );
+}
+
+function ResultadoDoPeriodo({ tipo, total }: { tipo?: TipoLancamento; total: number }) {
+  if (tipo === 'TRANSFERENCIA') {
+    return <span className={styles.summaryLabel}>Transferências não entram no resultado do período</span>;
+  }
+
+  return (
+    <span className={styles.summaryTotal}>
+      <span className={styles.summaryLabel}>Resultado do período</span>
+      <ValorMonetario valor={total} tom={total >= 0 ? 'positive' : 'negative'} sinal="auto" />
+    </span>
+  );
+}
+
+function ListaSemLancamentos({
+  filtered,
+  aoLimpar,
+  aoCriar,
+}: {
+  filtered: boolean;
+  aoLimpar: () => void;
+  aoCriar: () => void;
+}) {
+  return (
+    <EstadoVazio
+      icone={Filter}
+      titulo={filtered ? 'Nenhum lançamento encontrado' : 'Nada registrado por aqui ainda'}
+      descricao={
+        filtered
+          ? 'Nenhum lançamento atende aos filtros selecionados.'
+          : 'Cadastre o primeiro lançamento para acompanhar suas movimentações.'
+      }
+      acao={
+        filtered ? (
+          <Botao variante="secondary" onClick={aoLimpar}>
+            Limpar filtros
+          </Botao>
+        ) : (
+          <Botao icone={Plus} onClick={aoCriar}>
+            Novo lançamento
+          </Botao>
+        )
+      }
+    />
+  );
+}
+
+function ListaDeLancamentos({
+  transactions,
+  view,
+  isCompact,
+  tipo,
+  query,
+  tableRef,
+  ordenacao,
+  aoOrdenar,
+  aoEditar,
+  aoExcluir,
+}: ListaDeLancamentosProps) {
+  if (view === 'cards') {
+    return (
+      <>
+        {isCompact ? <div className={styles.ordenacaoCompacta}>{ordenacao}</div> : null}
+        <ListaLancamentos
+          lancamentos={transactions}
+          mostrarCategoria={tipo !== 'TRANSFERENCIA'}
+          aoEditar={aoEditar}
+          aoExcluir={aoExcluir}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div ref={tableRef} className={styles.tabela}>
+      <TabelaLancamentos
+        lancamentos={transactions}
+        campoOrdenacao={query.campoOrdenacao}
+        direcaoOrdenacao={query.direcaoOrdenacao}
+        aoOrdenar={aoOrdenar}
+        mostrarCategoria={tipo !== 'TRANSFERENCIA'}
+        aoEditar={aoEditar}
+        aoExcluir={aoExcluir}
+      />
+    </div>
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: LancamentoDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{removing.descricao}</strong>
+      <span className={styles.confirmMeta}>
+        {rotuloTipoLancamento[removing.tipo]} — {formatarDataCompleta(removing.data)} — {removing.nomeOrigem}
+      </span>
+      <ValorMonetario valor={removing.valor} tom={removing.tipo === 'DESPESA' ? 'negative' : 'default'} />
+    </>
+  );
+}
+
+function FormulariosDoLancamento({
+  formulario,
+  categories,
+  sources,
+  saving,
+  aoEnviar,
+}: {
+  formulario: EstadoFormulario;
+  categories: CategoriaDTO[];
+  sources: OrigemDTO[];
+  saving: boolean;
+  aoEnviar: (payload: SalvarLancamentoDTO) => Promise<void>;
+}) {
+  const { formMode, editing, fechar } = formulario;
+
+  return (
+    <>
+      <ModalFormularioLancamento
+        aberto={formMode === 'RECEITA' || formMode === 'DESPESA'}
+        tipo={formMode === 'RECEITA' ? 'RECEITA' : 'DESPESA'}
+        lancamento={editing}
+        categorias={categories}
+        origens={sources}
+        salvando={saving}
+        aoEnviar={aoEnviar}
+        aoFechar={fechar}
+      />
+
+      <ModalFormularioTransferencia
+        aberto={formMode === 'TRANSFERENCIA'}
+        lancamento={editing}
+        origens={sources}
+        salvando={saving}
+        aoEnviar={aoEnviar}
+        aoFechar={fechar}
+      />
+    </>
+  );
+}
+
+export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentosProps) {
+  const parametrosDaUrl = useSearchParams();
+  const [query, setQuery] = useState<ConsultaLancamento>(() => consultaDaUrl(parametrosDaUrl[0]));
+  const formulario = useFormularioLancamento();
+  const [pendingEditId, setPendingEditId] = useState<string | null>(null);
+  usePedidoDaUrl(parametrosDaUrl, formulario.abrirCriacao, setPendingEditId, setQuery);
+
+  const isCompact = useEhCompacto();
+  const movimentoReduzido = useConsultaMidia('(prefers-reduced-motion: reduce)');
+  const { categorias: categories, origens: sources } = useCatalogo();
+  const [preferredView, setPreferredView] = useArmazenamentoLocal<VisualizacaoLancamentos>(
+    CHAVE_VISUALIZACAO_LANCAMENTOS,
+    'table',
+  );
+  const ehTablet = useEhTablet();
+  const tamanhoPagina =
+    !ehTablet && preferredView === 'cards' ? TAMANHO_PAGINA_LANCAMENTOS_CARTOES : TAMANHO_PAGINA_LANCAMENTOS;
+
+  const { dados, carregando, erro, recarregar, pagina, trocandoPagina, alturaReservada, listaRef, irParaPagina } =
+    usePaginaDeLancamentos(query, tipo, tamanhoPagina, movimentoReduzido);
+  const openEdit = useAberturaDoLancamento(formulario.abrirEdicao, dados, pendingEditId, setPendingEditId);
+
+  const transactions = useMemo(() => dados?.itens ?? [], [dados]);
+  const quantidadeTotal = dados?.quantidadeTotal ?? 0;
+  const { areaRef: toolbarRef, tabelaRef: tableRef, cabe: tableFits } = useTabelaCabe(transactions);
+  const view = isCompact || !tableFits ? 'cards' : visualizacaoDosDados(dados, ehTablet, preferredView);
+  const filtered = temFiltrosAtivos(query);
+
+  const { visaoAlvo, emTroca, alterarVisualizacao, animandoTroca } = useTrocaDeVisualizacao({
+    preferredView,
+    setPreferredView,
+    view,
+    isCompact,
+    tableFits,
+    movimentoReduzido,
+  });
+
+  const mostrarOrdenacao = view === 'cards' && !isCompact && !emTroca;
+  const { ordenacaoMontada, ordenacaoNosFiltros } = useLugarDaOrdenacao({
+    toolbarRef,
+    mostrarOrdenacao,
+    isCompact,
+    movimentoReduzido,
+    medirDeNovo: [categories, sources, tipo],
+  });
+
+  const { saving, removing, setRemoving, handleSubmit, handleDelete } = useGravacaoLancamento(
+    formulario.editing,
+    () => {
+      formulario.fechar();
+      recarregar();
+    },
+    recarregar,
+  );
+
+  const patchQuery = (patch: Partial<ConsultaLancamento>) => setQuery((current) => ({ ...current, ...patch }));
+  const clearFilters = () => setQuery(semFiltros);
+  const handleSort = (field: OrdenacaoLancamento) => setQuery((current) => ordenarPor(current, field));
+
+  const ordenacao = (saindo = false, tamanho: 'sm' | 'md' = 'md') => (
+    <OrdenacaoLancamentos
+      campoOrdenacao={query.campoOrdenacao}
+      direcaoOrdenacao={query.direcaoOrdenacao}
+      aoOrdenar={handleSort}
+      saindo={saindo}
+      tamanho={tamanho}
+    />
+  );
+
   return (
     <div className={styles.tela}>
       <CabecalhoPagina
         titulo={titulo}
         descricao={descricao}
-        acoes={
-          tipo ? (
-            <Botao tamanho="sm" icone={Plus} onClick={() => openCreate(tipo)}>
-              Nova {rotuloTipoLancamento[tipo].toLowerCase()}
-            </Botao>
-          ) : (
-            <div className={styles.newButtons}>
-              <Botao variante="secondary" tamanho="sm" icone={Plus} onClick={() => openCreate('RECEITA')}>
-                Receita
-              </Botao>
-              <Botao variante="secondary" tamanho="sm" icone={Plus} onClick={() => openCreate('DESPESA')}>
-                Despesa
-              </Botao>
-              <Botao tamanho="sm" icone={Plus} onClick={() => openCreate('TRANSFERENCIA')}>
-                Transferência
-              </Botao>
-            </div>
-          )
-        }
+        acoes={<AcoesNovoLancamento tipo={tipo} aoCriar={formulario.abrirCriacao} />}
       />
 
       <Painel espacamento="sm" className={styles.painel}>
@@ -422,14 +697,7 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
 
               {ordenacaoMontada && !ordenacaoNosFiltros ? ordenacao(!mostrarOrdenacao, 'sm') : null}
             </div>
-            {tipo === 'TRANSFERENCIA' ? (
-              <span className={styles.summaryLabel}>Transferências não entram no resultado do período</span>
-            ) : (
-              <span className={styles.summaryTotal}>
-                <span className={styles.summaryLabel}>Resultado do período</span>
-                <ValorMonetario valor={total} tom={total >= 0 ? 'positive' : 'negative'} sinal="auto" />
-              </span>
-            )}
+            <ResultadoDoPeriodo tipo={tipo} total={dados?.resultado ?? 0} />
           </div>
         </div>
 
@@ -463,52 +731,24 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
             {trocandoPagina ? (
               <BlocoCarregando linhas={10} altura={alturaReservada ?? 320} />
             ) : transactions.length === 0 ? (
-              <EstadoVazio
-                icone={Filter}
-                titulo={filtered ? 'Nenhum lançamento encontrado' : 'Nada registrado por aqui ainda'}
-                descricao={
-                  filtered
-                    ? 'Nenhum lançamento atende aos filtros selecionados.'
-                    : 'Cadastre o primeiro lançamento para acompanhar suas movimentações.'
-                }
-                acao={
-                  filtered ? (
-                    <Botao variante="secondary" onClick={clearFilters}>
-                      Limpar filtros
-                    </Botao>
-                  ) : (
-                    <Botao icone={Plus} onClick={() => openCreate(tipo ?? 'DESPESA')}>
-                      Novo lançamento
-                    </Botao>
-                  )
-                }
+              <ListaSemLancamentos
+                filtered={filtered}
+                aoLimpar={clearFilters}
+                aoCriar={() => formulario.abrirCriacao(tipo ?? 'DESPESA')}
               />
             ) : (
-              <>
-                {view === 'cards' ? (
-                  <>
-                    {isCompact ? <div className={styles.ordenacaoCompacta}>{ordenacao()}</div> : null}
-                    <ListaLancamentos
-                      lancamentos={transactions}
-                      mostrarCategoria={tipo !== 'TRANSFERENCIA'}
-                      aoEditar={openEdit}
-                      aoExcluir={setRemoving}
-                    />
-                  </>
-                ) : (
-                  <div ref={tableRef} className={styles.tabela}>
-                    <TabelaLancamentos
-                      lancamentos={transactions}
-                      campoOrdenacao={query.campoOrdenacao}
-                      direcaoOrdenacao={query.direcaoOrdenacao}
-                      aoOrdenar={handleSort}
-                      mostrarCategoria={tipo !== 'TRANSFERENCIA'}
-                      aoEditar={openEdit}
-                      aoExcluir={setRemoving}
-                    />
-                  </div>
-                )}
-              </>
+              <ListaDeLancamentos
+                transactions={transactions}
+                view={view}
+                isCompact={isCompact}
+                tipo={tipo}
+                query={query}
+                tableRef={tableRef}
+                ordenacao={ordenacao()}
+                aoOrdenar={handleSort}
+                aoEditar={openEdit}
+                aoExcluir={setRemoving}
+              />
             )}
           </div>
         )}
@@ -526,24 +766,12 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
         />
       ) : null}
 
-      <ModalFormularioLancamento
-        aberto={formMode === 'RECEITA' || formMode === 'DESPESA'}
-        tipo={formMode === 'RECEITA' ? 'RECEITA' : 'DESPESA'}
-        lancamento={editing}
-        categorias={categories}
-        origens={sources}
-        salvando={saving}
+      <FormulariosDoLancamento
+        formulario={formulario}
+        categories={categories}
+        sources={sources}
+        saving={saving}
         aoEnviar={handleSubmit}
-        aoFechar={closeForm}
-      />
-
-      <ModalFormularioTransferencia
-        aberto={formMode === 'TRANSFERENCIA'}
-        lancamento={editing}
-        origens={sources}
-        salvando={saving}
-        aoEnviar={handleSubmit}
-        aoFechar={closeForm}
       />
 
       <DialogoConfirmacao
@@ -555,15 +783,7 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
         aoConfirmar={handleDelete}
         aoCancelar={() => setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{removing.descricao}</strong>
-            <span className={styles.confirmMeta}>
-              {rotuloTipoLancamento[removing.tipo]} — {formatarDataCompleta(removing.data)} — {removing.nomeOrigem}
-            </span>
-            <ValorMonetario valor={removing.valor} tom={removing.tipo === 'DESPESA' ? 'negative' : 'default'} />
-          </>
-        ) : null}
+        {removing ? <ConteudoDaExclusao removing={removing} /> : null}
       </DialogoConfirmacao>
     </div>
   );

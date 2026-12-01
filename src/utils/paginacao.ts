@@ -1,4 +1,4 @@
-export type ItemPaginacao = number | 'reticencias-inicio' | 'reticencias-fim';
+type ItemPaginacao = number | 'reticencias-inicio' | 'reticencias-fim';
 
 const VIZINHAS = 1;
 const LIMITE_SEM_RETICENCIAS = 6;

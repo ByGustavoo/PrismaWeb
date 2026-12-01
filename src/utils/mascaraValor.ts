@@ -5,7 +5,7 @@ export interface ResultadoMascara {
   cursor: number;
 }
 
-export interface EdicaoMonetaria {
+interface EdicaoMonetaria {
   anterior: string;
   bruto: string;
   cursor: number;
@@ -13,7 +13,7 @@ export interface EdicaoMonetaria {
   permitirNegativo?: boolean;
 }
 
-export interface ColagemMonetaria {
+interface ColagemMonetaria {
   anterior: string;
   colado: string;
   inicio: number;
@@ -66,6 +66,39 @@ function posicaoComDigitosADireita(texto: string, digitosADireita: number): numb
   return texto.length;
 }
 
+interface DigitosDaEdicao {
+  left: string;
+  right: string;
+}
+
+function digitosAoRedorDoCursor(anterior: string, bruto: string, cursor: number, tipo: string): DigitosDaEdicao {
+  const left = apenasDigitos(bruto.slice(0, cursor));
+  const right = apenasDigitos(bruto.slice(cursor));
+
+  const soSeparadorApagado =
+    tipo.startsWith('delete') &&
+    bruto.length < anterior.length &&
+    contarSinais(bruto) === contarSinais(anterior) &&
+    left + right === apenasDigitos(anterior);
+  if (soSeparadorApagado && tipo === 'deleteContentBackward') return { left: left.slice(0, -1), right };
+  if (soSeparadorApagado && tipo === 'deleteContentForward') return { left, right: right.slice(1) };
+
+  return { left, right };
+}
+
+function recusarDigitoExcedente(anterior: string, bruto: string, cursor: number): ResultadoMascara {
+  const recuo = Math.max(bruto.length - anterior.length, 0);
+  return { texto: anterior, cursor: Math.min(Math.max(cursor - recuo, 0), anterior.length) };
+}
+
+function resultadoSemDigitos(zeroDigitado: boolean, negativo: boolean): ResultadoMascara {
+  if (zeroDigitado) {
+    const texto = `${negativo ? SINAL_NEGATIVO : ''}${formatarCentavos('0')}`;
+    return { texto, cursor: texto.length };
+  }
+  return negativo ? { texto: SINAL_NEGATIVO, cursor: 1 } : { texto: '', cursor: 0 };
+}
+
 export function editarEntradaMonetaria({
   anterior,
   bruto,
@@ -73,55 +106,35 @@ export function editarEntradaMonetaria({
   tipo = '',
   permitirNegativo = false,
 }: EdicaoMonetaria): ResultadoMascara {
-  const exclusao = tipo.startsWith('delete');
   const negativo = permitirNegativo && contarSinais(bruto) % 2 === 1;
-  let left = apenasDigitos(bruto.slice(0, cursor));
-  let right = apenasDigitos(bruto.slice(cursor));
-
-  const soSeparadorApagado =
-    exclusao &&
-    bruto.length < anterior.length &&
-    contarSinais(bruto) === contarSinais(anterior) &&
-    left + right === apenasDigitos(anterior);
-  if (soSeparadorApagado && tipo === 'deleteContentBackward') left = left.slice(0, -1);
-  if (soSeparadorApagado && tipo === 'deleteContentForward') right = right.slice(1);
+  const { left, right } = digitosAoRedorDoCursor(anterior, bruto, cursor, tipo);
 
   const digits = semZerosAEsquerda(left + right);
-  if (digits.length > DIGITOS_MAXIMOS_ENTRADA_VALOR) {
-    const recuo = Math.max(bruto.length - anterior.length, 0);
-    return { texto: anterior, cursor: Math.min(Math.max(cursor - recuo, 0), anterior.length) };
-  }
-
-  if (digits === '') {
-    const zeroDigitado = !exclusao && left + right !== '';
-    if (zeroDigitado) {
-      const texto = `${negativo ? SINAL_NEGATIVO : ''}${formatarCentavos('0')}`;
-      return { texto, cursor: texto.length };
-    }
-    return negativo ? { texto: SINAL_NEGATIVO, cursor: 1 } : { texto: '', cursor: 0 };
-  }
+  if (digits.length > DIGITOS_MAXIMOS_ENTRADA_VALOR) return recusarDigitoExcedente(anterior, bruto, cursor);
+  if (digits === '') return resultadoSemDigitos(!tipo.startsWith('delete') && left + right !== '', negativo);
 
   const texto = formatarCentavos(digits, negativo);
   return { texto, cursor: posicaoComDigitosADireita(texto, right.length) };
+}
+
+function indiceDoSeparadorDecimal(unsigned: string): number {
+  const lastComma = unsigned.lastIndexOf(',');
+  const lastDot = unsigned.lastIndexOf('.');
+
+  if (lastComma >= 0 && lastDot >= 0) return Math.max(lastComma, lastDot);
+  if (lastComma >= 0) return unsigned.indexOf(',') === lastComma ? lastComma : -1;
+  if (lastDot < 0) return -1;
+
+  const onlyOneDot = unsigned.indexOf('.') === lastDot;
+  const decimals = unsigned.length - lastDot - 1;
+  return onlyOneDot && decimals > 0 && decimals <= CASAS_DECIMAIS_MAXIMAS_VALOR ? lastDot : -1;
 }
 
 function normalizarColagemMonetaria(text: string): string {
   const cleaned = text.replace(/[^\d,.-]/g, '');
   const negative = cleaned.startsWith('-');
   const unsigned = cleaned.replace(/-/g, '');
-  const lastComma = unsigned.lastIndexOf(',');
-  const lastDot = unsigned.lastIndexOf('.');
-
-  let decimalIndex = -1;
-  if (lastComma >= 0 && lastDot >= 0) {
-    decimalIndex = Math.max(lastComma, lastDot);
-  } else if (lastComma >= 0) {
-    decimalIndex = unsigned.indexOf(',') === lastComma ? lastComma : -1;
-  } else if (lastDot >= 0) {
-    const onlyOneDot = unsigned.indexOf('.') === lastDot;
-    const decimals = unsigned.length - lastDot - 1;
-    decimalIndex = onlyOneDot && decimals > 0 && decimals <= CASAS_DECIMAIS_MAXIMAS_VALOR ? lastDot : -1;
-  }
+  const decimalIndex = indiceDoSeparadorDecimal(unsigned);
 
   const result =
     decimalIndex >= 0

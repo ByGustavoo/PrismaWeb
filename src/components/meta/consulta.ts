@@ -3,7 +3,7 @@ import { rotuloSituacaoMeta, situacoesMeta } from '@/constants/meta/meta';
 import type { AcompanhamentoMetaDTO, Opcao } from '@/types';
 import { normalizarBusca } from '@/utils/formatacao';
 
-export const TODOS = 'all';
+const TODOS = 'all';
 
 export type OrdenacaoMeta = 'recent' | 'drop' | 'rise' | 'price-desc' | 'price-asc' | 'name';
 

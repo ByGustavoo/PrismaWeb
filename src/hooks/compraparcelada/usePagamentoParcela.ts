@@ -3,7 +3,7 @@ import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { compraParceladaService } from '@/services';
 import type { ID } from '@/types';
 
-export interface ParcelaAlvo {
+interface ParcelaAlvo {
   idCompra: ID;
   descricao: string;
   numero: number;
@@ -11,13 +11,29 @@ export interface ParcelaAlvo {
   pagamentoAntecipado: boolean;
 }
 
-export interface ParcelaEmEspera {
+interface ParcelaEmEspera {
   idCompra: ID;
   numero: number;
 }
 
 interface Envio<T> extends ParcelaEmEspera {
   origem: T;
+}
+
+async function gravarPagamentoParcela(alvo: ParcelaAlvo): Promise<string> {
+  const aVista = alvo.totalParcelas === 1;
+
+  if (alvo.pagamentoAntecipado) {
+    await compraParceladaService.desfazerPagamentoParcela(alvo.idCompra, alvo.numero);
+    return aVista ? 'Pagamento da compra desfeito!' : 'Pagamento da parcela desfeito!';
+  }
+
+  await compraParceladaService.registrarPagamentoParcela(alvo.idCompra, alvo.numero);
+  return aVista ? 'Compra paga e lançada em despesas!' : 'Parcela paga e lançada em despesas!';
+}
+
+function rotuloDaParcela(alvo: ParcelaAlvo): string {
+  return alvo.totalParcelas === 1 ? alvo.descricao : `${alvo.numero}/${alvo.totalParcelas} — ${alvo.descricao}`;
 }
 
 export function usePagamentoParcela<T>(dados: T, aoConcluir: () => void) {
@@ -28,19 +44,10 @@ export function usePagamentoParcela<T>(dados: T, aoConcluir: () => void) {
 
   const alternar = useCallback(
     async (alvo: ParcelaAlvo): Promise<boolean> => {
-      const aVista = alvo.totalParcelas === 1;
-      const item = aVista ? alvo.descricao : `${alvo.numero}/${alvo.totalParcelas} — ${alvo.descricao}`;
-
       setEnvio({ idCompra: alvo.idCompra, numero: alvo.numero, origem: dados });
 
       try {
-        if (alvo.pagamentoAntecipado) {
-          await compraParceladaService.desfazerPagamentoParcela(alvo.idCompra, alvo.numero);
-          toast.sucesso(aVista ? 'Pagamento da compra desfeito!' : 'Pagamento da parcela desfeito!', item);
-        } else {
-          await compraParceladaService.registrarPagamentoParcela(alvo.idCompra, alvo.numero);
-          toast.sucesso(aVista ? 'Compra paga e lançada em despesas!' : 'Parcela paga e lançada em despesas!', item);
-        }
+        toast.sucesso(await gravarPagamentoParcela(alvo), rotuloDaParcela(alvo));
 
         aoConcluir();
         return true;

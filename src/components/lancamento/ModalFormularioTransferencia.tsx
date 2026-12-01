@@ -45,8 +45,8 @@ function estadoInicial(transaction: LancamentoDTO | null): EstadoFormulario {
   };
 }
 
-function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {
+function errosDosValores(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return {
     valor: erroValor(form.valor, {
       sujeito: 'O valor da transferência',
       ausente: 'Informe o valor da transferência!',
@@ -59,6 +59,10 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
     }),
     observacoes: erroTexto(form.observacoes, { sujeito: 'A observação', maximo: limitesTexto.observacoes }),
   };
+}
+
+function errosDasContas(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  const errors: ErrosCampos<EstadoFormulario> = {};
 
   if (!form.idOrigem) {
     errors.idOrigem = 'Escolha a conta de origem!';
@@ -68,6 +72,13 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   } else if (form.idContaDestino === form.idOrigem) {
     errors.idContaDestino = 'A conta de destino precisa ser diferente da origem!';
   }
+
+  return errors;
+}
+
+function errosDaData(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  const errors: ErrosCampos<EstadoFormulario> = {};
+
   if (!form.data) {
     errors.data = 'Informe a data da transferência!';
   }
@@ -76,6 +87,36 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   }
 
   return errors;
+}
+
+function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return { ...errosDosValores(form), ...errosDasContas(form), ...errosDaData(form) };
+}
+
+function opcoesDeConta(origens: OrigemDTO[]): Opcao[] {
+  return origens.filter((item) => item.grupo === 'CONTA').map((item) => ({ valor: item.id, rotulo: item.nome }));
+}
+
+function comNovaData(current: EstadoFormulario, date: string): EstadoFormulario {
+  return {
+    ...current,
+    data: date,
+    situacao: current.situacao === 'PAGO' && date > hojeISO() ? 'AGENDADO' : current.situacao,
+  };
+}
+
+function paraPayload(form: EstadoFormulario): SalvarLancamentoDTO {
+  return {
+    descricao: form.descricao,
+    valor: interpretarEntradaValor(form.valor) ?? 0,
+    tipo: 'TRANSFERENCIA',
+    situacao: form.situacao,
+    forma: 'CONTA',
+    data: form.data,
+    idOrigem: form.idOrigem,
+    idContaDestino: form.idContaDestino,
+    observacoes: form.observacoes,
+  };
 }
 
 export function ModalFormularioTransferencia({
@@ -95,13 +136,7 @@ export function ModalFormularioTransferencia({
     reiniciar();
   }, [aberto, lancamento, reiniciar]);
 
-  const accountOptions = useMemo<Opcao[]>(
-    () =>
-      origens
-        .filter((item) => item.grupo === 'CONTA')
-        .map((item) => ({ valor: item.id, rotulo: item.nome })),
-    [origens],
-  );
+  const accountOptions = useMemo(() => opcoesDeConta(origens), [origens]);
 
   const destinationOptions = useMemo<Opcao[]>(
     () => accountOptions.filter((option) => option.valor !== form.idOrigem),
@@ -118,27 +153,11 @@ export function ModalFormularioTransferencia({
   };
 
   const handleDateChange = (date: string) => {
-    setForm((current) => ({
-      ...current,
-      data: date,
-      situacao: current.situacao === 'PAGO' && date > hojeISO() ? 'AGENDADO' : current.situacao,
-    }));
+    setForm((current) => comNovaData(current, date));
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    aoEnviar({
-      descricao: form.descricao,
-      valor: interpretarEntradaValor(form.valor) ?? 0,
-      tipo: 'TRANSFERENCIA',
-      situacao: form.situacao,
-      forma: 'CONTA',
-      data: form.data,
-      idOrigem: form.idOrigem,
-      idContaDestino: form.idContaDestino,
-      observacoes: form.observacoes,
-    });
+    if (enviar()) aoEnviar(paraPayload(form));
   };
 
   return (
