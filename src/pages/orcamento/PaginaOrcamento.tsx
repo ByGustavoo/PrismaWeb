@@ -11,42 +11,37 @@ import { useCategoriasDoTipo } from '@/hooks/useCatalogo';
 import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { orcamentoService } from '@/services';
-import type { ConsumoOrcamentoDTO, OrcamentoDTO, SalvarOrcamentoDTO } from '@/types';
+import type { CategoriaDTO, ConsumoOrcamentoDTO, OrcamentoDTO, SalvarOrcamentoDTO, VisaoGeralOrcamentoDTO } from '@/types';
 import { chaveMesPorDeslocamento, deslocarChaveMes } from '@/utils/data';
 import { capitalizar, formatarRotuloMes, formatarPercentual } from '@/utils/formatacao';
 import styles from './PaginaOrcamento.module.css';
 
 const MESES_HISTORICO = 11;
 
-export function PaginaOrcamento() {
-  const currentMonth = chaveMesPorDeslocamento(0);
-  const [month, setMonth] = useState(currentMonth);
-  const [editing, setEditing] = useState<OrcamentoDTO | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [removing, setRemoving] = useState<ConsumoOrcamentoDTO | null>(null);
-  const [saving, setSaving] = useState(false);
+function mesEmAndamento(overview: VisaoGeralOrcamentoDTO | null): boolean {
+  return Boolean(overview && overview.diasRestantes > 0 && overview.diasDecorridos > 0);
+}
+
+function rotuloPlural(quantidade: number, singular: string, plural: string): string {
+  return `${quantidade} ${quantidade === 1 ? singular : plural}`;
+}
+
+function dicaDosDiasRestantes(diasRestantes: number): string {
+  return diasRestantes > 0 ? `Faltam ${rotuloPlural(diasRestantes, 'dia', 'dias')} para o fim do mês` : 'Mês encerrado';
+}
+
+function dicaForaDoOrcamento(quantidade: number): string {
+  return quantidade === 0 ? 'Todo gasto do mês tem limite' : rotuloPlural(quantidade, 'categoria sem limite', 'categorias sem limite');
+}
+
+function nomeDaCategoria(categories: CategoriaDTO[], id: string): string {
+  return categories.find((category) => category.id === id)?.nome ?? 'Categoria';
+}
+
+function useGravacaoOrcamento(editing: OrcamentoDTO | null, categories: CategoriaDTO[], aoSalvar: () => void, aoMudar: () => void) {
   const toast = useNotificacoes();
-  const { atualizarAvisos } = useAvisos();
-
-  const fetchOverview = useCallback((signal: AbortSignal) => orcamentoService.buscarVisaoGeral(month, signal), [month]);
-
-  const { dados: overview, carregando, erro, recarregar } = useDadosAssincronos(fetchOverview, [month]);
-  const categories = useCategoriasDoTipo('DESPESA');
-
-  const usedCategoryIds = useMemo(
-    () => (overview?.itens ?? []).map((item) => item.orcamento.categoria.id),
-    [overview],
-  );
-
-  const inProgress = Boolean(overview && overview.diasRestantes > 0 && overview.diasDecorridos > 0);
-  const showProjection = inProgress && (overview?.diasDecorridos ?? 0) >= DIAS_MINIMOS_PROJECAO_ORCAMENTO;
-
-  const formOpen = creating || editing !== null;
-
-  const closeForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<ConsumoOrcamentoDTO | null>(null);
 
   const handleSubmit = async (payload: SalvarOrcamentoDTO) => {
     setSaving(true);
@@ -59,12 +54,11 @@ export function PaginaOrcamento() {
         await orcamentoService.criar(payload);
         toast.sucesso(
           'Limite definido com sucesso!',
-          `${categories.find((category) => category.id === payload.idCategoria)?.nome ?? 'Categoria'} — Vale para este mês e os seguintes`,
+          `${nomeDaCategoria(categories, payload.idCategoria)} — Vale para este mês e os seguintes`,
         );
       }
-      closeForm();
-      recarregar();
-      atualizarAvisos();
+      aoSalvar();
+      aoMudar();
     } catch (submitError) {
       toast.erro('Não foi possível salvar o limite.', submitError);
     } finally {
@@ -80,8 +74,7 @@ export function PaginaOrcamento() {
       await orcamentoService.excluir(removing.orcamento.id);
       toast.sucesso('Limite excluído com sucesso!', removing.orcamento.categoria.nome);
       setRemoving(null);
-      recarregar();
-      atualizarAvisos();
+      aoMudar();
     } catch (deleteError) {
       toast.erro('Não foi possível excluir o limite.', deleteError);
       setRemoving(null);
@@ -89,6 +82,157 @@ export function PaginaOrcamento() {
       setSaving(false);
     }
   };
+
+  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+}
+
+function EsqueletoOrcamento() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={5} altura={320} />
+      </Painel>
+    </div>
+  );
+}
+
+function ResumoDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoDTO }) {
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'Planejado',
+          valor: <ValorMonetario valor={overview.planejado} contarAoAparecer />,
+          dica: rotuloPlural(overview.itens.length, 'categoria com limite', 'categorias com limite'),
+        },
+        {
+          rotulo: 'Gasto',
+          valor: <ValorMonetario valor={overview.gasto} tamanho="lg" animar contarAoAparecer />,
+          dica: `${formatarPercentual(overview.consumo * 100, 0)} do planejado`,
+        },
+        {
+          rotulo: overview.restante >= 0 ? 'Disponível' : 'Acima do planejado',
+          valor: (
+            <ValorMonetario
+              valor={Math.abs(overview.restante)}
+              tom={overview.restante >= 0 ? 'positive' : 'negative'}
+              contarAoAparecer
+            />
+          ),
+          dica: dicaDosDiasRestantes(overview.diasRestantes),
+        },
+        {
+          rotulo: 'Fora do orçamento',
+          valor: (
+            <ValorMonetario
+              valor={overview.foraDoOrcamento.reduce((total, item) => total + item.valor, 0)}
+              tom="muted"
+              contarAoAparecer
+            />
+          ),
+          dica: dicaForaDoOrcamento(overview.foraDoOrcamento.length),
+        },
+      ]}
+    />
+  );
+}
+
+function ConsumoDoMes({ overview, showProjection }: { overview: VisaoGeralOrcamentoDTO; showProjection: boolean }) {
+  const mes = capitalizar(formatarRotuloMes(overview.mes));
+
+  return (
+    <Painel>
+      <CabecalhoPainel
+        titulo={`Consumo de ${mes}`}
+        descricao={mesEmAndamento(overview) ? `${overview.diasDecorridos} de ${overview.diasNoMes} dias vividos` : 'Mês fechado'}
+      />
+      <CorpoPainel className={styles.total}>
+        <BarraProgresso
+          valor={overview.consumo}
+          tom={tomProgressoOrcamento[situacaoOrcamentoDe(overview.consumo)]}
+          rotulo={`Consumo do orçamento de ${mes}`}
+        />
+        <p className={styles.totalNote}>
+          <ValorMonetario className={styles.inline} valor={overview.gasto} tamanho="sm" /> de{' '}
+          <ValorMonetario className={styles.inline} valor={overview.planejado} tamanho="sm" tom="muted" /> planejados.
+          {showProjection ? (
+            <span>
+              No ritmo atual, o mês fecha em{' '}
+              <ValorMonetario
+                className={styles.inline}
+                valor={(overview.gasto / overview.diasDecorridos) * overview.diasNoMes}
+                tamanho="sm"
+              />
+              .
+            </span>
+          ) : null}
+        </p>
+      </CorpoPainel>
+    </Painel>
+  );
+}
+
+function GastoForaDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoDTO }) {
+  if (overview.foraDoOrcamento.length === 0) return null;
+
+  return (
+    <Painel>
+      <CabecalhoPainel titulo="Gasto fora do orçamento" descricao="Categorias que ainda não têm limite definido" />
+      <CorpoPainel>
+        <ul className={styles.unplanned}>
+          {overview.foraDoOrcamento.map((entry) => (
+            <li key={entry.categoria.id} className={styles.unplannedItem}>
+              <span
+                className={styles.marker}
+                style={{ backgroundColor: corDaPaleta(entry.categoria.tokenCor) }}
+                aria-hidden="true"
+              />
+              <span className={styles.unplannedName}>{entry.categoria.nome}</span>
+              <ValorMonetario valor={entry.valor} tamanho="sm" tom="muted" />
+            </li>
+          ))}
+        </ul>
+      </CorpoPainel>
+    </Painel>
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: ConsumoOrcamentoDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{removing.orcamento.categoria.nome}</strong>
+      <span className={styles.confirmMeta}>Limite mensal</span>
+      <ValorMonetario valor={removing.orcamento.limiteMensal} />
+    </>
+  );
+}
+
+export function PaginaOrcamento() {
+  const currentMonth = chaveMesPorDeslocamento(0);
+  const [month, setMonth] = useState(currentMonth);
+  const [editing, setEditing] = useState<OrcamentoDTO | null>(null);
+  const [creating, setCreating] = useState(false);
+  const { atualizarAvisos } = useAvisos();
+
+  const fetchOverview = useCallback((signal: AbortSignal) => orcamentoService.buscarVisaoGeral(month, signal), [month]);
+  const { dados: overview, carregando, erro, recarregar } = useDadosAssincronos(fetchOverview, [month]);
+  const categories = useCategoriasDoTipo('DESPESA');
+
+  const usedCategoryIds = useMemo(() => (overview?.itens ?? []).map((item) => item.orcamento.categoria.id), [overview]);
+  const showProjection = mesEmAndamento(overview) && (overview?.diasDecorridos ?? 0) >= DIAS_MINIMOS_PROJECAO_ORCAMENTO;
+
+  const closeForm = () => {
+    setCreating(false);
+    setEditing(null);
+  };
+
+  const gravacao = useGravacaoOrcamento(editing, categories, closeForm, () => {
+    recarregar();
+    atualizarAvisos();
+  });
 
   return (
     <>
@@ -111,14 +255,7 @@ export function PaginaOrcamento() {
       />
 
       {carregando && !overview ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={5} altura={320} />
-          </Painel>
-        </div>
+        <EsqueletoOrcamento />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -146,81 +283,8 @@ export function PaginaOrcamento() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'Planejado',
-                valor: <ValorMonetario valor={overview.planejado} contarAoAparecer />,
-                dica: `${overview.itens.length} ${overview.itens.length === 1 ? 'categoria com limite' : 'categorias com limite'}`,
-              },
-              {
-                rotulo: 'Gasto',
-                valor: <ValorMonetario valor={overview.gasto} tamanho="lg" animar contarAoAparecer />,
-                dica: `${formatarPercentual(overview.consumo * 100, 0)} do planejado`,
-              },
-              {
-                rotulo: overview.restante >= 0 ? 'Disponível' : 'Acima do planejado',
-                valor: (
-                  <ValorMonetario
-                    valor={Math.abs(overview.restante)}
-                    tom={overview.restante >= 0 ? 'positive' : 'negative'}
-                    contarAoAparecer
-                  />
-                ),
-                dica:
-                  overview.diasRestantes > 0
-                    ? `Faltam ${overview.diasRestantes} ${overview.diasRestantes === 1 ? 'dia' : 'dias'} para o fim do mês`
-                    : 'Mês encerrado',
-              },
-              {
-                rotulo: 'Fora do orçamento',
-                valor: (
-                  <ValorMonetario
-                    valor={overview.foraDoOrcamento.reduce((total, item) => total + item.valor, 0)}
-                    tom="muted"
-                    contarAoAparecer
-                  />
-                ),
-                dica:
-                  overview.foraDoOrcamento.length === 0
-                    ? 'Todo gasto do mês tem limite'
-                    : `${overview.foraDoOrcamento.length} ${overview.foraDoOrcamento.length === 1 ? 'categoria sem limite' : 'categorias sem limite'}`,
-              },
-            ]}
-          />
-
-          <Painel>
-            <CabecalhoPainel
-              titulo={`Consumo de ${capitalizar(formatarRotuloMes(overview.mes))}`}
-              descricao={
-                inProgress
-                  ? `${overview.diasDecorridos} de ${overview.diasNoMes} dias vividos`
-                  : 'Mês fechado'
-              }
-            />
-            <CorpoPainel className={styles.total}>
-              <BarraProgresso
-                valor={overview.consumo}
-                tom={tomProgressoOrcamento[situacaoOrcamentoDe(overview.consumo)]}
-                rotulo={`Consumo do orçamento de ${capitalizar(formatarRotuloMes(overview.mes))}`}
-              />
-              <p className={styles.totalNote}>
-                <ValorMonetario className={styles.inline} valor={overview.gasto} tamanho="sm" /> de{' '}
-                <ValorMonetario className={styles.inline} valor={overview.planejado} tamanho="sm" tom="muted" /> planejados.
-                {showProjection ? (
-                  <span>
-                    No ritmo atual, o mês fecha em{' '}
-                    <ValorMonetario
-                      className={styles.inline}
-                      valor={(overview.gasto / overview.diasDecorridos) * overview.diasNoMes}
-                      tamanho="sm"
-                    />
-                    .
-                  </span>
-                ) : null}
-              </p>
-            </CorpoPainel>
-          </Painel>
+          <ResumoDoOrcamento overview={overview} />
+          <ConsumoDoMes overview={overview} showProjection={showProjection} />
 
           <ul className={styles.list}>
             {overview.itens.map((usage) => (
@@ -229,63 +293,35 @@ export function PaginaOrcamento() {
                 consumo={usage}
                 mostrarProjecao={showProjection}
                 aoEditar={(item) => setEditing(item.orcamento)}
-                aoExcluir={setRemoving}
+                aoExcluir={gravacao.setRemoving}
               />
             ))}
           </ul>
 
-          {overview.foraDoOrcamento.length > 0 ? (
-            <Painel>
-              <CabecalhoPainel
-                titulo="Gasto fora do orçamento"
-                descricao="Categorias que ainda não têm limite definido"
-              />
-              <CorpoPainel>
-                <ul className={styles.unplanned}>
-                  {overview.foraDoOrcamento.map((entry) => (
-                    <li key={entry.categoria.id} className={styles.unplannedItem}>
-                      <span
-                        className={styles.marker}
-                        style={{ backgroundColor: corDaPaleta(entry.categoria.tokenCor) }}
-                        aria-hidden="true"
-                      />
-                      <span className={styles.unplannedName}>{entry.categoria.nome}</span>
-                      <ValorMonetario valor={entry.valor} tamanho="sm" tom="muted" />
-                    </li>
-                  ))}
-                </ul>
-              </CorpoPainel>
-            </Painel>
-          ) : null}
+          <GastoForaDoOrcamento overview={overview} />
         </div>
       )}
 
       <ModalFormularioOrcamento
-        aberto={formOpen}
+        aberto={creating || editing !== null}
         orcamento={editing}
         categorias={categories}
         idsCategoriasUsadas={usedCategoryIds}
-        salvando={saving}
-        aoEnviar={handleSubmit}
+        salvando={gravacao.saving}
+        aoEnviar={gravacao.handleSubmit}
         aoFechar={closeForm}
       />
 
       <DialogoConfirmacao
-        aberto={removing !== null}
+        aberto={gravacao.removing !== null}
         titulo="Excluir limite"
         descricao="A categoria continua recebendo lançamentos, mas deixa de ser acompanhada pelo orçamento."
         rotuloConfirmar="Excluir"
-        carregando={saving}
-        aoConfirmar={handleDelete}
-        aoCancelar={() => setRemoving(null)}
+        carregando={gravacao.saving}
+        aoConfirmar={gravacao.handleDelete}
+        aoCancelar={() => gravacao.setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{removing.orcamento.categoria.nome}</strong>
-            <span className={styles.confirmMeta}>Limite mensal</span>
-            <ValorMonetario valor={removing.orcamento.limiteMensal} />
-          </>
-        ) : null}
+        {gravacao.removing ? <ConteudoDaExclusao removing={gravacao.removing} /> : null}
       </DialogoConfirmacao>
     </>
   );

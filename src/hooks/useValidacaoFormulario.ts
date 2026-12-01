@@ -8,12 +8,34 @@ interface OpcoesValidacaoFormulario<T> {
   limites?: Partial<Record<keyof T, number>>;
 }
 
-export interface ValidacaoFormulario<T> {
+interface ValidacaoFormulario<T> {
   erros: ErrosCampos<T>;
   refFormulario: RefObject<HTMLFormElement>;
   tocar: (field: keyof T) => void;
   enviar: () => boolean;
   reiniciar: () => void;
+}
+
+function passouDoLimite<T>(values: T, field: keyof T, limites?: Partial<Record<keyof T, number>>): boolean {
+  const limit = limites?.[field];
+  const raw = values[field];
+  return limit !== undefined && typeof raw === 'string' && tamanhoTexto(raw) > limit;
+}
+
+function errosVisiveis<T>(
+  found: ErrosCampos<T>,
+  values: T,
+  revealed: ReadonlySet<keyof T>,
+  limites?: Partial<Record<keyof T, number>>,
+): ErrosCampos<T> {
+  const erros: ErrosCampos<T> = {};
+
+  for (const field of Object.keys(found) as Array<keyof T>) {
+    const message = found[field];
+    if (message && (passouDoLimite(values, field, limites) || revealed.has(field))) erros[field] = message;
+  }
+
+  return erros;
 }
 
 export function useValidacaoFormulario<T extends object>(
@@ -25,18 +47,7 @@ export function useValidacaoFormulario<T extends object>(
   const refFormulario = useRef<HTMLFormElement>(null);
 
   const found = validate(values);
-  const erros: ErrosCampos<T> = {};
-
-  for (const field of Object.keys(found) as Array<keyof T>) {
-    const message = found[field];
-    if (!message) continue;
-
-    const limit = limites?.[field];
-    const raw = values[field];
-    const overLimit = limit !== undefined && typeof raw === 'string' && tamanhoTexto(raw) > limit;
-
-    if (overLimit || revealed.has(field)) erros[field] = message;
-  }
+  const erros = errosVisiveis(found, values, revealed, limites);
 
   const tocar = (field: keyof T) => {
     const raw = values[field];

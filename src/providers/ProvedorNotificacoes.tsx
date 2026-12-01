@@ -12,7 +12,7 @@ import {
   duracaoBaseNotificacao,
 } from '@/constants/notificacoes';
 
-export interface EntradaNotificacao {
+interface EntradaNotificacao {
   titulo: string;
   descricao?: string;
   variante?: VarianteNotificacao;

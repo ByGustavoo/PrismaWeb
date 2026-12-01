@@ -5,9 +5,9 @@ import { formatarPartesMoeda } from '@/utils/formatacao';
 import styles from './ValorMonetario.module.css';
 
 export type TomValorMonetario = 'default' | 'positive' | 'negative' | 'muted';
-export type TamanhoValorMonetario = 'sm' | 'md' | 'lg' | 'display';
+type TamanhoValorMonetario = 'sm' | 'md' | 'lg' | 'display';
 
-export interface ValorMonetarioProps {
+interface ValorMonetarioProps {
   valor: number;
   tom?: TomValorMonetario;
   tamanho?: TamanhoValorMonetario;
@@ -82,7 +82,7 @@ export function ValorMonetario({
   );
 }
 
-export interface NumeroRolanteProps {
+interface NumeroRolanteProps {
   texto: string;
 }
 

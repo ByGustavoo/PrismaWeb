@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { CHAVE_TEMA } from '@/constants/aplicacao';
 
 export type ModoTema = 'light' | 'dark' | 'system';
-export type TemaResolvido = 'light' | 'dark';
+type TemaResolvido = 'light' | 'dark';
 
 interface ValorContextoTema {
   modo: ModoTema;

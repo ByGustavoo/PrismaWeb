@@ -61,8 +61,8 @@ function primeiroMesPadrao(card: CartaoCredito | undefined, purchaseDate: string
   return day <= card.diaFechamento ? month : deslocarChaveMes(month, 1);
 }
 
-function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {
+function errosDosValores(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return {
     descricao: erroTexto(form.descricao, {
       sujeito: 'A descrição da compra',
       ausente: 'Informe a descrição da compra!',
@@ -75,6 +75,10 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
     }),
     observacoes: erroTexto(form.observacoes, { sujeito: 'A observação', maximo: limitesTexto.observacoes }),
   };
+}
+
+function errosDasEscolhas(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  const errors: ErrosCampos<EstadoFormulario> = {};
 
   if (!form.idCartao) {
     errors.idCartao = 'Escolha o cartão de crédito da compra!';
@@ -87,6 +91,85 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   }
 
   return errors;
+}
+
+function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return { ...errosDosValores(form), ...errosDasEscolhas(form) };
+}
+
+function opcoesDeCartao(creditCards: CartaoCredito[], idCartaoAtual: string | undefined): Opcao[] {
+  return creditCards
+    .filter((card) => card.situacao === 'ATIVO' || card.id === idCartaoAtual)
+    .map((card) => ({ valor: card.id, rotulo: card.nome }));
+}
+
+function opcoesDeCategoria(categorias: CategoriaDTO[]): Opcao[] {
+  return categorias.filter((item) => item.tipo === 'DESPESA').map((item) => ({ valor: item.id, rotulo: item.nome }));
+}
+
+function opcoesDoPrimeiroMes(suggestedMonth: string, purchaseMonth: string): Opcao[] {
+  const previousMonth = deslocarChaveMes(suggestedMonth, -1);
+  const start = purchaseMonth && previousMonth < purchaseMonth ? purchaseMonth : previousMonth;
+
+  return Array.from({ length: 5 }, (_, index) => {
+    const month = deslocarChaveMes(start, index);
+    return { valor: month, rotulo: capitalizar(formatarRotuloMes(month)) + (month === suggestedMonth ? ' (sugerido)' : '') };
+  });
+}
+
+function paraPayload(form: EstadoFormulario, parcelas: number, primeiroMes: string): SalvarCompraParceladaDTO {
+  return {
+    descricao: form.descricao,
+    valorTotal: interpretarEntradaValor(form.valorTotal) ?? 0,
+    parcelas,
+    dataCompra: form.dataCompra,
+    primeiroMes,
+    idCartao: form.idCartao,
+    idCategoria: form.idCategoria || undefined,
+    observacoes: form.observacoes,
+  };
+}
+
+function PreviaDasParcelas({
+  total,
+  count,
+  firstMonth,
+  selectedCard,
+}: {
+  total: number | undefined;
+  count: number;
+  firstMonth: string;
+  selectedCard: CartaoCredito | undefined;
+}) {
+  if (!total || total <= 0) return null;
+
+  if (count > 1) {
+    const lastMonth = deslocarChaveMes(firstMonth, count - 1);
+    return (
+      <p className={styles.preview}>
+        <strong className={styles.previewValue}>
+          <span className="tabular">{count}x</span> de{' '}
+          <ValorMonetario valor={Math.floor((total * 100) / count) / 100} tamanho="md" />
+        </strong>
+        <span>
+          De {formatarMesCurto(firstMonth)} a {formatarMesCurto(lastMonth)}
+          {selectedCard ? `, na fatura do ${selectedCard.nome}` : ''}.
+        </span>
+      </p>
+    );
+  }
+
+  return (
+    <p className={styles.preview}>
+      <strong className={styles.previewValue}>
+        À vista: <ValorMonetario valor={total} tamanho="md" />
+      </strong>
+      <span>
+        Entra inteira na fatura de {formatarMesCurto(firstMonth)}
+        {selectedCard ? ` do ${selectedCard.nome}` : ''}.
+      </span>
+    </p>
+  );
 }
 
 export function ModalFormularioParcelamento({
@@ -110,21 +193,8 @@ export function ModalFormularioParcelamento({
   const creditCards = useMemo(() => cartoes.filter(ehCartaoCredito), [cartoes]);
   const installmentOptions = useMemo(() => opcoesParcelas(compra?.parcelas), [compra]);
 
-  const cardOptions = useMemo<Opcao[]>(
-    () =>
-      creditCards
-        .filter((card) => card.situacao === 'ATIVO' || card.id === compra?.idCartao)
-        .map((card) => ({ valor: card.id, rotulo: card.nome })),
-    [creditCards, compra],
-  );
-
-  const expenseCategoryOptions = useMemo<Opcao[]>(
-    () =>
-      categorias
-        .filter((item) => item.tipo === 'DESPESA')
-        .map((item) => ({ valor: item.id, rotulo: item.nome })),
-    [categorias],
-  );
+  const cardOptions = useMemo(() => opcoesDeCartao(creditCards, compra?.idCartao), [creditCards, compra]);
+  const expenseCategoryOptions = useMemo(() => opcoesDeCategoria(categorias), [categorias]);
 
   const selectedCard = creditCards.find((card) => card.id === form.idCartao);
   const suggestedMonth = primeiroMesPadrao(selectedCard, form.dataCompra);
@@ -132,37 +202,16 @@ export function ModalFormularioParcelamento({
 
   const purchaseMonth = form.dataCompra.slice(0, 7);
 
-  const monthOptions = useMemo<Opcao[]>(() => {
-    const previousMonth = deslocarChaveMes(suggestedMonth, -1);
-    const start = purchaseMonth && previousMonth < purchaseMonth ? purchaseMonth : previousMonth;
-
-    return Array.from({ length: 5 }, (_, index) => {
-      const month = deslocarChaveMes(start, index);
-      return { valor: month, rotulo: capitalizar(formatarRotuloMes(month)) + (month === suggestedMonth ? ' (sugerido)' : '') };
-    });
-  }, [suggestedMonth, purchaseMonth]);
+  const monthOptions = useMemo(() => opcoesDoPrimeiroMes(suggestedMonth, purchaseMonth), [suggestedMonth, purchaseMonth]);
 
   const count = Number(form.parcelas) || 0;
-  const total = interpretarEntradaValor(form.valorTotal);
-  const lastMonth = count > 1 ? deslocarChaveMes(firstMonth, count - 1) : firstMonth;
 
   const set = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    aoEnviar({
-      descricao: form.descricao,
-      valorTotal: interpretarEntradaValor(form.valorTotal) ?? 0,
-      parcelas: count,
-      dataCompra: form.dataCompra,
-      primeiroMes: firstMonth,
-      idCartao: form.idCartao,
-      idCategoria: form.idCategoria || undefined,
-      observacoes: form.observacoes,
-    });
+    if (enviar()) aoEnviar(paraPayload(form, count, firstMonth));
   };
 
   return (
@@ -274,32 +323,12 @@ export function ModalFormularioParcelamento({
           erro={erros.observacoes}
         />
 
-        {total && total > 0 ? (
-          <p className={styles.preview}>
-            {count > 1 ? (
-              <>
-                <strong className={styles.previewValue}>
-                  <span className="tabular">{count}x</span> de{' '}
-                  <ValorMonetario valor={Math.floor((total * 100) / count) / 100} tamanho="md" />
-                </strong>
-                <span>
-                  De {formatarMesCurto(firstMonth)} a {formatarMesCurto(lastMonth)}
-                  {selectedCard ? `, na fatura do ${selectedCard.nome}` : ''}.
-                </span>
-              </>
-            ) : (
-              <>
-                <strong className={styles.previewValue}>
-                  À vista: <ValorMonetario valor={total} tamanho="md" />
-                </strong>
-                <span>
-                  Entra inteira na fatura de {formatarMesCurto(firstMonth)}
-                  {selectedCard ? ` do ${selectedCard.nome}` : ''}.
-                </span>
-              </>
-            )}
-          </p>
-        ) : null}
+        <PreviaDasParcelas
+          total={interpretarEntradaValor(form.valorTotal)}
+          count={count}
+          firstMonth={firstMonth}
+          selectedCard={selectedCard}
+        />
 
         <p className={styles.legend}>* Campos obrigatórios.</p>
 

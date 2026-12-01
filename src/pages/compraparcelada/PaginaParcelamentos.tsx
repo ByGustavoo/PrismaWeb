@@ -29,105 +29,86 @@ import { hojeISO } from '@/utils/data';
 import { capitalizar, formatarMesCurto, formatarRotuloMes } from '@/utils/formatacao';
 import styles from './PaginaParcelamentos.module.css';
 
-export function PaginaParcelamentos() {
-  const [cardId, setCardId] = useState<string>(TODOS_CARTOES);
-  const [query, setQuery] = useState<ConsultaCompra>(consultaCompraPadrao);
-  const [editing, setEditing] = useState<CompraParceladaDTO | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [removing, setRemoving] = useState<CompraParceladaDTO | null>(null);
-  const [scheduleId, setScheduleId] = useState<ID | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const filtrosEmpilhados = useFiltrosEmpilhados();
+interface ResumoCompras {
+  remaining: number;
+  nextInvoiceTotal: number;
+  nextInvoiceMonth: string | undefined;
+  nextInvoiceCount: number;
+  paid: number;
+  activeCount: number;
+  lastMonth: string | undefined;
+}
+
+interface ProximaFatura {
+  mes: string | undefined;
+  total: number;
+  quantidade: number;
+}
+
+interface ListaDeComprasProps {
+  query: ConsultaCompra;
+  visiblePlans: PlanoCompraParceladaDTO[];
+  aoLimparFiltros: () => void;
+  aoEditar: (purchase: CompraParceladaDTO) => void;
+  aoExcluir: (purchase: CompraParceladaDTO) => void;
+  aoAbrirParcelas: (plan: PlanoCompraParceladaDTO) => void;
+}
+
+function ultimoMesEmAberto(active: PlanoCompraParceladaDTO[]): string | undefined {
+  return active
+    .map((plan) => plan.cronograma[plan.cronograma.length - 1]?.mes ?? '')
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+}
+
+function proximaFatura(active: PlanoCompraParceladaDTO[]): ProximaFatura {
+  const unpaidInstallments = active.flatMap((plan) => plan.cronograma.filter((installment) => installment.situacao !== 'PAGA'));
+  const mes = unpaidInstallments
+    .map((installment) => installment.mes)
+    .sort()
+    .at(0);
+  const installments = unpaidInstallments.filter((installment) => installment.mes === mes);
+  const total = installments.reduce((sum, installment) => sum + installment.valor, 0);
+
+  return { mes, total: Math.round(total * 100) / 100, quantidade: installments.length };
+}
+
+function resumoDasCompras(plans: PlanoCompraParceladaDTO[]): ResumoCompras {
+  const active = plans.filter((plan) => plan.parcelasRestantes > 0);
+  const fatura = proximaFatura(active);
+
+  return {
+    remaining: active.reduce((sum, plan) => sum + plan.valorRestante, 0),
+    nextInvoiceTotal: fatura.total,
+    nextInvoiceMonth: fatura.mes,
+    nextInvoiceCount: fatura.quantidade,
+    paid: plans.reduce((sum, plan) => sum + plan.valorPago, 0),
+    activeCount: active.length,
+    lastMonth: ultimoMesEmAberto(active),
+  };
+}
+
+function rotuloDaProximaFatura(mes: string | undefined): string {
+  if (!mes) return 'Próxima fatura';
+  const rotulo = formatarRotuloMes(mes);
+  return `Fatura de ${capitalizar(mes.startsWith(hojeISO().slice(0, 4)) ? rotulo.replace(/ de \d{4}$/, '') : rotulo)}`;
+}
+
+function dicaDaProximaFatura(quantidade: number): string {
+  if (quantidade === 0) return 'Nenhuma compra em aberto';
+  if (quantidade === 1) return 'Só uma compra cai nela';
+  return `As ${quantidade} compras que caem nela, parceladas ou à vista`;
+}
+
+function opcoesDeCartao(creditCards: Array<{ id: string; nome: string }>): Opcao[] {
+  return [{ valor: TODOS_CARTOES, rotulo: 'Todos' }, ...creditCards.map((card) => ({ valor: card.id, rotulo: card.nome }))];
+}
+
+function useGravacaoCompra(editing: CompraParceladaDTO | null, aoSalvar: () => void, recarregar: () => void) {
   const toast = useNotificacoes();
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  const limparFiltros = () => {
-    setQuery(consultaCompraPadrao);
-    searchRef.current?.focus();
-  };
-
-  useEffect(() => {
-    const requestedCard = searchParams.get(PARAMETRO_CARTAO);
-    const requestedPurchase = searchParams.get(PARAMETRO_COMPRA);
-    if (!requestedCard && !requestedPurchase) return;
-    if (requestedCard) setCardId(requestedCard);
-    if (requestedPurchase) setScheduleId(requestedPurchase);
-    setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams]);
-
-  const fetchData = useCallback(
-    (signal: AbortSignal) =>
-      Promise.all([
-        compraParceladaService.listar(undefined, signal),
-        cartaoService.listar(signal),
-      ]),
-    [],
-  );
-
-  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchData);
-  const pagamento = usePagamentoParcela(dados, recarregar);
-
-  const allPlans = useMemo(() => dados?.[0] ?? [], [dados]);
-  const cards = useMemo(() => dados?.[1] ?? [], [dados]);
-  const categories = useCategoriasDoTipo('DESPESA');
-
-  const creditCards = useMemo(() => cards.filter(ehCartaoCredito), [cards]);
-
-  const cardOptions = useMemo<Opcao[]>(
-    () => [
-      { valor: TODOS_CARTOES, rotulo: 'Todos' },
-      ...creditCards.map((card) => ({ valor: card.id, rotulo: card.nome })),
-    ],
-    [creditCards],
-  );
-
-  const plans = useMemo(
-    () => (cardId === TODOS_CARTOES ? allPlans : allPlans.filter((plan) => plan.compra.idCartao === cardId)),
-    [allPlans, cardId],
-  );
-
-  const schedulePlan = useMemo(
-    () => allPlans.find((plan) => plan.compra.id === scheduleId) ?? null,
-    [allPlans, scheduleId],
-  );
-
-  const visiblePlans = useMemo(() => aplicarConsultaCompra(plans, query), [plans, query]);
-
-  const summary = useMemo(() => {
-    const active = plans.filter((plan) => plan.parcelasRestantes > 0);
-    const lastMonth = active
-      .map((plan) => plan.cronograma[plan.cronograma.length - 1]?.mes ?? '')
-      .filter(Boolean)
-      .sort()
-      .at(-1);
-    const unpaidInstallments = active.flatMap((plan) =>
-      plan.cronograma.filter((installment) => installment.situacao !== 'PAGA'),
-    );
-    const nextInvoiceMonth = unpaidInstallments
-      .map((installment) => installment.mes)
-      .sort()
-      .at(0);
-    const nextInvoiceInstallments = unpaidInstallments.filter((installment) => installment.mes === nextInvoiceMonth);
-    const nextInvoiceTotal = nextInvoiceInstallments.reduce((sum, installment) => sum + installment.valor, 0);
-
-    return {
-      remaining: active.reduce((sum, plan) => sum + plan.valorRestante, 0),
-      nextInvoiceTotal: Math.round(nextInvoiceTotal * 100) / 100,
-      nextInvoiceMonth,
-      nextInvoiceCount: nextInvoiceInstallments.length,
-      paid: plans.reduce((sum, plan) => sum + plan.valorPago, 0),
-      activeCount: active.length,
-      lastMonth,
-    };
-  }, [plans]);
-
-  const formOpen = creating || editing !== null;
-
-  const closeForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<CompraParceladaDTO | null>(null);
 
   const handleSubmit = async (payload: SalvarCompraParceladaDTO) => {
     setSaving(true);
@@ -139,13 +120,9 @@ export function PaginaParcelamentos() {
         toast.sucesso(`${noun} atualizada com sucesso!`, payload.descricao);
       } else {
         await compraParceladaService.criar(payload);
-        toast.sucesso(
-          `${noun} cadastrada com sucesso!`,
-          `${rotuloQuantidadeParcelas(payload.parcelas)} — ${payload.descricao}`,
-        );
+        toast.sucesso(`${noun} cadastrada com sucesso!`, `${rotuloQuantidadeParcelas(payload.parcelas)} — ${payload.descricao}`);
       }
-      closeForm();
-      recarregar();
+      aoSalvar();
     } catch (submitError) {
       toast.erro('Não foi possível salvar a compra.', submitError);
     } finally {
@@ -169,6 +146,189 @@ export function PaginaParcelamentos() {
       setSaving(false);
     }
   };
+
+  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+}
+
+function EsqueletoParcelamentos() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={5} altura={280} />
+      </Painel>
+    </div>
+  );
+}
+
+function ResumoDasCompras({ summary, quantidadeCompras }: { summary: ResumoCompras; quantidadeCompras: number }) {
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'Falta pagar',
+          valor: <ValorMonetario valor={summary.remaining} tamanho="lg" contarAoAparecer />,
+          dica: summary.lastMonth
+            ? `Soma das parcelas ainda não pagas, até ${formatarMesCurto(summary.lastMonth)}`
+            : 'Nenhuma parcela em aberto',
+        },
+        {
+          rotulo: rotuloDaProximaFatura(summary.nextInvoiceMonth),
+          valor: <ValorMonetario valor={summary.nextInvoiceTotal} tamanho="lg" contarAoAparecer />,
+          dica: dicaDaProximaFatura(summary.nextInvoiceCount),
+        },
+        {
+          rotulo: 'Já pago',
+          valor: <ValorMonetario valor={summary.paid} tom="positive" contarAoAparecer />,
+          dica: 'Parcelas vencidas ou marcadas como pagas',
+        },
+        {
+          rotulo: 'Em andamento',
+          valor: <span className={styles.count}>{summary.activeCount}</span>,
+          dica: `${quantidadeCompras} ${quantidadeCompras === 1 ? 'compra cadastrada' : 'compras cadastradas'}`,
+        },
+      ]}
+    />
+  );
+}
+
+function ComprasNaoEncontradas({ query, aoLimparFiltros }: { query: ConsultaCompra; aoLimparFiltros: () => void }) {
+  if (query.busca.trim()) {
+    return (
+      <EstadoVazio
+        icone={Layers}
+        titulo="Nenhuma compra encontrada"
+        descricao="Nenhuma compra corresponde à busca e aos filtros escolhidos."
+        acao={
+          <Botao variante="secondary" onClick={aoLimparFiltros}>
+            Limpar filtros
+          </Botao>
+        }
+      />
+    );
+  }
+
+  return (
+    <EstadoVazio
+      icone={Layers}
+      titulo={query.situacao === 'QUITADAS' ? 'Nenhuma compra quitada' : 'Nenhuma compra em andamento'}
+      descricao="Troque a situação no filtro acima para ver as demais compras."
+      acao={
+        <Botao variante="secondary" onClick={aoLimparFiltros}>
+          Mostrar todas
+        </Botao>
+      }
+    />
+  );
+}
+
+function ListaDeCompras({ query, visiblePlans, aoLimparFiltros, aoEditar, aoExcluir, aoAbrirParcelas }: ListaDeComprasProps) {
+  return (
+    <section className={styles.section} aria-labelledby="titulo-lista-compras">
+      <h2 id="titulo-lista-compras" className="visually-hidden">
+        Compras
+      </h2>
+
+      <ResultadoFiltros
+        texto={rotuloResultadoCompras(query, visiblePlans.length)}
+        visivel={temConsultaCompraAtiva(query) && visiblePlans.length > 0}
+        aoLimpar={aoLimparFiltros}
+      />
+
+      {visiblePlans.length === 0 ? (
+        <Painel espacamento="none">
+          <ComprasNaoEncontradas query={query} aoLimparFiltros={aoLimparFiltros} />
+        </Painel>
+      ) : (
+        <ul className={styles.list}>
+          {visiblePlans.map((plan) => (
+            <CartaoParcelamento
+              key={plan.compra.id}
+              plano={plan}
+              aoEditar={aoEditar}
+              aoExcluir={aoExcluir}
+              aoAbrirParcelas={aoAbrirParcelas}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: CompraParceladaDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{removing.descricao}</strong>
+      <span className={styles.confirmMeta}>
+        {rotuloQuantidadeParcelas(removing.parcelas)} — {removing.nomeCartao}
+      </span>
+      <ValorMonetario valor={removing.valorTotal} />
+    </>
+  );
+}
+
+export function PaginaParcelamentos() {
+  const [cardId, setCardId] = useState<string>(TODOS_CARTOES);
+  const [query, setQuery] = useState<ConsultaCompra>(consultaCompraPadrao);
+  const [editing, setEditing] = useState<CompraParceladaDTO | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [scheduleId, setScheduleId] = useState<ID | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filtrosEmpilhados = useFiltrosEmpilhados();
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const limparFiltros = () => {
+    setQuery(consultaCompraPadrao);
+    searchRef.current?.focus();
+  };
+
+  useEffect(() => {
+    const requestedCard = searchParams.get(PARAMETRO_CARTAO);
+    const requestedPurchase = searchParams.get(PARAMETRO_COMPRA);
+    if (!requestedCard && !requestedPurchase) return;
+    if (requestedCard) setCardId(requestedCard);
+    if (requestedPurchase) setScheduleId(requestedPurchase);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const fetchData = useCallback(
+    (signal: AbortSignal) => Promise.all([compraParceladaService.listar(undefined, signal), cartaoService.listar(signal)]),
+    [],
+  );
+
+  const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchData);
+  const pagamento = usePagamentoParcela(dados, recarregar);
+
+  const allPlans = useMemo(() => dados?.[0] ?? [], [dados]);
+  const cards = useMemo(() => dados?.[1] ?? [], [dados]);
+  const categories = useCategoriasDoTipo('DESPESA');
+  const creditCards = useMemo(() => cards.filter(ehCartaoCredito), [cards]);
+  const cardOptions = useMemo(() => opcoesDeCartao(creditCards), [creditCards]);
+
+  const plans = useMemo(
+    () => (cardId === TODOS_CARTOES ? allPlans : allPlans.filter((plan) => plan.compra.idCartao === cardId)),
+    [allPlans, cardId],
+  );
+  const schedulePlan = useMemo(() => allPlans.find((plan) => plan.compra.id === scheduleId) ?? null, [allPlans, scheduleId]);
+  const visiblePlans = useMemo(() => aplicarConsultaCompra(plans, query), [plans, query]);
+  const summary = useMemo(() => resumoDasCompras(plans), [plans]);
+
+  const closeForm = () => {
+    setCreating(false);
+    setEditing(null);
+  };
+
+  const gravacao = useGravacaoCompra(
+    editing,
+    () => {
+      closeForm();
+      recarregar();
+    },
+    recarregar,
+  );
 
   const handleTogglePayment = (plan: PlanoCompraParceladaDTO, installment: ParcelaDTO) =>
     pagamento.alternar({
@@ -207,14 +367,7 @@ export function PaginaParcelamentos() {
       />
 
       {carregando && !dados ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={5} altura={280} />
-          </Painel>
-        </div>
+        <EsqueletoParcelamentos />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -250,43 +403,7 @@ export function PaginaParcelamentos() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'Falta pagar',
-                valor: <ValorMonetario valor={summary.remaining} tamanho="lg" contarAoAparecer />,
-                dica: summary.lastMonth
-                  ? `Soma das parcelas ainda não pagas, até ${formatarMesCurto(summary.lastMonth)}`
-                  : 'Nenhuma parcela em aberto',
-              },
-              {
-                rotulo: summary.nextInvoiceMonth
-                  ? `Fatura de ${capitalizar(
-                      summary.nextInvoiceMonth.startsWith(hojeISO().slice(0, 4))
-                        ? formatarRotuloMes(summary.nextInvoiceMonth).replace(/ de \d{4}$/, '')
-                        : formatarRotuloMes(summary.nextInvoiceMonth),
-                    )}`
-                  : 'Próxima fatura',
-                valor: <ValorMonetario valor={summary.nextInvoiceTotal} tamanho="lg" contarAoAparecer />,
-                dica:
-                  summary.nextInvoiceCount > 0
-                    ? summary.nextInvoiceCount === 1
-                      ? 'Só uma compra cai nela'
-                      : `As ${summary.nextInvoiceCount} compras que caem nela, parceladas ou à vista`
-                    : 'Nenhuma compra em aberto',
-              },
-              {
-                rotulo: 'Já pago',
-                valor: <ValorMonetario valor={summary.paid} tom="positive" contarAoAparecer />,
-                dica: 'Parcelas vencidas ou marcadas como pagas',
-              },
-              {
-                rotulo: 'Em andamento',
-                valor: <span className={styles.count}>{summary.activeCount}</span>,
-                dica: `${plans.length} ${plans.length === 1 ? 'compra cadastrada' : 'compras cadastradas'}`,
-              },
-            ]}
-          />
+          <ResumoDasCompras summary={summary} quantidadeCompras={plans.length} />
 
           {plans.length === 0 ? (
             <Painel espacamento="none">
@@ -297,57 +414,14 @@ export function PaginaParcelamentos() {
               />
             </Painel>
           ) : (
-            <section className={styles.section} aria-labelledby="titulo-lista-compras">
-              <h2 id="titulo-lista-compras" className="visually-hidden">
-                Compras
-              </h2>
-
-              <ResultadoFiltros
-                texto={rotuloResultadoCompras(query, visiblePlans.length)}
-                visivel={temConsultaCompraAtiva(query) && visiblePlans.length > 0}
-                aoLimpar={limparFiltros}
-              />
-
-              {visiblePlans.length === 0 ? (
-                <Painel espacamento="none">
-                  {query.busca.trim() ? (
-                    <EstadoVazio
-                      icone={Layers}
-                      titulo="Nenhuma compra encontrada"
-                      descricao="Nenhuma compra corresponde à busca e aos filtros escolhidos."
-                      acao={
-                        <Botao variante="secondary" onClick={limparFiltros}>
-                          Limpar filtros
-                        </Botao>
-                      }
-                    />
-                  ) : (
-                    <EstadoVazio
-                      icone={Layers}
-                      titulo={query.situacao === 'QUITADAS' ? 'Nenhuma compra quitada' : 'Nenhuma compra em andamento'}
-                      descricao="Troque a situação no filtro acima para ver as demais compras."
-                      acao={
-                        <Botao variante="secondary" onClick={limparFiltros}>
-                          Mostrar todas
-                        </Botao>
-                      }
-                    />
-                  )}
-                </Painel>
-              ) : (
-                <ul className={styles.list}>
-                  {visiblePlans.map((plan) => (
-                    <CartaoParcelamento
-                      key={plan.compra.id}
-                      plano={plan}
-                      aoEditar={setEditing}
-                      aoExcluir={setRemoving}
-                      aoAbrirParcelas={(opened) => setScheduleId(opened.compra.id)}
-                    />
-                  ))}
-                </ul>
-              )}
-            </section>
+            <ListaDeCompras
+              query={query}
+              visiblePlans={visiblePlans}
+              aoLimparFiltros={limparFiltros}
+              aoEditar={setEditing}
+              aoExcluir={gravacao.setRemoving}
+              aoAbrirParcelas={(opened) => setScheduleId(opened.compra.id)}
+            />
           )}
         </div>
       )}
@@ -362,33 +436,25 @@ export function PaginaParcelamentos() {
       />
 
       <ModalFormularioParcelamento
-        aberto={formOpen}
+        aberto={creating || editing !== null}
         compra={editing}
         cartoes={cards}
         categorias={categories}
-        salvando={saving}
-        aoEnviar={handleSubmit}
+        salvando={gravacao.saving}
+        aoEnviar={gravacao.handleSubmit}
         aoFechar={closeForm}
       />
 
       <DialogoConfirmacao
-        aberto={removing !== null}
+        aberto={gravacao.removing !== null}
         titulo="Excluir compra"
         descricao="As parcelas que ainda não venceram saem das próximas faturas."
         rotuloConfirmar="Excluir"
-        carregando={saving}
-        aoConfirmar={handleDelete}
-        aoCancelar={() => setRemoving(null)}
+        carregando={gravacao.saving}
+        aoConfirmar={gravacao.handleDelete}
+        aoCancelar={() => gravacao.setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{removing.descricao}</strong>
-            <span className={styles.confirmMeta}>
-              {rotuloQuantidadeParcelas(removing.parcelas)} — {removing.nomeCartao}
-            </span>
-            <ValorMonetario valor={removing.valorTotal} />
-          </>
-        ) : null}
+        {gravacao.removing ? <ConteudoDaExclusao removing={gravacao.removing} /> : null}
       </DialogoConfirmacao>
     </>
   );

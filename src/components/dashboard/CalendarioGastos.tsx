@@ -82,6 +82,123 @@ function agruparPorMes(days: GastoDiarioDTO[]): BlocoMes[] {
   }));
 }
 
+interface EstatisticasDosDias {
+  passados: number;
+  media: number;
+  diasSemGasto: number;
+  diaMaisCaro: string | null;
+  pico: GastoDiarioDTO | null;
+}
+
+function estatisticasDosDias(elapsed: GastoDiarioDTO[]): EstatisticasDosDias {
+  const total = elapsed.reduce((sum, day) => sum + day.valor, 0);
+
+  return {
+    passados: elapsed.length,
+    media: elapsed.length > 0 ? total / elapsed.length : 0,
+    diasSemGasto: elapsed.filter((day) => day.valor === 0).length,
+    diaMaisCaro: diaDaSemanaMaisPesado(elapsed),
+    pico: elapsed.reduce<GastoDiarioDTO | null>((best, day) => (day.valor > (best?.valor ?? 0) ? day : best), null),
+  };
+}
+
+function resumoParaLeitor(pico: GastoDiarioDTO | null): string {
+  return pico
+    ? `Gastos por dia. Maior gasto em ${formatarDataCompleta(pico.data)}: ${formatarMoeda(pico.valor)}.`
+    : 'Gastos por dia. Nenhuma despesa no período.';
+}
+
+function MesDoCalendario({
+  month,
+  mostrarNome,
+  scale,
+  today,
+}: {
+  month: BlocoMes;
+  mostrarNome: boolean;
+  scale: EscalaCalor;
+  today: string;
+}) {
+  return (
+    <div className={styles.month}>
+      {mostrarNome ? <span className={styles.monthName}>{formatarMesCurto(month.chave)}</span> : null}
+
+      <div className={styles.weekdays} aria-hidden="true">
+        {DIAS_DA_SEMANA.map((initial, index) => (
+          <span key={index}>{initial}</span>
+        ))}
+      </div>
+
+      <div className={styles.grid}>
+        {Array.from({ length: month.deslocamento }, (_, index) => (
+          <span key={`blank-${index}`} className={styles.blank} />
+        ))}
+
+        {month.dias.map((day) => (
+          <span
+            key={day.data}
+            data-date={day.data}
+            className={juntarClasses(
+              styles.day,
+              styles[`level${nivelDe(day.valor, scale)}`],
+              day.data > today && styles.ahead,
+              day.data === today && styles.today,
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EstatisticasDoCalendario({ estatisticas }: { estatisticas: EstatisticasDosDias }) {
+  return (
+    <div className={styles.side}>
+      <dl className={styles.stats}>
+        <div className={styles.stat}>
+          <dt>Média diária</dt>
+          <dd>
+            <ValorMonetario valor={estatisticas.media} tamanho="sm" />
+          </dd>
+        </div>
+        <div className={styles.stat}>
+          <dt>Maior gasto num dia</dt>
+          <dd>
+            <ValorMonetario valor={estatisticas.pico?.valor ?? 0} tamanho="sm" />
+          </dd>
+        </div>
+        <div className={styles.stat}>
+          <dt>Dia da semana mais caro</dt>
+          <dd>{estatisticas.diaMaisCaro ?? '—'}</dd>
+        </div>
+        <div className={styles.stat}>
+          <dt>Dias sem gasto</dt>
+          <dd className="tabular">
+            {estatisticas.diasSemGasto} de {estatisticas.passados}
+          </dd>
+        </div>
+      </dl>
+
+      <div className={styles.legend} aria-hidden="true">
+        <span>Menos</span>
+        {NIVEIS.map((level) => (
+          <span key={level} className={juntarClasses(styles.swatch, styles[`level${level}`])} />
+        ))}
+        <span>Mais</span>
+      </div>
+    </div>
+  );
+}
+
+function LeituraDoDia({ dia }: { dia: GastoDiarioDTO }) {
+  return (
+    <span className={styles.readout}>
+      <span className={styles.readoutLabel}>{formatarDataCompleta(dia.data)}</span>
+      <ValorMonetario valor={dia.valor} tamanho="sm" tom={dia.valor > 0 ? 'negative' : 'muted'} />
+    </span>
+  );
+}
+
 export function CalendarioGastos({ dias, descricao }: CalendarioGastosProps) {
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -89,43 +206,22 @@ export function CalendarioGastos({ dias, descricao }: CalendarioGastosProps) {
   const months = useMemo(() => agruparPorMes(dias), [dias]);
   const scale = useMemo(() => montarEscala(dias), [dias]);
   const byDate = useMemo(() => new Map(dias.map((day) => [day.data, day])), [dias]);
-
-  const elapsed = useMemo(() => dias.filter((day) => day.data <= today), [dias, today]);
-  const total = elapsed.reduce((sum, day) => sum + day.valor, 0);
-  const average = elapsed.length > 0 ? total / elapsed.length : 0;
-  const quietDays = elapsed.filter((day) => day.valor === 0).length;
-  const heaviest = useMemo(() => diaDaSemanaMaisPesado(elapsed), [elapsed]);
-  const peak = elapsed.reduce<GastoDiarioDTO | null>(
-    (best, day) => (day.valor > (best?.valor ?? 0) ? day : best),
-    null,
-  );
-
+  const estatisticas = useMemo(() => estatisticasDosDias(dias.filter((day) => day.data <= today)), [dias, today]);
   const focus = (hovered ? byDate.get(hovered) : null) ?? null;
-
-  const summary = peak
-    ? `Gastos por dia. Maior gasto em ${formatarDataCompleta(peak.data)}: ${formatarMoeda(peak.valor)}.`
-    : 'Gastos por dia. Nenhuma despesa no período.';
 
   return (
     <Painel className="card-hover-accent">
       <CabecalhoPainel
         titulo="Gastos por dia"
         descricao={descricao}
-        acao={
-          focus ? (
-            <span className={styles.readout}>
-              <span className={styles.readoutLabel}>{formatarDataCompleta(focus.data)}</span>
-              <ValorMonetario valor={focus.valor} tamanho="sm" tom={focus.valor > 0 ? 'negative' : 'muted'} />
-            </span>
-          ) : null
-        }
+        acao={focus ? <LeituraDoDia dia={focus} /> : null}
       />
 
       <CorpoPainel className={styles.body}>
         <div
           className={styles.calendar}
           role="img"
-          aria-label={summary}
+          aria-label={resumoParaLeitor(estatisticas.pico)}
           onMouseLeave={() => setHovered(null)}
           onMouseOver={(event) => {
             const date = (event.target as HTMLElement).dataset.date;
@@ -133,71 +229,11 @@ export function CalendarioGastos({ dias, descricao }: CalendarioGastosProps) {
           }}
         >
           {months.map((month) => (
-            <div key={month.chave} className={styles.month}>
-              {months.length > 1 ? <span className={styles.monthName}>{formatarMesCurto(month.chave)}</span> : null}
-
-              <div className={styles.weekdays} aria-hidden="true">
-                {DIAS_DA_SEMANA.map((initial, index) => (
-                  <span key={index}>{initial}</span>
-                ))}
-              </div>
-
-              <div className={styles.grid}>
-                {Array.from({ length: month.deslocamento }, (_, index) => (
-                  <span key={`blank-${index}`} className={styles.blank} />
-                ))}
-
-                {month.dias.map((day) => (
-                  <span
-                    key={day.data}
-                    data-date={day.data}
-                    className={juntarClasses(
-                      styles.day,
-                      styles[`level${nivelDe(day.valor, scale)}`],
-                      day.data > today && styles.ahead,
-                      day.data === today && styles.today,
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
+            <MesDoCalendario key={month.chave} month={month} mostrarNome={months.length > 1} scale={scale} today={today} />
           ))}
         </div>
 
-        <div className={styles.side}>
-          <dl className={styles.stats}>
-            <div className={styles.stat}>
-              <dt>Média diária</dt>
-              <dd>
-                <ValorMonetario valor={average} tamanho="sm" />
-              </dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>Maior gasto num dia</dt>
-              <dd>
-                <ValorMonetario valor={peak?.valor ?? 0} tamanho="sm" />
-              </dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>Dia da semana mais caro</dt>
-              <dd>{heaviest ?? '—'}</dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>Dias sem gasto</dt>
-              <dd className="tabular">
-                {quietDays} de {elapsed.length}
-              </dd>
-            </div>
-          </dl>
-
-          <div className={styles.legend} aria-hidden="true">
-            <span>Menos</span>
-            {NIVEIS.map((level) => (
-              <span key={level} className={juntarClasses(styles.swatch, styles[`level${level}`])} />
-            ))}
-            <span>Mais</span>
-          </div>
-        </div>
+        <EstatisticasDoCalendario estatisticas={estatisticas} />
       </CorpoPainel>
     </Painel>
   );

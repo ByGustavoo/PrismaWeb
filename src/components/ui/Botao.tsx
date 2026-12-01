@@ -5,10 +5,10 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import { IndicadorGiratorio } from './Carregamento';
 import styles from './Botao.module.css';
 
-export type VarianteBotao = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type TamanhoBotao = 'sm' | 'md';
+type VarianteBotao = 'primary' | 'secondary' | 'ghost' | 'danger';
+type TamanhoBotao = 'sm' | 'md';
 
-export interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
   tamanho?: TamanhoBotao;
   icone?: LucideIcon;

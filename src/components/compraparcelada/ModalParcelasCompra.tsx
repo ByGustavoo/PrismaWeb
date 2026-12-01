@@ -19,6 +19,115 @@ interface ModalParcelasCompraProps {
   aoFechar: () => void;
 }
 
+interface LinhaDaParcelaProps {
+  plano: PlanoCompraParceladaDTO;
+  installment: ParcelaDTO;
+  emEspera: boolean;
+  bloqueado: boolean;
+  aoAlternar: (installment: ParcelaDTO) => void;
+}
+
+function alvoDaParcela(plano: PlanoCompraParceladaDTO, installment: ParcelaDTO): string {
+  const { compra: purchase } = plano;
+  return ehCompraAVista(purchase.parcelas)
+    ? `compra ${purchase.descricao}`
+    : `parcela ${installment.numero} de ${purchase.parcelas} de ${purchase.descricao}`;
+}
+
+function rolarAteAParcelaAtual(list: HTMLElement): void {
+  const current = list.querySelector<HTMLElement>('[data-atual]');
+  const lead = current?.previousElementSibling;
+  const anchor = lead instanceof HTMLElement ? lead : current;
+  list.scrollTop = anchor ? anchor.offsetTop : 0;
+}
+
+function ResumoDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
+  const { compra: purchase } = plano;
+  const settled = plano.parcelasRestantes === 0;
+
+  return (
+    <header className={styles.summary}>
+      <dl className={styles.facts}>
+        <div className={styles.fact}>
+          <dt>Já pago</dt>
+          <dd>
+            <ValorMonetario valor={plano.valorPago} tamanho="md" tom={plano.valorPago > 0 ? 'positive' : 'muted'} />
+          </dd>
+        </div>
+        <div className={styles.fact}>
+          <dt>Falta pagar</dt>
+          <dd>
+            <ValorMonetario valor={plano.valorRestante} tamanho="md" tom={settled ? 'muted' : 'default'} />
+          </dd>
+        </div>
+        <div className={styles.fact}>
+          <dt>Total</dt>
+          <dd>
+            <ValorMonetario valor={purchase.valorTotal} tamanho="md" tom="muted" />
+          </dd>
+        </div>
+      </dl>
+
+      <BarraProgresso
+        valor={plano.parcelasPagas / purchase.parcelas}
+        tom={settled ? 'positive' : 'accent'}
+        segmentos={purchase.parcelas}
+        rotulo={`Parcelas pagas de ${purchase.descricao}`}
+      />
+
+      <p className={styles.progress}>
+        <span className="tabular">{plano.parcelasPagas}</span> de <span className="tabular">{purchase.parcelas}</span>{' '}
+        {ehCompraAVista(purchase.parcelas) ? 'parcela paga' : 'parcelas pagas'}
+      </p>
+    </header>
+  );
+}
+
+function LinhaDaParcela({ plano, installment, emEspera, bloqueado, aoAlternar }: LinhaDaParcelaProps) {
+  const paid = installment.situacao === 'PAGA';
+  const atual = installment.situacao === 'ATUAL';
+
+  return (
+    <li
+      data-parcela={installment.numero}
+      {...(atual ? { 'data-atual': '' } : {})}
+      className={juntarClasses(styles.installment, paid && styles.installmentPaid, atual && styles.installmentCurrent)}
+    >
+      <span className={`${styles.number} tabular`}>
+        {installment.numero}/{plano.compra.parcelas}
+      </span>
+
+      <span className={styles.when}>
+        <span className={styles.monthLine}>
+          <span className={`${styles.month} tabular`}>{formatarMesCurto(installment.mes)}</span>
+          {atual ? (
+            <Selo tom={tomSituacaoParcela.ATUAL} ponto>
+              {rotuloSituacaoParcela.ATUAL}
+            </Selo>
+          ) : null}
+        </span>
+        <span className={`${styles.dueDate} tabular`}>vence {formatarDataCurta(installment.dataVencimento)}</span>
+      </span>
+
+      <span className={styles.value}>
+        <ValorMonetario valor={installment.valor} tamanho="sm" tom={paid ? 'muted' : 'default'} />
+      </span>
+
+      <span className={styles.status}>
+        <ControlePagamentoParcela
+          discreto
+          paga={paid}
+          pagamentoAntecipado={installment.pagamentoAntecipado}
+          alvo={alvoDaParcela(plano, installment)}
+          emEspera={emEspera}
+          bloqueado={bloqueado}
+          aoAlternar={() => aoAlternar(installment)}
+        />
+      </span>
+    </li>
+  );
+}
+
 export function ModalParcelasCompra({
   plano,
   atualizando,
@@ -35,12 +144,7 @@ export function ModalParcelasCompra({
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-
-    const current = list.querySelector<HTMLElement>('[data-atual]');
-    const lead = current?.previousElementSibling;
-    const anchor = lead instanceof HTMLElement ? lead : current;
-
-    list.scrollTop = anchor ? anchor.offsetTop : 0;
+    rolarAteAParcelaAtual(list);
     measureScroll();
   }, [openId, listRef, measureScroll]);
 
@@ -58,7 +162,6 @@ export function ModalParcelasCompra({
   if (!plano) return null;
 
   const { compra: purchase } = plano;
-  const settled = plano.parcelasRestantes === 0;
   const singlePayment = ehCompraAVista(purchase.parcelas);
 
   const togglePayment = async (installment: ParcelaDTO) => {
@@ -80,41 +183,7 @@ export function ModalParcelasCompra({
         </Botao>
       }
     >
-      <header className={styles.summary}>
-        <dl className={styles.facts}>
-          <div className={styles.fact}>
-            <dt>Já pago</dt>
-            <dd>
-              <ValorMonetario valor={plano.valorPago} tamanho="md" tom={plano.valorPago > 0 ? 'positive' : 'muted'} />
-            </dd>
-          </div>
-          <div className={styles.fact}>
-            <dt>Falta pagar</dt>
-            <dd>
-              <ValorMonetario valor={plano.valorRestante} tamanho="md" tom={settled ? 'muted' : 'default'} />
-            </dd>
-          </div>
-          <div className={styles.fact}>
-            <dt>Total</dt>
-            <dd>
-              <ValorMonetario valor={purchase.valorTotal} tamanho="md" tom="muted" />
-            </dd>
-          </div>
-        </dl>
-
-        <BarraProgresso
-          valor={plano.parcelasPagas / purchase.parcelas}
-          tom={settled ? 'positive' : 'accent'}
-          segmentos={purchase.parcelas}
-          rotulo={`Parcelas pagas de ${purchase.descricao}`}
-        />
-
-        <p className={styles.progress}>
-          <span className="tabular">{plano.parcelasPagas}</span> de{' '}
-          <span className="tabular">{purchase.parcelas}</span>{' '}
-          {singlePayment ? 'parcela paga' : 'parcelas pagas'}
-        </p>
-      </header>
+      <ResumoDaCompra plano={plano} />
 
       <div
         className={styles.frame}
@@ -129,58 +198,16 @@ export function ModalParcelasCompra({
           onScroll={measureScroll}
           {...(scroll.rolavel ? { tabIndex: 0 } : {})}
         >
-          {plano.cronograma.map((installment) => {
-            const paid = installment.situacao === 'PAGA';
-
-            return (
-              <li
-                key={installment.numero}
-                data-parcela={installment.numero}
-                {...(installment.situacao === 'ATUAL' ? { 'data-atual': '' } : {})}
-                className={juntarClasses(
-                  styles.installment,
-                  paid && styles.installmentPaid,
-                  installment.situacao === 'ATUAL' && styles.installmentCurrent,
-                )}
-              >
-                <span className={`${styles.number} tabular`}>
-                  {installment.numero}/{purchase.parcelas}
-                </span>
-
-                <span className={styles.when}>
-                  <span className={styles.monthLine}>
-                    <span className={`${styles.month} tabular`}>{formatarMesCurto(installment.mes)}</span>
-                    {installment.situacao === 'ATUAL' ? (
-                      <Selo tom={tomSituacaoParcela.ATUAL} ponto>
-                        {rotuloSituacaoParcela.ATUAL}
-                      </Selo>
-                    ) : null}
-                  </span>
-                  <span className={`${styles.dueDate} tabular`}>vence {formatarDataCurta(installment.dataVencimento)}</span>
-                </span>
-
-                <span className={styles.value}>
-                  <ValorMonetario valor={installment.valor} tamanho="sm" tom={paid ? 'muted' : 'default'} />
-                </span>
-
-                <span className={styles.status}>
-                  <ControlePagamentoParcela
-                    discreto
-                    paga={paid}
-                    pagamentoAntecipado={installment.pagamentoAntecipado}
-                    alvo={
-                      singlePayment
-                        ? `compra ${purchase.descricao}`
-                        : `parcela ${installment.numero} de ${purchase.parcelas} de ${purchase.descricao}`
-                    }
-                    emEspera={parcelaEmEspera === installment.numero}
-                    bloqueado={pagamentoBloqueado}
-                    aoAlternar={() => togglePayment(installment)}
-                  />
-                </span>
-              </li>
-            );
-          })}
+          {plano.cronograma.map((installment) => (
+            <LinhaDaParcela
+              key={installment.numero}
+              plano={plano}
+              installment={installment}
+              emEspera={parcelaEmEspera === installment.numero}
+              bloqueado={pagamentoBloqueado}
+              aoAlternar={(item) => void togglePayment(item)}
+            />
+          ))}
         </ul>
       </div>
     </Modal>

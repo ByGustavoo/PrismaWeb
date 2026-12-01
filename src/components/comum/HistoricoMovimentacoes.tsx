@@ -8,7 +8,7 @@ import type { TomValorMonetario } from './ValorMonetario';
 import { DURACAO_VOO_MOVIMENTACAO_MS, VooMovimentacao } from './VooMovimentacao';
 import styles from './HistoricoMovimentacoes.module.css';
 
-export type TomMovimentacao = 'accent' | 'positive' | 'negative' | 'neutral';
+type TomMovimentacao = 'accent' | 'positive' | 'negative' | 'neutral';
 
 export interface ItemMovimentacao {
   id: string;

@@ -70,7 +70,21 @@ function erroDia(raw: string, field: string): string | undefined {
   return converterDia(raw) === undefined ? `O ${field} precisa estar entre 1 e 31!` : undefined;
 }
 
-function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+type MudarCampo = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => void;
+
+interface CamposDoCreditoProps {
+  form: EstadoFormulario;
+  erros: ErrosCampos<EstadoFormulario>;
+  tocar: (field: keyof EstadoFormulario) => void;
+  set: MudarCampo;
+  opcoesConta: Opcao[];
+}
+
+function ehVale(tipo: TipoCartao): boolean {
+  return tipo === 'VALE_ALIMENTACAO' || tipo === 'VALE_REFEICAO';
+}
+
+function errosDosDadosGerais(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   const errors: ErrosCampos<EstadoFormulario> = {
     nome: erroTexto(form.nome, {
       sujeito: 'O nome do cartão',
@@ -89,29 +103,126 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
     errors.ultimosDigitos = 'Os últimos dígitos precisam ser 4 números!';
   }
 
-  if (form.tipo === 'CREDITO') {
-    errors.limite = erroValor(form.limite, {
-      sujeito: 'O limite do cartão',
-      ausente: 'Informe o limite do cartão!',
-      sinal: 'positive',
-    });
-    errors.diaFechamento = erroDia(form.diaFechamento, 'dia de fechamento');
-    errors.diaVencimento = erroDia(form.diaVencimento, 'dia de vencimento');
-  }
-
-  if (form.tipo === 'DEBITO' && !form.idConta) {
-    errors.idConta = 'Escolha a conta que o cartão acessa!';
-  }
-
-  if (form.tipo === 'VALE_ALIMENTACAO' || form.tipo === 'VALE_REFEICAO') {
-    errors.saldo = erroValor(form.saldo, {
-      sujeito: 'O saldo do cartão',
-      ausente: 'Informe o saldo do cartão!',
-      sinal: 'non-negative',
-    });
-  }
-
   return errors;
+}
+
+function errosDoTipo(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  if (form.tipo === 'CREDITO') {
+    return {
+      limite: erroValor(form.limite, {
+        sujeito: 'O limite do cartão',
+        ausente: 'Informe o limite do cartão!',
+        sinal: 'positive',
+      }),
+      diaFechamento: erroDia(form.diaFechamento, 'dia de fechamento'),
+      diaVencimento: erroDia(form.diaVencimento, 'dia de vencimento'),
+    };
+  }
+
+  if (form.tipo === 'DEBITO') {
+    return form.idConta ? {} : { idConta: 'Escolha a conta que o cartão acessa!' };
+  }
+
+  if (ehVale(form.tipo)) {
+    return {
+      saldo: erroValor(form.saldo, {
+        sujeito: 'O saldo do cartão',
+        ausente: 'Informe o saldo do cartão!',
+        sinal: 'non-negative',
+      }),
+    };
+  }
+
+  return {};
+}
+
+function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  return { ...errosDosDadosGerais(form), ...errosDoTipo(form) };
+}
+
+function camposDoTipo(form: EstadoFormulario): Partial<SalvarCartaoDTO> {
+  if (form.tipo === 'CREDITO') {
+    return {
+      limiteCredito: interpretarEntradaValor(form.limite),
+      diaFechamento: converterDia(form.diaFechamento),
+      diaVencimento: converterDia(form.diaVencimento),
+      ...(form.idConta ? { idConta: form.idConta } : {}),
+    };
+  }
+  if (form.tipo === 'DEBITO') return { idConta: form.idConta };
+  if (ehVale(form.tipo)) return { saldo: interpretarEntradaValor(form.saldo) };
+  return {};
+}
+
+function paraPayload(form: EstadoFormulario): SalvarCartaoDTO {
+  return {
+    nome: form.nome,
+    instituicao: form.instituicao,
+    tipo: form.tipo,
+    situacao: form.situacao,
+    bandeira: form.bandeira.trim() || undefined,
+    ultimosDigitos: form.ultimosDigitos.trim() || undefined,
+    ...camposDoTipo(form),
+  };
+}
+
+function opcoesDeConta(contas: ContaDTO[], idContaAtual: string | undefined): Opcao[] {
+  return contas
+    .filter((account) => account.situacao === 'ATIVO' || account.id === idContaAtual)
+    .map((account) => ({ valor: account.id, rotulo: `${account.nome} — ${account.instituicao}` }));
+}
+
+function CamposDoCredito({ form, erros, tocar, set, opcoesConta }: CamposDoCreditoProps) {
+  return (
+    <>
+      <CampoValor
+        required
+        rotulo="Limite"
+        valor={form.limite}
+        aoMudar={(value) => set('limite', value)}
+        onBlur={() => tocar('limite')}
+        erro={erros.limite}
+      />
+
+      <div className={styles.days}>
+        <CampoTexto
+          required
+          rotulo="Dia de fechamento"
+          inputMode="numeric"
+          maxLength={2}
+          placeholder="28"
+          value={form.diaFechamento}
+          onChange={(event) => set('diaFechamento', apenasDigitos(event.target.value))}
+          onBlur={() => tocar('diaFechamento')}
+          erro={erros.diaFechamento}
+        />
+        <CampoTexto
+          required
+          rotulo="Dia de vencimento"
+          inputMode="numeric"
+          maxLength={2}
+          placeholder="8"
+          value={form.diaVencimento}
+          onChange={(event) => set('diaVencimento', apenasDigitos(event.target.value))}
+          onBlur={() => tocar('diaVencimento')}
+          erro={erros.diaVencimento}
+        />
+      </div>
+
+      <CampoSelecao
+        className={styles.full}
+        rotulo="Conta de pagamento"
+        opcoes={opcoesConta}
+        value={form.idConta}
+        onChange={(accountId) => set('idConta', accountId)}
+        dica={
+          form.idConta
+            ? 'Ao pagar uma fatura ou parcela, o valor sai do saldo dessa conta.'
+            : 'Sem ela, não dá para marcar faturas e parcelas deste cartão como pagas.'
+        }
+      />
+    </>
+  );
 }
 
 export function ModalFormularioCartao({ aberto, cartao, contas, salvando, aoEnviar, aoFechar }: ModalFormularioCartaoProps) {
@@ -124,51 +235,24 @@ export function ModalFormularioCartao({ aberto, cartao, contas, salvando, aoEnvi
     reiniciar();
   }, [aberto, cartao, reiniciar]);
 
-  const accountOptions = useMemo<Opcao[]>(
-    () =>
-      contas
-        .filter((account) => account.situacao === 'ATIVO' || account.id === cartao?.idConta)
-        .map((account) => ({ valor: account.id, rotulo: `${account.nome} — ${account.instituicao}` })),
-    [contas, cartao],
-  );
+  const accountOptions = useMemo(() => opcoesDeConta(contas, cartao?.idConta), [contas, cartao]);
 
   const paymentAccountOptions = useMemo<Opcao[]>(
     () => [{ valor: '', rotulo: 'Sem conta de pagamento' }, ...accountOptions],
     [accountOptions],
   );
 
-  const set = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => {
+  const set: MudarCampo = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    aoEnviar({
-      nome: form.nome,
-      instituicao: form.instituicao,
-      tipo: form.tipo,
-      situacao: form.situacao,
-      bandeira: form.bandeira.trim() || undefined,
-      ultimosDigitos: form.ultimosDigitos.trim() || undefined,
-      ...(form.tipo === 'CREDITO'
-        ? {
-            limiteCredito: interpretarEntradaValor(form.limite),
-            diaFechamento: converterDia(form.diaFechamento),
-            diaVencimento: converterDia(form.diaVencimento),
-            ...(form.idConta ? { idConta: form.idConta } : {}),
-          }
-        : {}),
-      ...(form.tipo === 'DEBITO' ? { idConta: form.idConta } : {}),
-      ...(form.tipo === 'VALE_ALIMENTACAO' || form.tipo === 'VALE_REFEICAO'
-        ? { saldo: interpretarEntradaValor(form.saldo) }
-        : {}),
-    });
+    if (enviar()) aoEnviar(paraPayload(form));
   };
 
   const isCredit = form.tipo === 'CREDITO';
   const isDebit = form.tipo === 'DEBITO';
-  const isVoucher = form.tipo === 'VALE_ALIMENTACAO' || form.tipo === 'VALE_REFEICAO';
+  const isVoucher = ehVale(form.tipo);
 
   return (
     <Modal
@@ -230,54 +314,7 @@ export function ModalFormularioCartao({ aberto, cartao, contas, salvando, aoEnvi
         />
 
         {isCredit ? (
-          <>
-            <CampoValor
-              required
-              rotulo="Limite"
-              valor={form.limite}
-              aoMudar={(value) => set('limite', value)}
-              onBlur={() => tocar('limite')}
-              erro={erros.limite}
-            />
-
-            <div className={styles.days}>
-              <CampoTexto
-                required
-                rotulo="Dia de fechamento"
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="28"
-                value={form.diaFechamento}
-                onChange={(event) => set('diaFechamento', apenasDigitos(event.target.value))}
-                onBlur={() => tocar('diaFechamento')}
-                erro={erros.diaFechamento}
-              />
-              <CampoTexto
-                required
-                rotulo="Dia de vencimento"
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="8"
-                value={form.diaVencimento}
-                onChange={(event) => set('diaVencimento', apenasDigitos(event.target.value))}
-                onBlur={() => tocar('diaVencimento')}
-                erro={erros.diaVencimento}
-              />
-            </div>
-
-            <CampoSelecao
-              className={styles.full}
-              rotulo="Conta de pagamento"
-              opcoes={paymentAccountOptions}
-              value={form.idConta}
-              onChange={(accountId) => set('idConta', accountId)}
-              dica={
-                form.idConta
-                  ? 'Ao pagar uma fatura ou parcela, o valor sai do saldo dessa conta.'
-                  : 'Sem ela, não dá para marcar faturas e parcelas deste cartão como pagas.'
-              }
-            />
-          </>
+          <CamposDoCredito form={form} erros={erros} tocar={tocar} set={set} opcoesConta={paymentAccountOptions} />
         ) : null}
 
         {isDebit ? (

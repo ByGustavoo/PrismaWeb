@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
-export type AreaInterna = RefObject<Element | null> | string;
+type AreaInterna = RefObject<Element | null> | string;
 
 function estaDentro(alvo: EventTarget | null, area: AreaInterna): boolean {
   if (typeof area === 'string') return alvo instanceof Element && alvo.closest(area) !== null;

@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './BarraResumo.module.css';
 
-export interface ItemResumo {
+interface ItemResumo {
   rotulo: string;
   valor: ReactNode;
   variacao?: ReactNode;
   dica?: ReactNode;
 }
 
-export interface BarraResumoProps {
+interface BarraResumoProps {
   itens: ItemResumo[];
 }
 

@@ -30,7 +30,7 @@ export function CorpoTabela({ children, ...rest }: HTMLAttributes<HTMLTableSecti
   return <tbody {...rest}>{children}</tbody>;
 }
 
-export interface LinhaTabelaProps extends HTMLAttributes<HTMLTableRowElement> {
+interface LinhaTabelaProps extends HTMLAttributes<HTMLTableRowElement> {
   interativo?: boolean;
 }
 

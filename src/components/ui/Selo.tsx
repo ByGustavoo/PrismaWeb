@@ -4,7 +4,7 @@ import styles from './Selo.module.css';
 
 export type TomSelo = 'neutral' | 'positive' | 'negative' | 'warning' | 'accent';
 
-export interface SeloProps {
+interface SeloProps {
   tom?: TomSelo;
   ponto?: boolean;
   children: ReactNode;

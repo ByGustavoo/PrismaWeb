@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-export interface MarcaPrismaProps {
+interface MarcaPrismaProps {
   tamanho?: number;
   className?: string;
 }

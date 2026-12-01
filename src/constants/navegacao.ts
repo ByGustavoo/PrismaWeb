@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ArrowLeftRight, ChartPie, CreditCard, LayoutDashboard, Settings, Target, TrendingUp } from 'lucide-react';
 import { caminhos } from '@/routes/caminhos';
 
-export interface FilhoNavegacao {
+interface FilhoNavegacao {
   rotulo: string;
   destino: string;
 }

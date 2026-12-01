@@ -5,13 +5,13 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import { formatarPartesPercentualComSinal } from '@/utils/formatacao';
 import styles from './IndicadorVariacao.module.css';
 
-export interface IndicadorVariacaoProps {
+interface IndicadorVariacaoProps {
   variacao: VariacaoDTO;
   legenda?: string;
   sentidoFavoravel?: Exclude<Tendencia, 'ESTAVEL'>;
 }
 
-export type TomVariacao = 'good' | 'bad' | 'flat';
+type TomVariacao = 'good' | 'bad' | 'flat';
 
 export function tomDaVariacao(variacao: VariacaoDTO, sentidoFavoravel: Exclude<Tendencia, 'ESTAVEL'> = 'ALTA'): TomVariacao {
   if (variacao.tendencia === 'ESTAVEL') return 'flat';

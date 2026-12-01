@@ -8,7 +8,7 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import { Botao } from './Botao';
 import styles from './Modal.module.css';
 
-export interface ModalProps {
+interface ModalProps {
   aberto: boolean;
   aoFechar: () => void;
   titulo: string;

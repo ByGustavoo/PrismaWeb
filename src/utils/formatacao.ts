@@ -62,7 +62,7 @@ const formatadorHora = new Intl.DateTimeFormat(LOCALIDADE, {
 
 const ESPACO_INQUEBRAVEL = ' ';
 
-export interface PartesMoeda {
+interface PartesMoeda {
   simbolo: string;
   algarismos: string;
 }

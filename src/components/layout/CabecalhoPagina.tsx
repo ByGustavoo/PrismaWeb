@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import styles from './CabecalhoPagina.module.css';
 
-export interface CabecalhoPaginaProps {
+interface CabecalhoPaginaProps {
   titulo: string;
   descricao?: string;
   acoes?: ReactNode;

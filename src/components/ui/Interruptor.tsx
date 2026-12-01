@@ -4,7 +4,7 @@ import { CircleHelp } from 'lucide-react';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './Interruptor.module.css';
 
-export interface InterruptorProps {
+interface InterruptorProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   rotulo: string;

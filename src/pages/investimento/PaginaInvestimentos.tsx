@@ -23,6 +23,7 @@ import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { PARAMETRO_INVESTIMENTO } from '@/routes/caminhos';
 import { contaService, investimentoService } from '@/services';
 import type {
+  CarteiraDTO,
   InvestimentoDTO,
   PosicaoDTO,
   SalvarAporteInvestimentoDTO,
@@ -34,14 +35,257 @@ import type {
 import { formatarMoeda, formatarPercentualComSinal } from '@/utils/formatacao';
 import styles from './PaginaInvestimentos.module.css';
 
+interface Confirmacao {
+  titulo: string;
+  descricao: string;
+}
+
+interface DetalheAberto {
+  id: string;
+  acao: AcaoRegistroInvestimento;
+}
+
+type Enviar = (request: () => Promise<Confirmacao | null>, falha: string, depois?: () => void) => Promise<boolean>;
+
+async function salvarCadastro(result: ResultadoFormularioInvestimento, editing: InvestimentoDTO | null): Promise<Confirmacao | null> {
+  if (result.modo === 'update') {
+    if (!editing) return null;
+    await investimentoService.atualizar(editing.id, result.dados);
+    return result.dados.codigo
+      ? { titulo: 'Ação atualizada com sucesso!', descricao: `${result.dados.codigo} — ${result.dados.nome}` }
+      : { titulo: 'Investimento atualizado com sucesso!', descricao: result.dados.nome };
+  }
+
+  if (result.modo === 'createAcao') {
+    await investimentoService.criarAcao(result.dados);
+    return { titulo: 'Ação cadastrada com sucesso!', descricao: `${result.dados.codigo} — ${result.dados.nome}` };
+  }
+
+  await investimentoService.criar(result.dados);
+  return { titulo: 'Investimento cadastrado com sucesso!', descricao: result.dados.nome };
+}
+
+function descricaoDaNegociacao(share: AcaoPorQuantidade, quantidade: number, total: number): string {
+  return `${share.codigo} — ${rotuloQuantidadeAcoes(quantidade)} por ${formatarMoeda(total)}`;
+}
+
+function dicaDoTotalInvestido(dados: CarteiraDTO): string {
+  const posicoes = dados.posicoes.length;
+  const tipos = dados.alocacao.length;
+  return `${posicoes} ${posicoes === 1 ? 'posição' : 'posições'} em ${tipos} ${tipos === 1 ? 'tipo de ativo' : 'tipos de ativo'}`;
+}
+
+function useEnvioInvestimento(aoMudar: () => void) {
+  const toast = useNotificacoes();
+  const [saving, setSaving] = useState(false);
+
+  const enviar: Enviar = async (request, falha, depois) => {
+    setSaving(true);
+
+    try {
+      const confirmacao = await request();
+      if (confirmacao) toast.sucesso(confirmacao.titulo, confirmacao.descricao);
+      depois?.();
+      aoMudar();
+      return true;
+    } catch (causa) {
+      toast.erro(falha, causa);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return { saving, setSaving, enviar };
+}
+
+function useMovimentacoes(enviar: Enviar) {
+  const movimentar = (request: () => Promise<unknown>, confirmacao: Confirmacao, falha: string) =>
+    enviar(async () => {
+      await request();
+      return confirmacao;
+    }, falha);
+
+  return {
+    aoRegistrarAporte: (investment: InvestimentoDTO, payload: SalvarAporteInvestimentoDTO) =>
+      movimentar(
+        () => investimentoService.adicionarAporte(investment.id, payload),
+        { titulo: 'Aporte adicionado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
+        'Não foi possível adicionar o aporte.',
+      ),
+    aoRegistrarResgate: (investment: InvestimentoDTO, payload: SalvarResgateInvestimentoDTO) =>
+      movimentar(
+        () => investimentoService.registrarResgate(investment.id, payload),
+        { titulo: 'Resgate registrado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
+        'Não foi possível registrar o resgate.',
+      ),
+    aoAtualizarSaldo: (investment: InvestimentoDTO, payload: SalvarSaldoInvestimentoDTO) =>
+      movimentar(
+        () => investimentoService.atualizarSaldo(investment.id, payload),
+        { titulo: 'Saldo atualizado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valorAtual)}` },
+        'Não foi possível atualizar o saldo.',
+      ),
+    aoRegistrarCompra: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
+      movimentar(
+        () => investimentoService.registrarCompra(share.id, payload),
+        {
+          titulo: 'Compra registrada com sucesso!',
+          descricao: descricaoDaNegociacao(share, payload.quantidade, custoDaCompra(payload.quantidade, payload.precoUnitario, payload.taxas)),
+        },
+        'Não foi possível registrar a compra.',
+      ),
+    aoRegistrarVenda: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
+      movimentar(
+        () => investimentoService.registrarVenda(share.id, payload),
+        {
+          titulo: 'Venda registrada com sucesso!',
+          descricao: descricaoDaNegociacao(share, payload.quantidade, valorDaVenda(payload.quantidade, payload.precoUnitario, payload.taxas)),
+        },
+        'Não foi possível registrar a venda.',
+      ),
+    aoRegistrarCotacao: (share: AcaoPorQuantidade, payload: SalvarCotacaoAcaoDTO) =>
+      movimentar(
+        () => investimentoService.registrarCotacao(share.id, payload),
+        { titulo: 'Cotação atualizada com sucesso!', descricao: `${share.codigo} — ${formatarMoeda(payload.cotacao)} por ação` },
+        'Não foi possível atualizar a cotação.',
+      ),
+  };
+}
+
+function useExclusaoInvestimento(setSaving: (saving: boolean) => void, aoExcluir: () => void) {
+  const toast = useNotificacoes();
+  const [removing, setRemoving] = useState<PosicaoDTO | null>(null);
+
+  const handleDelete = async () => {
+    if (!removing) return;
+    setSaving(true);
+
+    try {
+      await investimentoService.excluir(removing.investimento.id);
+      toast.sucesso('Investimento excluído com sucesso!', nomeDoInvestimento(removing.investimento));
+      setRemoving(null);
+      aoExcluir();
+    } catch (deleteError) {
+      toast.erro('Não foi possível excluir o investimento.', deleteError);
+      setRemoving(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return { removing, setRemoving, handleDelete };
+}
+
+function EsqueletoInvestimentos() {
+  return (
+    <div className={styles.stack} aria-busy="true">
+      <Painel espacamento="none">
+        <BlocoCarregando linhas={2} altura={92} />
+      </Painel>
+      <div className={styles.charts}>
+        <Painel espacamento="none">
+          <BlocoCarregando linhas={3} altura={280} />
+        </Painel>
+        <Painel espacamento="none">
+          <BlocoCarregando linhas={3} altura={280} />
+        </Painel>
+      </div>
+    </div>
+  );
+}
+
+function DicaDaReserva({ dados }: { dados: CarteiraDTO }) {
+  const { quantidade, rendimento } = dados.reserva;
+  if (quantidade === 0) return <>Nenhum investimento marcado como reserva</>;
+
+  return (
+    <>
+      {quantidade} {quantidade === 1 ? 'investimento' : 'investimentos'} — Rendeu{' '}
+      <ValorMonetario valor={rendimento} tamanho="sm" tom={tomRendimento(rendimento)} sinal="auto" />
+    </>
+  );
+}
+
+function ResumoDaCarteira({ dados }: { dados: CarteiraDTO }) {
+  return (
+    <BarraResumo
+      itens={[
+        {
+          rotulo: 'Total investido',
+          valor: <ValorMonetario valor={dados.aportado} contarAoAparecer />,
+          dica: dicaDoTotalInvestido(dados),
+        },
+        {
+          rotulo: 'Valor atual',
+          valor: <ValorMonetario valor={dados.valorAtual} tamanho="lg" animar contarAoAparecer />,
+          dica: 'Soma do valor de mercado das posições',
+        },
+        {
+          rotulo: dados.rendimento >= 0 ? 'Lucro' : 'Prejuízo',
+          valor: <ValorMonetario valor={dados.rendimento} tom={tomRendimento(dados.rendimento)} sinal="auto" contarAoAparecer />,
+          dica: 'Diferença entre o valor atual e o aportado',
+        },
+        {
+          rotulo: 'Rentabilidade',
+          valor: (
+            <span className={`${styles.percent} ${dados.rendimento >= 0 ? styles.up : styles.down} tabular`}>
+              {formatarPercentualComSinal(dados.rentabilidade * 100)}
+            </span>
+          ),
+          dica: 'Sobre o total aportado, desde o primeiro aporte',
+        },
+        {
+          rotulo: 'Reserva de emergência',
+          valor: <ValorMonetario valor={dados.reserva.valorAtual} animar contarAoAparecer />,
+          dica: <DicaDaReserva dados={dados} />,
+        },
+      ]}
+    />
+  );
+}
+
+function ListaDePosicoes({
+  positions,
+  aoAbrir,
+  aoExcluir,
+}: {
+  positions: PosicaoDTO[];
+  aoAbrir: (detalhe: DetalheAberto) => void;
+  aoExcluir: (position: PosicaoDTO) => void;
+}) {
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>Posições</h2>
+      <ul className={styles.grid}>
+        {positions.map((position) => (
+          <CartaoInvestimento
+            key={position.investimento.id}
+            posicao={position}
+            aoAbrir={(item) => aoAbrir({ id: item.investimento.id, acao: 'saldo' })}
+            aoAdicionarAporte={(item) => aoAbrir({ id: item.investimento.id, acao: 'aporte' })}
+            aoExcluir={aoExcluir}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ConteudoDaExclusao({ removing }: { removing: PosicaoDTO }) {
+  return (
+    <>
+      <strong className={styles.confirmTitle}>{nomeDoInvestimento(removing.investimento)}</strong>
+      <span className={styles.confirmMeta}>{removing.investimento.instituicao}</span>
+      <ValorMonetario valor={removing.investimento.valorAtual} />
+    </>
+  );
+}
+
 export function PaginaInvestimentos() {
   const [editing, setEditing] = useState<InvestimentoDTO | null>(null);
   const [creating, setCreating] = useState(false);
-  const [removing, setRemoving] = useState<PosicaoDTO | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [detail, setDetail] = useState<{ id: string; acao: AcaoRegistroInvestimento } | null>(null);
+  const [detail, setDetail] = useState<DetalheAberto | null>(null);
   const [detailVersion, setDetailVersion] = useState(0);
-  const toast = useNotificacoes();
   const { atualizarAvisos } = useAvisos();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -61,129 +305,24 @@ export function PaginaInvestimentos() {
 
   const positions = useMemo(() => dados?.posicoes ?? [], [dados]);
 
-  const formOpen = creating || editing !== null;
+  const { saving, setSaving, enviar } = useEnvioInvestimento(() => {
+    recarregar();
+    atualizarAvisos();
+    setDetailVersion((value) => value + 1);
+  });
+  const movimentacoes = useMovimentacoes(enviar);
+  const exclusao = useExclusaoInvestimento(setSaving, () => {
+    recarregar();
+    atualizarAvisos();
+  });
 
   const closeForm = () => {
     setCreating(false);
     setEditing(null);
   };
 
-  const handleSubmit = async (result: ResultadoFormularioInvestimento) => {
-    setSaving(true);
-
-    try {
-      if (result.modo === 'update' && editing) {
-        await investimentoService.atualizar(editing.id, result.dados);
-        if (result.dados.codigo) {
-          toast.sucesso('Ação atualizada com sucesso!', `${result.dados.codigo} — ${result.dados.nome}`);
-        } else {
-          toast.sucesso('Investimento atualizado com sucesso!', result.dados.nome);
-        }
-      } else if (result.modo === 'createAcao') {
-        await investimentoService.criarAcao(result.dados);
-        toast.sucesso('Ação cadastrada com sucesso!', `${result.dados.codigo} — ${result.dados.nome}`);
-      } else if (result.modo === 'create') {
-        await investimentoService.criar(result.dados);
-        toast.sucesso('Investimento cadastrado com sucesso!', result.dados.nome);
-      }
-      closeForm();
-      recarregar();
-      atualizarAvisos();
-      setDetailVersion((value) => value + 1);
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar o investimento.', submitError);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const registerMovement = async (
-    request: () => Promise<unknown>,
-    success: { titulo: string; descricao: string },
-    failure: string,
-  ): Promise<boolean> => {
-    setSaving(true);
-
-    try {
-      await request();
-      toast.sucesso(success.titulo, success.descricao);
-      recarregar();
-      atualizarAvisos();
-      setDetailVersion((value) => value + 1);
-      return true;
-    } catch (movementError) {
-      toast.erro(failure, movementError);
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleContribution = (investment: InvestimentoDTO, payload: SalvarAporteInvestimentoDTO) =>
-    registerMovement(
-      () => investimentoService.adicionarAporte(investment.id, payload),
-      { titulo: 'Aporte adicionado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
-      'Não foi possível adicionar o aporte.',
-    );
-
-  const handleWithdrawal = (investment: InvestimentoDTO, payload: SalvarResgateInvestimentoDTO) =>
-    registerMovement(
-      () => investimentoService.registrarResgate(investment.id, payload),
-      { titulo: 'Resgate registrado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
-      'Não foi possível registrar o resgate.',
-    );
-
-  const handleBalance = (investment: InvestimentoDTO, payload: SalvarSaldoInvestimentoDTO) =>
-    registerMovement(
-      () => investimentoService.atualizarSaldo(investment.id, payload),
-      { titulo: 'Saldo atualizado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valorAtual)}` },
-      'Não foi possível atualizar o saldo.',
-    );
-
-  const handlePurchase = (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
-    registerMovement(
-      () => investimentoService.registrarCompra(share.id, payload),
-      {
-        titulo: 'Compra registrada com sucesso!',
-        descricao: `${share.codigo} — ${rotuloQuantidadeAcoes(payload.quantidade)} por ${formatarMoeda(custoDaCompra(payload.quantidade, payload.precoUnitario, payload.taxas))}`,
-      },
-      'Não foi possível registrar a compra.',
-    );
-
-  const handleSale = (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
-    registerMovement(
-      () => investimentoService.registrarVenda(share.id, payload),
-      {
-        titulo: 'Venda registrada com sucesso!',
-        descricao: `${share.codigo} — ${rotuloQuantidadeAcoes(payload.quantidade)} por ${formatarMoeda(valorDaVenda(payload.quantidade, payload.precoUnitario, payload.taxas))}`,
-      },
-      'Não foi possível registrar a venda.',
-    );
-
-  const handleQuote = (share: AcaoPorQuantidade, payload: SalvarCotacaoAcaoDTO) =>
-    registerMovement(
-      () => investimentoService.registrarCotacao(share.id, payload),
-      { titulo: 'Cotação atualizada com sucesso!', descricao: `${share.codigo} — ${formatarMoeda(payload.cotacao)} por ação` },
-      'Não foi possível atualizar a cotação.',
-    );
-
-  const handleDelete = async () => {
-    if (!removing) return;
-    setSaving(true);
-
-    try {
-      await investimentoService.excluir(removing.investimento.id);
-      toast.sucesso('Investimento excluído com sucesso!', nomeDoInvestimento(removing.investimento));
-      setRemoving(null);
-      recarregar();
-      atualizarAvisos();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir o investimento.', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const handleSubmit = (result: ResultadoFormularioInvestimento) =>
+    enviar(() => salvarCadastro(result, editing), 'Não foi possível salvar o investimento.', closeForm);
 
   return (
     <>
@@ -198,19 +337,7 @@ export function PaginaInvestimentos() {
       />
 
       {carregando && !dados ? (
-        <div className={styles.stack} aria-busy="true">
-          <Painel espacamento="none">
-            <BlocoCarregando linhas={2} altura={92} />
-          </Painel>
-          <div className={styles.charts}>
-            <Painel espacamento="none">
-              <BlocoCarregando linhas={3} altura={280} />
-            </Painel>
-            <Painel espacamento="none">
-              <BlocoCarregando linhas={3} altura={280} />
-            </Painel>
-          </div>
-        </div>
+        <EsqueletoInvestimentos />
       ) : erro ? (
         <Painel espacamento="none">
           <EstadoVazio
@@ -238,72 +365,14 @@ export function PaginaInvestimentos() {
         </Painel>
       ) : (
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
-          <BarraResumo
-            itens={[
-              {
-                rotulo: 'Total investido',
-                valor: <ValorMonetario valor={dados.aportado} contarAoAparecer />,
-                dica: `${positions.length} ${positions.length === 1 ? 'posição' : 'posições'} em ${dados.alocacao.length} ${dados.alocacao.length === 1 ? 'tipo de ativo' : 'tipos de ativo'}`,
-              },
-              {
-                rotulo: 'Valor atual',
-                valor: <ValorMonetario valor={dados.valorAtual} tamanho="lg" animar contarAoAparecer />,
-                dica: 'Soma do valor de mercado das posições',
-              },
-              {
-                rotulo: dados.rendimento >= 0 ? 'Lucro' : 'Prejuízo',
-                valor: <ValorMonetario valor={dados.rendimento} tom={tomRendimento(dados.rendimento)} sinal="auto" contarAoAparecer />,
-                dica: 'Diferença entre o valor atual e o aportado',
-              },
-              {
-                rotulo: 'Rentabilidade',
-                valor: (
-                  <span className={`${styles.percent} ${dados.rendimento >= 0 ? styles.up : styles.down} tabular`}>
-                    {formatarPercentualComSinal(dados.rentabilidade * 100)}
-                  </span>
-                ),
-                dica: 'Sobre o total aportado, desde o primeiro aporte',
-              },
-              {
-                rotulo: 'Reserva de emergência',
-                valor: <ValorMonetario valor={dados.reserva.valorAtual} animar contarAoAparecer />,
-                dica:
-                  dados.reserva.quantidade === 0 ? (
-                    'Nenhum investimento marcado como reserva'
-                  ) : (
-                    <>
-                      {dados.reserva.quantidade} {dados.reserva.quantidade === 1 ? 'investimento' : 'investimentos'} — Rendeu{' '}
-                      <ValorMonetario
-                        valor={dados.reserva.rendimento}
-                        tamanho="sm"
-                        tom={tomRendimento(dados.reserva.rendimento)}
-                        sinal="auto"
-                      />
-                    </>
-                  ),
-              },
-            ]}
-          />
+          <ResumoDaCarteira dados={dados} />
 
           <div className={styles.charts}>
             <GraficoCarteira dados={dados.historico} />
             <GraficoAlocacao dados={dados.alocacao} total={dados.valorAtual} />
           </div>
 
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Posições</h2>
-            <ul className={styles.grid}>
-              {positions.map((position) => (
-                <CartaoInvestimento
-                  key={position.investimento.id}
-                  posicao={position}
-                  aoAbrir={(item) => setDetail({ id: item.investimento.id, acao: 'saldo' })}
-                  aoAdicionarAporte={(item) => setDetail({ id: item.investimento.id, acao: 'aporte' })}
-                  aoExcluir={setRemoving}
-                />
-              ))}
-            </ul>
-          </section>
+          <ListaDePosicoes positions={positions} aoAbrir={setDetail} aoExcluir={exclusao.setRemoving} />
         </div>
       )}
 
@@ -320,41 +389,30 @@ export function PaginaInvestimentos() {
         }}
         aoExcluir={(statement) => {
           setDetail(null);
-          setRemoving(statement.posicao);
+          exclusao.setRemoving(statement.posicao);
         }}
-        aoRegistrarAporte={handleContribution}
-        aoRegistrarResgate={handleWithdrawal}
-        aoAtualizarSaldo={handleBalance}
-        aoRegistrarCompra={handlePurchase}
-        aoRegistrarVenda={handleSale}
-        aoRegistrarCotacao={handleQuote}
+        {...movimentacoes}
       />
 
       <ModalFormularioInvestimento
-        aberto={formOpen}
+        aberto={creating || editing !== null}
         investimento={editing}
         contas={accounts}
         salvando={saving}
-        aoEnviar={handleSubmit}
+        aoEnviar={(result) => void handleSubmit(result)}
         aoFechar={closeForm}
       />
 
       <DialogoConfirmacao
-        aberto={removing !== null}
+        aberto={exclusao.removing !== null}
         titulo="Excluir investimento"
         descricao="A posição sai da carteira com todo o histórico, e as transferências que ela fez nas suas contas também saem. Esta ação não pode ser desfeita."
         rotuloConfirmar="Excluir"
         carregando={saving}
-        aoConfirmar={handleDelete}
-        aoCancelar={() => setRemoving(null)}
+        aoConfirmar={exclusao.handleDelete}
+        aoCancelar={() => exclusao.setRemoving(null)}
       >
-        {removing ? (
-          <>
-            <strong className={styles.confirmTitle}>{nomeDoInvestimento(removing.investimento)}</strong>
-            <span className={styles.confirmMeta}>{removing.investimento.instituicao}</span>
-            <ValorMonetario valor={removing.investimento.valorAtual} />
-          </>
-        ) : null}
+        {exclusao.removing ? <ConteudoDaExclusao removing={exclusao.removing} /> : null}
       </DialogoConfirmacao>
     </>
   );

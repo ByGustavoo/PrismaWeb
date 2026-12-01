@@ -7,9 +7,10 @@ import { useReposicionarPopover } from '@/hooks/useReposicionarPopover';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { somarDias, somarMeses, deDataISO, deChaveMes, paraDataISO, hojeISO } from '@/utils/data';
 import { capitalizar, formatarDataCompleta, formatarRotuloMes, formatarDataNumerica } from '@/utils/formatacao';
+import { MensagemCampo, RotuloCampo, idDescricaoCampo } from './PartesCampo';
 import styles from './SeletorData.module.css';
 
-export interface SeletorDataProps {
+interface SeletorDataProps {
   value: string;
   onChange: (value: string) => void;
   rotulo?: string;
@@ -26,6 +27,21 @@ export interface SeletorDataProps {
   'aria-label'?: string;
 }
 
+interface GradeDoMesProps {
+  baseId: string;
+  gridId: string;
+  monthId: string;
+  weeks: Array<Array<string | null>>;
+  value: string;
+  today: string;
+  cursor: string;
+  isBlocked: (date: string) => boolean;
+  onEscolher: (date: string) => void;
+  onApontar: (date: string) => void;
+}
+
+type MovimentoDoCursor = { dias: number } | { meses: number };
+
 const LARGURA_PAINEL = 292;
 const ALTURA_PAINEL = 348;
 const ESPACO_PAINEL = 8;
@@ -33,6 +49,8 @@ const ESPACO_PAINEL = 8;
 const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 const SEMANAS = 6;
+
+const TECLAS_QUE_ABREM = ['ArrowDown', 'Enter', ' '];
 
 function matrizDoMes(monthKey: string): Array<Array<string | null>> {
   const first = deChaveMes(monthKey);
@@ -46,6 +64,142 @@ function matrizDoMes(monthKey: string): Array<Array<string | null>> {
   while (cells.length < SEMANAS * 7) cells.push(null);
 
   return Array.from({ length: SEMANAS }, (_, row) => cells.slice(row * 7, row * 7 + 7));
+}
+
+function mesmoDiaEmOutroMes(current: string, months: number): string {
+  const date = deDataISO(current);
+  const target = somarMeses(date, months);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return paraDataISO(new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), last)));
+}
+
+function posicaoDoPainel(trigger: HTMLElement): CSSProperties {
+  const rect = trigger.getBoundingClientRect();
+  const below = window.innerHeight - rect.bottom - ESPACO_PAINEL;
+  const above = rect.top - ESPACO_PAINEL;
+  const flip = below < ALTURA_PAINEL && above > below;
+  const left = Math.min(Math.max(ESPACO_PAINEL, rect.left), window.innerWidth - LARGURA_PAINEL - ESPACO_PAINEL);
+
+  return {
+    left,
+    width: LARGURA_PAINEL,
+    ...(flip ? { bottom: window.innerHeight - rect.top + ESPACO_PAINEL } : { top: rect.bottom + ESPACO_PAINEL }),
+  };
+}
+
+function movimentoDaTecla(key: string, cursor: string): MovimentoDoCursor | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return { dias: -1 };
+    case 'ArrowRight':
+      return { dias: 1 };
+    case 'ArrowUp':
+      return { dias: -7 };
+    case 'ArrowDown':
+      return { dias: 7 };
+    case 'Home':
+      return { dias: -deDataISO(cursor).getDay() };
+    case 'End':
+      return { dias: 6 - deDataISO(cursor).getDay() };
+    case 'PageUp':
+      return { meses: -1 };
+    case 'PageDown':
+      return { meses: 1 };
+    default:
+      return null;
+  }
+}
+
+function CabecalhoCalendario({
+  monthId,
+  viewMonth,
+  onMudarMes,
+}: {
+  monthId: string;
+  viewMonth: string;
+  onMudarMes: (months: number) => void;
+}) {
+  return (
+    <header className={styles.head}>
+      <button type="button" className={styles.nav} aria-label="Mês anterior" onClick={() => onMudarMes(-1)}>
+        <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
+
+      <span className={styles.month} id={monthId} aria-live="polite">
+        {capitalizar(formatarRotuloMes(viewMonth))}
+      </span>
+
+      <button type="button" className={styles.nav} aria-label="Próximo mês" onClick={() => onMudarMes(1)}>
+        <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
+    </header>
+  );
+}
+
+function GradeDoMes({ baseId, gridId, monthId, weeks, value, today, cursor, isBlocked, onEscolher, onApontar }: GradeDoMesProps) {
+  return (
+    <div className={styles.grid} role="grid" id={gridId} aria-labelledby={monthId}>
+      <div className={styles.weekdays} role="row">
+        {DIAS_DA_SEMANA.map((name, index) => (
+          <span key={index} role="columnheader" className={styles.weekday}>
+            {name}
+          </span>
+        ))}
+      </div>
+
+      {weeks.map((week, row) => (
+        <div key={row} className={styles.week} role="row">
+          {week.map((date, column) =>
+            date === null ? (
+              <span key={column} className={styles.blank} role="gridcell" aria-hidden="true" />
+            ) : (
+              <span
+                key={date}
+                id={`${baseId}-day-${date}`}
+                role="gridcell"
+                aria-selected={date === value}
+                aria-disabled={isBlocked(date) || undefined}
+                aria-current={date === today ? 'date' : undefined}
+                className={juntarClasses(
+                  styles.day,
+                  'tabular',
+                  date === value && styles.selected,
+                  date === today && styles.today,
+                  date === cursor && styles.cursor,
+                  isBlocked(date) && styles.blocked,
+                )}
+                onClick={() => onEscolher(date)}
+                onPointerEnter={() => onApontar(date)}
+              >
+                {deDataISO(date).getDate()}
+              </span>
+            ),
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RodapeCalendario({
+  today,
+  cursor,
+  hojeBloqueado,
+  onEscolher,
+}: {
+  today: string;
+  cursor: string;
+  hojeBloqueado: boolean;
+  onEscolher: (date: string) => void;
+}) {
+  return (
+    <footer className={styles.foot}>
+      <button type="button" className={styles.action} disabled={hojeBloqueado} onClick={() => onEscolher(today)}>
+        Hoje
+      </button>
+      <span className={juntarClasses(styles.cursorHint, 'tabular')}>{formatarDataNumerica(cursor)}</span>
+    </footer>
+  );
 }
 
 export function SeletorData({
@@ -69,7 +223,6 @@ export function SeletorData({
   const gridId = `${baseId}-grid`;
   const monthId = `${baseId}-month`;
   const labelId = rotulo ? `${baseId}-label` : undefined;
-  const describedById = erro ? `${baseId}-error` : dica ? `${baseId}-hint` : undefined;
 
   const today = hojeISO();
   const [open, setOpen] = useState(false);
@@ -113,107 +266,53 @@ export function SeletorData({
   }, []);
 
   const moveMonth = useCallback((months: number) => {
-    setCursor((current) => {
-      const date = deDataISO(current);
-      const target = somarMeses(date, months);
-      const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-      return paraDataISO(new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), last)));
-    });
+    setCursor((current) => mesmoDiaEmOutroMes(current, months));
   }, []);
 
   const position = useCallback(() => {
     const trigger = triggerRef.current;
-    if (!trigger) return;
-
-    const rect = trigger.getBoundingClientRect();
-    const below = window.innerHeight - rect.bottom - ESPACO_PAINEL;
-    const above = rect.top - ESPACO_PAINEL;
-    const flip = below < ALTURA_PAINEL && above > below;
-    const left = Math.min(Math.max(ESPACO_PAINEL, rect.left), window.innerWidth - LARGURA_PAINEL - ESPACO_PAINEL);
-
-    setPanelStyle({
-      left,
-      width: LARGURA_PAINEL,
-      ...(flip ? { bottom: window.innerHeight - rect.top + ESPACO_PAINEL } : { top: rect.bottom + ESPACO_PAINEL }),
-    });
+    if (trigger) setPanelStyle(posicaoDoPainel(trigger));
   }, []);
 
   useReposicionarPopover(open, position);
   useCliqueFora(open, [rootRef, panelRef], () => setOpen(false));
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (disabled) return;
+  const abrirPeloTeclado = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!TECLAS_QUE_ABREM.includes(event.key)) return;
+    event.preventDefault();
+    openPanel();
+  };
 
-    if (!open) {
-      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        openPanel();
-      }
+  const navegarPeloTeclado = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const movimento = movimentoDaTecla(event.key, cursor);
+    if (movimento) {
+      event.preventDefault();
+      if ('dias' in movimento) moveCursor(movimento.dias);
+      else moveMonth(movimento.meses);
       return;
     }
 
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        moveCursor(-1);
-        return;
-      case 'ArrowRight':
-        event.preventDefault();
-        moveCursor(1);
-        return;
-      case 'ArrowUp':
-        event.preventDefault();
-        moveCursor(-7);
-        return;
-      case 'ArrowDown':
-        event.preventDefault();
-        moveCursor(7);
-        return;
-      case 'Home':
-        event.preventDefault();
-        moveCursor(-deDataISO(cursor).getDay());
-        return;
-      case 'End':
-        event.preventDefault();
-        moveCursor(6 - deDataISO(cursor).getDay());
-        return;
-      case 'PageUp':
-        event.preventDefault();
-        moveMonth(-1);
-        return;
-      case 'PageDown':
-        event.preventDefault();
-        moveMonth(1);
-        return;
-      case 'Enter':
-      case ' ':
-        event.preventDefault();
-        commit(cursor);
-        return;
-      case 'Escape':
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-        return;
-      case 'Tab':
-        setOpen(false);
-        return;
-      default:
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      commit(cursor);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === 'Tab') {
+      setOpen(false);
     }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (open) navegarPeloTeclado(event);
+    else abrirPeloTeclado(event);
   };
 
   return (
     <div className={juntarClasses(styles.field, className)} ref={rootRef}>
-      {rotulo ? (
-        <span className={styles.label} id={labelId}>
-          {rotulo}
-          {required ? (
-            <span className={styles.required} aria-hidden="true">
-              *
-            </span>
-          ) : null}
-        </span>
-      ) : null}
+      {rotulo ? <RotuloCampo id={labelId} rotulo={rotulo} required={required} /> : null}
 
       <button
         ref={triggerRef}
@@ -225,7 +324,7 @@ export function SeletorData({
         aria-activedescendant={open ? `${baseId}-day-${cursor}` : undefined}
         aria-labelledby={labelId}
         aria-label={ariaLabel}
-        aria-describedby={describedById}
+        aria-describedby={idDescricaoCampo(baseId, erro, dica)}
         aria-invalid={erro ? true : undefined}
         aria-required={required || undefined}
         disabled={disabled}
@@ -244,86 +343,26 @@ export function SeletorData({
       {open
         ? createPortal(
             <div ref={panelRef} className={styles.panel} style={panelStyle} role="dialog" aria-label="Escolher data">
-              <header className={styles.head}>
-                <button type="button" className={styles.nav} aria-label="Mês anterior" onClick={() => moveMonth(-1)}>
-                  <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-                </button>
-
-                <span className={styles.month} id={monthId} aria-live="polite">
-                  {capitalizar(formatarRotuloMes(viewMonth))}
-                </span>
-
-                <button type="button" className={styles.nav} aria-label="Próximo mês" onClick={() => moveMonth(1)}>
-                  <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </header>
-
-              <div className={styles.grid} role="grid" id={gridId} aria-labelledby={monthId}>
-                <div className={styles.weekdays} role="row">
-                  {DIAS_DA_SEMANA.map((name, index) => (
-                    <span key={index} role="columnheader" className={styles.weekday}>
-                      {name}
-                    </span>
-                  ))}
-                </div>
-
-                {weeks.map((week, row) => (
-                  <div key={row} className={styles.week} role="row">
-                    {week.map((date, column) =>
-                      date === null ? (
-                        <span key={column} className={styles.blank} role="gridcell" aria-hidden="true" />
-                      ) : (
-                        <span
-                          key={date}
-                          id={`${baseId}-day-${date}`}
-                          role="gridcell"
-                          aria-selected={date === value}
-                          aria-disabled={isBlocked(date) || undefined}
-                          aria-current={date === today ? 'date' : undefined}
-                          className={juntarClasses(
-                            styles.day,
-                            'tabular',
-                            date === value && styles.selected,
-                            date === today && styles.today,
-                            date === cursor && styles.cursor,
-                            isBlocked(date) && styles.blocked,
-                          )}
-                          onClick={() => commit(date)}
-                          onPointerEnter={() => setCursor(date)}
-                        >
-                          {deDataISO(date).getDate()}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <footer className={styles.foot}>
-                <button
-                  type="button"
-                  className={styles.action}
-                  disabled={isBlocked(today)}
-                  onClick={() => commit(today)}
-                >
-                  Hoje
-                </button>
-                <span className={juntarClasses(styles.cursorHint, 'tabular')}>{formatarDataNumerica(cursor)}</span>
-              </footer>
+              <CabecalhoCalendario monthId={monthId} viewMonth={viewMonth} onMudarMes={moveMonth} />
+              <GradeDoMes
+                baseId={baseId}
+                gridId={gridId}
+                monthId={monthId}
+                weeks={weeks}
+                value={value}
+                today={today}
+                cursor={cursor}
+                isBlocked={isBlocked}
+                onEscolher={commit}
+                onApontar={setCursor}
+              />
+              <RodapeCalendario today={today} cursor={cursor} hojeBloqueado={isBlocked(today)} onEscolher={commit} />
             </div>,
             document.body,
           )
         : null}
 
-      {erro ? (
-        <p className={styles.error} id={`${baseId}-error`}>
-          {erro}
-        </p>
-      ) : dica ? (
-        <p className={styles.hint} id={`${baseId}-hint`}>
-          {dica}
-        </p>
-      ) : null}
+      <MensagemCampo campoId={baseId} erro={erro} dica={dica} />
     </div>
   );
 }

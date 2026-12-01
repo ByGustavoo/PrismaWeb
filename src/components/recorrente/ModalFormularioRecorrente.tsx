@@ -78,10 +78,12 @@ function aceitaOrigem(tipo: TipoRecorrente, origem: OrigemDTO): boolean {
   return origem.grupo === 'CONTA' || origemEhCartaoVale(origem);
 }
 
-function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
-  const nome = form.tipo === 'RECEITA' ? 'receita' : 'despesa';
+function nomeDoTipo(tipo: TipoRecorrente): string {
+  return tipo === 'RECEITA' ? 'receita' : 'despesa';
+}
 
-  const errors: ErrosCampos<EstadoFormulario> = {
+function errosDosValores(form: EstadoFormulario, nome: string): ErrosCampos<EstadoFormulario> {
+  return {
     descricao: erroTexto(form.descricao, {
       sujeito: `A descrição da ${nome}`,
       ausente: `Informe a descrição da ${nome}!`,
@@ -94,6 +96,10 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
     }),
     observacoes: erroTexto(form.observacoes, { sujeito: 'A observação', maximo: limitesTexto.observacoes }),
   };
+}
+
+function errosDasEscolhas(form: EstadoFormulario, nome: string): ErrosCampos<EstadoFormulario> {
+  const errors: ErrosCampos<EstadoFormulario> = {};
 
   if (!form.proximoVencimento) {
     errors.proximoVencimento = form.tipo === 'RECEITA' ? 'Informe a data do próximo recebimento!' : 'Informe a data do próximo vencimento!';
@@ -106,6 +112,106 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   }
 
   return errors;
+}
+
+function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
+  const nome = nomeDoTipo(form.tipo);
+  return { ...errosDosValores(form, nome), ...errosDasEscolhas(form, nome) };
+}
+
+function automaticoPadrao(tipo: TipoRecorrente, source: OrigemDTO | undefined): boolean {
+  return tipo === 'RECEITA' ? Boolean(source) : origemEhCartaoCredito(source);
+}
+
+function opcoesDeCategoria(categorias: CategoriaDTO[], tipo: TipoRecorrente): Opcao[] {
+  return categorias.filter((item) => item.tipo === tipo).map((item) => ({ valor: item.id, rotulo: item.nome }));
+}
+
+function opcoesDeOrigem(origens: OrigemDTO[], tipo: TipoRecorrente): Opcao[] {
+  return origens
+    .filter((source) => aceitaOrigem(tipo, source))
+    .map((source) => ({ valor: source.id, rotulo: source.grupo === 'CARTAO' ? `${source.nome} (cartão)` : source.nome }));
+}
+
+function comNovoTipo(current: EstadoFormulario, tipo: TipoRecorrente, origens: OrigemDTO[], manterAutomatico: boolean): EstadoFormulario {
+  const source = origens.find((item) => item.id === current.idOrigem);
+  const keepSource = source ? aceitaOrigem(tipo, source) : false;
+
+  return {
+    ...current,
+    tipo,
+    idCategoria: '',
+    idOrigem: keepSource ? current.idOrigem : '',
+    lancarAutomaticamente: manterAutomatico ? current.lancarAutomaticamente : automaticoPadrao(tipo, keepSource ? source : undefined),
+  };
+}
+
+function paraPayload(form: EstadoFormulario): SalvarRecorrenteDTO {
+  return {
+    tipo: form.tipo,
+    descricao: form.descricao,
+    valor: interpretarEntradaValor(form.valor) ?? 0,
+    idCategoria: form.idCategoria || undefined,
+    frequencia: form.frequencia,
+    proximoVencimento: form.proximoVencimento,
+    idOrigem: form.idOrigem,
+    situacao: form.situacao,
+    lancarAutomaticamente: form.lancarAutomaticamente,
+    observacoes: form.observacoes,
+  };
+}
+
+function SeletorTipoRecorrente({ tipo, aoMudar }: { tipo: TipoRecorrente; aoMudar: (tipo: TipoRecorrente) => void }) {
+  const handleTypeKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const next = tipo === 'DESPESA' ? 'RECEITA' : 'DESPESA';
+    aoMudar(next);
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-tipo='${next}']`)?.focus();
+  };
+
+  return (
+    <div className={styles.full}>
+      <div className={styles.types} role="radiogroup" aria-label="Tipo da recorrente" onKeyDown={handleTypeKey}>
+        <span className={styles.typeIndicator} data-tipo={tipo} aria-hidden="true" />
+        {tiposRecorrente.map((opcao) => (
+          <button
+            key={opcao}
+            type="button"
+            role="radio"
+            data-tipo={opcao}
+            aria-checked={tipo === opcao}
+            tabIndex={tipo === opcao ? 0 : -1}
+            className={juntarClasses(styles.type, tipo === opcao && styles.typeSelected)}
+            onClick={() => aoMudar(opcao)}
+          >
+            {rotuloTipoRecorrente[opcao]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EquivalenteMensal({ form }: { form: EstadoFormulario }) {
+  const amount = interpretarEntradaValor(form.valor);
+  if (!amount || form.frequencia === 'MENSAL') return null;
+
+  const frequencia = rotuloFrequencia[form.frequencia].toLowerCase();
+
+  return (
+    <p className={styles.preview}>
+      <strong className={styles.previewValue}>
+        <ValorMonetario valor={amount * ocorrenciasMensais[form.frequencia]} tamanho="md" />
+        <span>por mês</span>
+      </strong>
+      <span>
+        {form.tipo === 'RECEITA'
+          ? `É quanto esta receita ${frequencia} soma no total recebido por mês.`
+          : `É quanto esta despesa ${frequencia} pesa no custo mensal.`}
+      </span>
+    </p>
+  );
 }
 
 export function ModalFormularioRecorrente({
@@ -130,23 +236,9 @@ export function ModalFormularioRecorrente({
 
   const receita = form.tipo === 'RECEITA';
 
-  const categoryOptions = useMemo<Opcao[]>(
-    () => categorias.filter((item) => item.tipo === form.tipo).map((item) => ({ valor: item.id, rotulo: item.nome })),
-    [categorias, form.tipo],
-  );
-
-  const sourceOptions = useMemo<Opcao[]>(
-    () =>
-      origens
-        .filter((source) => aceitaOrigem(form.tipo, source))
-        .map((source) => ({ valor: source.id, rotulo: source.grupo === 'CARTAO' ? `${source.nome} (cartão)` : source.nome })),
-    [origens, form.tipo],
-  );
-
+  const categoryOptions = useMemo(() => opcoesDeCategoria(categorias, form.tipo), [categorias, form.tipo]);
+  const sourceOptions = useMemo(() => opcoesDeOrigem(origens, form.tipo), [origens, form.tipo]);
   const selectedSource = origens.find((source) => source.id === form.idOrigem);
-
-  const automaticoPadrao = (tipo: TipoRecorrente, source: OrigemDTO | undefined) =>
-    tipo === 'RECEITA' ? Boolean(source) : origemEhCartaoCredito(source);
 
   const changeSource = (sourceId: string) => {
     const source = origens.find((item) => item.id === sourceId);
@@ -160,55 +252,18 @@ export function ModalFormularioRecorrente({
   };
 
   const changeType = (tipo: TipoRecorrente) => {
-    setForm((current) => {
-      const source = origens.find((item) => item.id === current.idOrigem);
-      const keepSource = source ? aceitaOrigem(tipo, source) : false;
-
-      return {
-        ...current,
-        tipo,
-        idCategoria: '',
-        idOrigem: keepSource ? current.idOrigem : '',
-        lancarAutomaticamente: automaticoEscolhido
-          ? current.lancarAutomaticamente
-          : automaticoPadrao(tipo, keepSource ? source : undefined),
-      };
-    });
+    setForm((current) => comNovoTipo(current, tipo, origens, automaticoEscolhido));
   };
-
-  const handleTypeKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-    event.preventDefault();
-    const next = form.tipo === 'DESPESA' ? 'RECEITA' : 'DESPESA';
-    changeType(next);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-tipo='${next}']`)?.focus();
-  };
-
-  const amount = interpretarEntradaValor(form.valor);
-  const monthlyEquivalent = amount ? amount * ocorrenciasMensais[form.frequencia] : undefined;
 
   const set = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    aoEnviar({
-      tipo: form.tipo,
-      descricao: form.descricao,
-      valor: amount ?? 0,
-      idCategoria: form.idCategoria || undefined,
-      frequencia: form.frequencia,
-      proximoVencimento: form.proximoVencimento,
-      idOrigem: form.idOrigem,
-      situacao: form.situacao,
-      lancarAutomaticamente: form.lancarAutomaticamente,
-      observacoes: form.observacoes,
-    });
+    if (enviar()) aoEnviar(paraPayload(form));
   };
 
-  const nome = receita ? 'receita' : 'despesa';
+  const nome = nomeDoTipo(form.tipo);
 
   return (
     <Modal
@@ -241,27 +296,7 @@ export function ModalFormularioRecorrente({
           handleSubmit();
         }}
       >
-        {recorrente ? null : (
-          <div className={styles.full}>
-            <div className={styles.types} role="radiogroup" aria-label="Tipo da recorrente" onKeyDown={handleTypeKey}>
-              <span className={styles.typeIndicator} data-tipo={form.tipo} aria-hidden="true" />
-              {tiposRecorrente.map((tipo) => (
-                <button
-                  key={tipo}
-                  type="button"
-                  role="radio"
-                  data-tipo={tipo}
-                  aria-checked={form.tipo === tipo}
-                  tabIndex={form.tipo === tipo ? 0 : -1}
-                  className={juntarClasses(styles.type, form.tipo === tipo && styles.typeSelected)}
-                  onClick={() => changeType(tipo)}
-                >
-                  {rotuloTipoRecorrente[tipo]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {recorrente ? null : <SeletorTipoRecorrente tipo={form.tipo} aoMudar={changeType} />}
 
         <CampoTexto
           className={styles.full}
@@ -357,19 +392,7 @@ export function ModalFormularioRecorrente({
           erro={erros.observacoes}
         />
 
-        {monthlyEquivalent !== undefined && form.frequencia !== 'MENSAL' ? (
-          <p className={styles.preview}>
-            <strong className={styles.previewValue}>
-              <ValorMonetario valor={monthlyEquivalent} tamanho="md" />
-              <span>por mês</span>
-            </strong>
-            <span>
-              {receita
-                ? `É quanto esta receita ${rotuloFrequencia[form.frequencia].toLowerCase()} soma no total recebido por mês.`
-                : `É quanto esta despesa ${rotuloFrequencia[form.frequencia].toLowerCase()} pesa no custo mensal.`}
-            </span>
-          </p>
-        ) : null}
+        <EquivalenteMensal form={form} />
 
         <p className={styles.legend}>* Campos obrigatórios.</p>
 

@@ -5,14 +5,14 @@ export const AVISOS_MAXIMO_NO_CONTADOR = 99;
 
 export type ControleTipoAviso = 'limiteCartao' | 'lembreteInvestimento' | 'lembreteMeta';
 
-export interface ItemTipoAviso {
+interface ItemTipoAviso {
   tipo: TipoAviso;
   rotulo: string;
   dica?: string;
   controle?: ControleTipoAviso;
 }
 
-export interface GrupoTiposAviso {
+interface GrupoTiposAviso {
   titulo: string;
   usaAntecedencia: boolean;
   itens: ItemTipoAviso[];

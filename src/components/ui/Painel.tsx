@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './Painel.module.css';
 
-export interface PainelProps extends HTMLAttributes<HTMLDivElement> {
+interface PainelProps extends HTMLAttributes<HTMLDivElement> {
   tom?: 'default' | 'muted' | 'bare';
   espacamento?: 'none' | 'sm' | 'md';
 }
@@ -15,7 +15,7 @@ export function Painel({ tom = 'default', espacamento = 'md', className, childre
   );
 }
 
-export interface CabecalhoPainelProps {
+interface CabecalhoPainelProps {
   titulo: ReactNode;
   descricao?: ReactNode;
   acao?: ReactNode;

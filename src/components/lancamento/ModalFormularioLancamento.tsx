@@ -70,9 +70,8 @@ function estadoInicial(transaction: LancamentoDTO | null): EstadoFormulario {
   };
 }
 
-function validar(form: EstadoFormulario, isExpense: boolean): ErrosCampos<EstadoFormulario> {
-  const noun = isExpense ? 'despesa' : 'receita';
-  const errors: ErrosCampos<EstadoFormulario> = {
+function errosDosValores(form: EstadoFormulario, noun: string): ErrosCampos<EstadoFormulario> {
+  return {
     descricao: erroTexto(form.descricao, {
       sujeito: `A descrição da ${noun}`,
       ausente: `Informe a descrição da ${noun}!`,
@@ -85,6 +84,10 @@ function validar(form: EstadoFormulario, isExpense: boolean): ErrosCampos<Estado
     }),
     observacoes: erroTexto(form.observacoes, { sujeito: 'A observação', maximo: limitesTexto.observacoes }),
   };
+}
+
+function errosDasEscolhas(form: EstadoFormulario, isExpense: boolean, noun: string): ErrosCampos<EstadoFormulario> {
+  const errors: ErrosCampos<EstadoFormulario> = {};
 
   if (!form.data) {
     errors.data = `Informe a data da ${noun}!`;
@@ -100,6 +103,117 @@ function validar(form: EstadoFormulario, isExpense: boolean): ErrosCampos<Estado
   }
 
   return errors;
+}
+
+function validar(form: EstadoFormulario, isExpense: boolean): ErrosCampos<EstadoFormulario> {
+  const noun = isExpense ? 'despesa' : 'receita';
+  return { ...errosDosValores(form, noun), ...errosDasEscolhas(form, isExpense, noun) };
+}
+
+function opcoesDeCategoria(categorias: CategoriaDTO[], tipo: 'RECEITA' | 'DESPESA'): Opcao[] {
+  return categorias.filter((item) => item.tipo === tipo).map((item) => ({ valor: item.id, rotulo: item.nome }));
+}
+
+function opcoesDeOrigem(origens: OrigemDTO[], isExpense: boolean): Opcao[] {
+  return origens
+    .filter((item) => (isExpense ? true : item.grupo === 'CONTA' || origemEhCartaoVale(item)))
+    .map((item) => ({ valor: item.id, rotulo: item.grupo === 'CARTAO' ? `${item.nome} — Cartão` : item.nome }));
+}
+
+function dicaDaOrigem(paidWithCard: boolean, isExpense: boolean): string | undefined {
+  if (!paidWithCard) return undefined;
+  return isExpense ? 'A forma de pagamento é o próprio cartão.' : 'Soma no saldo do vale, que fica fora do saldo total.';
+}
+
+function comNovaData(current: EstadoFormulario, date: string): EstadoFormulario {
+  return {
+    ...current,
+    data: date,
+    situacao: current.situacao === 'PAGO' && date > hojeISO() ? 'AGENDADO' : current.situacao,
+  };
+}
+
+function paraPayload(
+  form: EstadoFormulario,
+  tipo: 'RECEITA' | 'DESPESA',
+  forma: FormaLancamento,
+  lancamento: LancamentoDTO | null,
+): SalvarLancamentoDTO {
+  return {
+    descricao: form.descricao,
+    valor: interpretarEntradaValor(form.valor) ?? 0,
+    tipo: tipo,
+    situacao: form.situacao,
+    forma,
+    data: form.data,
+    idCategoria: form.idCategoria,
+    idOrigem: form.idOrigem,
+    ...(form.repetir && !lancamento?.recorrente ? { repeticao: form.repeticao } : {}),
+    observacoes: form.observacoes,
+  };
+}
+
+function dicaDaRepeticao(form: EstadoFormulario, isExpense: boolean, nextOccurrence: string | undefined): string {
+  if (form.repetir && nextOccurrence) return `O próximo lançamento entra sozinho em ${formatarDataNumerica(nextOccurrence)}.`;
+  return isExpense
+    ? 'Aluguel, assinatura ou conta fixa: o Prisma lança a despesa sozinho nas próximas datas.'
+    : 'Salário, vale ou auxílio: o Prisma lança a receita sozinho nas próximas datas.';
+}
+
+function AvisoDeSerie({ noun, frequencia }: { noun: string; frequencia: Frequencia }) {
+  return (
+    <p className={juntarClasses(styles.full, styles.recurring)}>
+      <Repeat size={16} strokeWidth={2} aria-hidden="true" />
+      <span>
+        Esta {noun} se repete — {rotuloFrequencia[frequencia]}. Para mudar o valor, pausar ou parar, use{' '}
+        <Link to={caminhos.recorrentes}>Recorrentes</Link>.
+      </span>
+    </p>
+  );
+}
+
+function RepeticaoDoLancamento({
+  form,
+  tipo,
+  noun,
+  selectedSource,
+  set,
+}: {
+  form: EstadoFormulario;
+  tipo: 'RECEITA' | 'DESPESA';
+  noun: string;
+  selectedSource: OrigemDTO | undefined;
+  set: <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => void;
+}) {
+  const nextOccurrence = form.data ? proximaOcorrenciaAPartirDeHoje(form.data, form.repeticao) : undefined;
+
+  return (
+    <>
+      <Interruptor
+        className={styles.full}
+        rotulo={`Repetir esta ${noun}`}
+        checked={form.repetir}
+        onChange={(checked) => set('repetir', checked)}
+        dica={dicaDaRepeticao(form, tipo === 'DESPESA', nextOccurrence)}
+        explicacao={
+          <ExplicacaoLancamentoAutomatico
+            tipo={tipo}
+            origem={selectedSource}
+            {...(nextOccurrence ? { proximaData: formatarDataNumerica(nextOccurrence) } : {})}
+          />
+        }
+      />
+
+      {form.repetir ? (
+        <CampoSelecao
+          rotulo="Periodicidade"
+          opcoes={opcoesFrequencia}
+          value={form.repeticao}
+          onChange={(value) => set('repeticao', value as Frequencia)}
+        />
+      ) : null}
+    </>
+  );
 }
 
 const opcoesFormaNaConta: Opcao[] = formasLancamento
@@ -130,28 +244,12 @@ export function ModalFormularioLancamento({
     reiniciar();
   }, [aberto, lancamento, reiniciar]);
 
-  const categoryOptions = useMemo<Opcao[]>(
-    () => categorias.filter((item) => item.tipo === tipo).map((item) => ({ valor: item.id, rotulo: item.nome })),
-    [categorias, tipo],
-  );
-
-  const sourceOptions = useMemo<Opcao[]>(
-    () =>
-      origens
-        .filter((item) => (isExpense ? true : item.grupo === 'CONTA' || origemEhCartaoVale(item)))
-        .map((item) => ({ valor: item.id, rotulo: item.grupo === 'CARTAO' ? `${item.nome} — Cartão` : item.nome,
-        })),
-    [origens, isExpense],
-  );
+  const categoryOptions = useMemo(() => opcoesDeCategoria(categorias, tipo), [categorias, tipo]);
+  const sourceOptions = useMemo(() => opcoesDeOrigem(origens, isExpense), [origens, isExpense]);
 
   const selectedSource = origens.find((item) => item.id === form.idOrigem);
   const paidWithCard = selectedSource?.grupo === 'CARTAO';
-  const nextOccurrence = form.data ? proximaOcorrenciaAPartirDeHoje(form.data, form.repeticao) : undefined;
-  const sourceHint = !paidWithCard
-    ? undefined
-    : isExpense
-      ? 'A forma de pagamento é o próprio cartão.'
-      : 'Soma no saldo do vale, que fica fora do saldo total.';
+  const sourceHint = dicaDaOrigem(paidWithCard, isExpense);
   const accountMethod: FormaLancamento = form.forma === 'CARTAO_CREDITO' ? 'CONTA' : form.forma;
 
   const set = <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => {
@@ -159,28 +257,11 @@ export function ModalFormularioLancamento({
   };
 
   const handleDateChange = (date: string) => {
-    setForm((current) => ({
-      ...current,
-      data: date,
-      situacao: current.situacao === 'PAGO' && date > hojeISO() ? 'AGENDADO' : current.situacao,
-    }));
+    setForm((current) => comNovaData(current, date));
   };
 
   const handleSubmit = () => {
-    if (!enviar()) return;
-
-    aoEnviar({
-      descricao: form.descricao,
-      valor: interpretarEntradaValor(form.valor) ?? 0,
-      tipo: tipo,
-      situacao: form.situacao,
-      forma: paidWithCard ? 'CARTAO_CREDITO' : accountMethod,
-      data: form.data,
-      idCategoria: form.idCategoria,
-      idOrigem: form.idOrigem,
-      ...(form.repetir && !lancamento?.recorrente ? { repeticao: form.repeticao } : {}),
-      observacoes: form.observacoes,
-    });
+    if (enviar()) aoEnviar(paraPayload(form, tipo, paidWithCard ? 'CARTAO_CREDITO' : accountMethod, lancamento));
   };
 
   const noun = isExpense ? 'despesa' : 'receita';
@@ -296,45 +377,9 @@ export function ModalFormularioLancamento({
         {situationBesideDate ? null : situationField}
 
         {lancamento?.recorrente ? (
-          <p className={juntarClasses(styles.full, styles.recurring)}>
-            <Repeat size={16} strokeWidth={2} aria-hidden="true" />
-            <span>
-              Esta {noun} se repete — {rotuloFrequencia[lancamento.recorrente.frequencia]}. Para mudar o valor, pausar ou
-              parar, use <Link to={caminhos.recorrentes}>Recorrentes</Link>.
-            </span>
-          </p>
+          <AvisoDeSerie noun={noun} frequencia={lancamento.recorrente.frequencia} />
         ) : (
-          <>
-            <Interruptor
-              className={styles.full}
-              rotulo={`Repetir esta ${noun}`}
-              checked={form.repetir}
-              onChange={(checked) => set('repetir', checked)}
-              dica={
-                form.repetir && nextOccurrence
-                  ? `O próximo lançamento entra sozinho em ${formatarDataNumerica(nextOccurrence)}.`
-                  : isExpense
-                    ? 'Aluguel, assinatura ou conta fixa: o Prisma lança a despesa sozinho nas próximas datas.'
-                    : 'Salário, vale ou auxílio: o Prisma lança a receita sozinho nas próximas datas.'
-              }
-              explicacao={
-                <ExplicacaoLancamentoAutomatico
-                  tipo={tipo}
-                  origem={selectedSource}
-                  {...(nextOccurrence ? { proximaData: formatarDataNumerica(nextOccurrence) } : {})}
-                />
-              }
-            />
-
-            {form.repetir ? (
-              <CampoSelecao
-                rotulo="Periodicidade"
-                opcoes={opcoesFrequencia}
-                value={form.repeticao}
-                onChange={(value) => set('repeticao', value as Frequencia)}
-              />
-            ) : null}
-          </>
+          <RepeticaoDoLancamento form={form} tipo={tipo} noun={noun} selectedSource={selectedSource} set={set} />
         )}
 
         <AreaTexto

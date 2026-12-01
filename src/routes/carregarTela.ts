@@ -5,7 +5,7 @@ import { CHAVE_RECARGA_TELA } from '@/constants/aplicacao';
 const ESPERA_MAXIMA_OCIOSO_MS = 3000;
 const ESPERA_ANTES_DE_PRECARREGAR_MS = 2000;
 
-export type TelaSobDemanda<P extends object = never> = LazyExoticComponent<ComponentType<P>> & {
+type TelaSobDemanda<P extends object = never> = LazyExoticComponent<ComponentType<P>> & {
   precarregar: () => Promise<void>;
 };
 

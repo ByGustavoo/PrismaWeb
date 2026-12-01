@@ -37,6 +37,116 @@ function opcoesMeses(thisMonth: string): Opcao[] {
   }).reverse();
 }
 
+function atalhoAtivo(periodo: PeriodoDashboard, thisMonth: string): Atalho | undefined {
+  return atalhos.find((preset) => {
+    const resolved = preset.resolver(thisMonth);
+    return resolved.dataInicial === periodo.dataInicial && resolved.dataFinal === periodo.dataFinal;
+  });
+}
+
+function periodoDeslocado(
+  periodo: PeriodoDashboard,
+  direction: -1 | 1,
+  oldestMonth: string,
+  thisMonth: string,
+): PeriodoDashboard | null {
+  const size = mesesEntre(periodo.dataInicial, periodo.dataFinal);
+  const room =
+    direction < 0 ? mesesEntre(oldestMonth, periodo.dataInicial) - 1 : mesesEntre(periodo.dataFinal, thisMonth) - 1;
+  const step = direction * Math.min(size, room);
+  if (step === 0) return null;
+
+  return {
+    dataInicial: deslocarChaveMes(periodo.dataInicial, step),
+    dataFinal: deslocarChaveMes(periodo.dataFinal, step),
+  };
+}
+
+function useFecharComEscape(open: boolean, aoFechar: () => void) {
+  const aoFecharRef = useRef(aoFechar);
+  aoFecharRef.current = aoFechar;
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') aoFecharRef.current();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
+}
+
+function ListaDeAtalhos({
+  selecionado,
+  personalizado,
+  aoEscolher,
+  aoPersonalizar,
+}: {
+  selecionado: string | undefined;
+  personalizado: boolean;
+  aoEscolher: (preset: Atalho) => void;
+  aoPersonalizar: () => void;
+}) {
+  return (
+    <ul className={styles.presets}>
+      {atalhos.map((preset) => {
+        const selected = selecionado === preset.id;
+
+        return (
+          <li key={preset.id}>
+            <button
+              type="button"
+              className={juntarClasses(styles.preset, selected && styles.presetSelected)}
+              onClick={() => aoEscolher(preset)}
+            >
+              <span>{preset.rotulo}</span>
+              {selected ? <Check size={15} strokeWidth={2.5} aria-hidden="true" /> : null}
+            </button>
+          </li>
+        );
+      })}
+
+      <li>
+        <button type="button" className={juntarClasses(styles.preset, personalizado && styles.presetSelected)} onClick={aoPersonalizar}>
+          <span>Período personalizado</span>
+          <CalendarRange size={15} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </li>
+    </ul>
+  );
+}
+
+function PeriodoPersonalizado({
+  periodo,
+  options,
+  aoMudar,
+}: {
+  periodo: PeriodoDashboard;
+  options: Opcao[];
+  aoMudar: (periodo: PeriodoDashboard) => void;
+}) {
+  return (
+    <div className={styles.custom}>
+      <CampoSelecao
+        rotulo="De"
+        opcoes={options}
+        value={periodo.dataInicial}
+        onChange={(from) => aoMudar({ dataInicial: from, dataFinal: from > periodo.dataFinal ? from : periodo.dataFinal })}
+        aria-label="Mês inicial"
+      />
+      <CampoSelecao
+        rotulo="Até"
+        opcoes={options}
+        value={periodo.dataFinal}
+        onChange={(to) => aoMudar({ dataInicial: to < periodo.dataInicial ? to : periodo.dataInicial, dataFinal: to })}
+        aria-label="Mês final"
+      />
+    </div>
+  );
+}
+
 export function SeletorPeriodo() {
   const { periodo, definirPeriodo } = usePeriodo();
   const [open, setOpen] = useState(false);
@@ -51,23 +161,12 @@ export function SeletorPeriodo() {
 
   const canGoBack = periodo.dataInicial > oldestMonth;
   const canGoForward = periodo.dataFinal < thisMonth;
-
-  const activePreset = atalhos.find((preset) => {
-    const resolved = preset.resolver(thisMonth);
-    return resolved.dataInicial === periodo.dataInicial && resolved.dataFinal === periodo.dataFinal;
-  });
+  const activePreset = atalhoAtivo(periodo, thisMonth);
+  const personalizado = editingCustom || !activePreset;
 
   const shiftPeriod = (direction: -1 | 1) => {
-    const size = mesesEntre(periodo.dataInicial, periodo.dataFinal);
-    const room =
-      direction < 0 ? mesesEntre(oldestMonth, periodo.dataInicial) - 1 : mesesEntre(periodo.dataFinal, thisMonth) - 1;
-    const step = direction * Math.min(size, room);
-    if (step === 0) return;
-
-    definirPeriodo({
-      dataInicial: deslocarChaveMes(periodo.dataInicial, step),
-      dataFinal: deslocarChaveMes(periodo.dataFinal, step),
-    });
+    const next = periodoDeslocado(periodo, direction, oldestMonth, thisMonth);
+    if (next) definirPeriodo(next);
   };
 
   const close = () => {
@@ -76,19 +175,10 @@ export function SeletorPeriodo() {
   };
 
   useCliqueFora(open, [rootRef, '[role="listbox"]'], close);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      close();
-      triggerRef.current?.focus();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
+  useFecharComEscape(open, () => {
+    close();
+    triggerRef.current?.focus();
+  });
 
   return (
     <div className={styles.root} ref={rootRef}>
@@ -130,57 +220,17 @@ export function SeletorPeriodo() {
 
       {open ? (
         <div className={styles.panel} role="dialog" aria-label="Escolher período">
-          <ul className={styles.presets}>
-            {atalhos.map((preset) => {
-              const selected = activePreset?.id === preset.id && !editingCustom;
+          <ListaDeAtalhos
+            selecionado={editingCustom ? undefined : activePreset?.id}
+            personalizado={personalizado}
+            aoEscolher={(preset) => {
+              definirPeriodo(preset.resolver(thisMonth));
+              close();
+            }}
+            aoPersonalizar={() => setEditingCustom(true)}
+          />
 
-              return (
-                <li key={preset.id}>
-                  <button
-                    type="button"
-                    className={juntarClasses(styles.preset, selected && styles.presetSelected)}
-                    onClick={() => {
-                      definirPeriodo(preset.resolver(thisMonth));
-                      close();
-                    }}
-                  >
-                    <span>{preset.rotulo}</span>
-                    {selected ? <Check size={15} strokeWidth={2.5} aria-hidden="true" /> : null}
-                  </button>
-                </li>
-              );
-            })}
-
-            <li>
-              <button
-                type="button"
-                className={juntarClasses(styles.preset, (editingCustom || !activePreset) && styles.presetSelected)}
-                onClick={() => setEditingCustom(true)}
-              >
-                <span>Período personalizado</span>
-                <CalendarRange size={15} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </li>
-          </ul>
-
-          {editingCustom || !activePreset ? (
-            <div className={styles.custom}>
-              <CampoSelecao
-                rotulo="De"
-                opcoes={options}
-                value={periodo.dataInicial}
-                onChange={(from) => definirPeriodo({ dataInicial: from, dataFinal: from > periodo.dataFinal ? from : periodo.dataFinal })}
-                aria-label="Mês inicial"
-              />
-              <CampoSelecao
-                rotulo="Até"
-                opcoes={options}
-                value={periodo.dataFinal}
-                onChange={(to) => definirPeriodo({ dataInicial: to < periodo.dataInicial ? to : periodo.dataInicial, dataFinal: to })}
-                aria-label="Mês final"
-              />
-            </div>
-          ) : null}
+          {personalizado ? <PeriodoPersonalizado periodo={periodo} options={options} aoMudar={definirPeriodo} /> : null}
         </div>
       ) : null}
     </div>

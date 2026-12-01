@@ -4,6 +4,20 @@ import { faturaService } from '@/services';
 import type { FaturaCartaoDTO } from '@/types';
 import { capitalizar, formatarRotuloMes } from '@/utils/formatacao';
 
+async function gravarPagamentoFatura(fatura: FaturaCartaoDTO, desfazer: boolean): Promise<string> {
+  if (desfazer) {
+    await faturaService.desfazerPagamento(fatura.id);
+    return 'Pagamento da fatura desfeito!';
+  }
+
+  await faturaService.registrarPagamento(fatura.id);
+  return 'Fatura paga e debitada da conta!';
+}
+
+function rotuloDaFatura(fatura: FaturaCartaoDTO): string {
+  return `${capitalizar(formatarRotuloMes(fatura.mes))} — ${fatura.nomeCartao}`;
+}
+
 export function usePagamentoFatura<T>(dados: T, aoConcluir: () => void) {
   const toast = useNotificacoes();
   const [envio, setEnvio] = useState<{ origem: T } | null>(null);
@@ -12,18 +26,10 @@ export function usePagamentoFatura<T>(dados: T, aoConcluir: () => void) {
 
   const alternar = useCallback(
     async (fatura: FaturaCartaoDTO, desfazer: boolean): Promise<boolean> => {
-      const item = `${capitalizar(formatarRotuloMes(fatura.mes))} — ${fatura.nomeCartao}`;
-
       setEnvio({ origem: dados });
 
       try {
-        if (desfazer) {
-          await faturaService.desfazerPagamento(fatura.id);
-          toast.sucesso('Pagamento da fatura desfeito!', item);
-        } else {
-          await faturaService.registrarPagamento(fatura.id);
-          toast.sucesso('Fatura paga e debitada da conta!', item);
-        }
+        toast.sucesso(await gravarPagamentoFatura(fatura, desfazer), rotuloDaFatura(fatura));
 
         aoConcluir();
         return true;

@@ -34,7 +34,7 @@ const rotuloVariante: Record<VarianteNotificacao, string> = {
   info: 'Informação',
 };
 
-export interface ItemNotificacaoProps {
+interface ItemNotificacaoProps {
   notificacao: MensagemNotificacao;
   pausado: boolean;
   aoDispensar: (id: string) => void;
@@ -156,7 +156,7 @@ export function ItemNotificacao({ notificacao, pausado, aoDispensar }: ItemNotif
   );
 }
 
-export interface AreaNotificacoesProps {
+interface AreaNotificacoesProps {
   children: ReactNode;
   quantidade: number;
   aoPausar: (pausado: boolean) => void;
