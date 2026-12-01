@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, TrendingUp } from 'lucide-react';
-import { ValorMonetario, BarraResumo } from '@/components/comum';
+import { ValorMonetario, BarraResumo, PercentualComSinal } from '@/components/comum';
 import {
   GraficoAlocacao,
   CartaoInvestimento,
@@ -32,7 +32,7 @@ import type {
   SalvarResgateInvestimentoDTO,
   SalvarSaldoInvestimentoDTO,
 } from '@/types';
-import { formatarMoeda, formatarPercentualComSinal } from '@/utils/formatacao';
+import { formatarMoeda } from '@/utils/formatacao';
 import styles from './PaginaInvestimentos.module.css';
 
 interface Confirmacao {
@@ -228,9 +228,10 @@ function ResumoDaCarteira({ dados }: { dados: CarteiraDTO }) {
         {
           rotulo: 'Rentabilidade',
           valor: (
-            <span className={`${styles.percent} ${dados.rendimento >= 0 ? styles.up : styles.down} tabular`}>
-              {formatarPercentualComSinal(dados.rentabilidade * 100)}
-            </span>
+            <PercentualComSinal
+              valor={dados.rentabilidade * 100}
+              className={`${styles.percent} ${dados.rendimento >= 0 ? styles.up : styles.down}`}
+            />
           ),
           dica: 'Sobre o total aportado, desde o primeiro aporte',
         },

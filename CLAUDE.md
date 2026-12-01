@@ -286,16 +286,19 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
 - **Valor na tela sempre pelo `ValorMonetario`**, nunca `{formatarMoeda(x)}` no JSX. Ele usa
   `formatarPartesMoeda`: "R$" num span na familia de interface (reduzido, 0,68em) e os digitos num
   `.tabular` na familia de numeros — sem a separacao o cifrao herda o tracking negativo dos numeros.
-  **O sinal fica fora do "R$"**, num span proprio na familia dos algarismos, com 0,8em e 0,12em de
-  respiro; o negativo e o `−` tipografico (U+2212), nao o hifen, e o `+` leva peso 700 (`.plus`).
-  `formatarPercentualComSinal` usa o mesmo `−`, e o `IndicadorVariacao` separa sinal e numero
-  (`formatarPartesPercentualComSinal`) com o mesmo respiro. O sinal fica na posicao do desenho da fonte:
-  subi-lo foi testado e recusado. Nao volte a deslocar o sinal. Excecao pedida pelo usuario: em Metas
-  ("Variação total" do detalhe e "Desde o primeiro registro" da `BarraResumo`) o sinal fica entre o
-  "R$" e os algarismos ("R$ −7,13"), por `sinalJuntoAosAlgarismos`; o resto do app segue "−R$". Nessa
-  variante, e so nela, o sinal sobe 0,15em (`.signCentered`), a pedido do usuario: no Archivo o centro do
-  "−" e do "+" a 0,8em fica 0,21em acima da linha de base e o dos algarismos a 0,34em, e a subida deixa o
-  sinal um pouco abaixo do meio exato, que e onde ele parece centrado.
+  **O sinal fica entre o "R$" e os algarismos, em todo o app** ("R$ +1.000,00", "R$ −55,90"), pedido do
+  usuario em 1 de Dezembro de 2026; "+R$"/"−R$" nao volta. Vale tambem para texto formatado:
+  `formatarMoeda`, `formatarMoedaCompacta` e o `formatadorEixoMoeda` escrevem "R$ −1,2 mil" (testado em
+  `utils/formatacao.test.ts`). No componente o sinal e um span proprio na familia dos algarismos, com
+  0,8em e 0,12em de respiro antes deles; o negativo e o `−` tipografico (U+2212), nao o hifen, e o `+`
+  leva peso 700 (`.plus`). Valor zero nao leva sinal, nem com `sinal="plus"`/`"minus"` ("R$ 0,00", e nao
+  "R$ −0,00"). O sinal sobe 0,15em: no Archivo o centro do "−" e do "+" a 0,8em fica 0,21em acima da
+  linha de base e o dos algarismos a 0,34em, e a subida deixa o sinal um pouco abaixo do meio exato, que
+  e onde ele parece centrado. **Percentual com sinal passa pelo `PercentualComSinal`** (mesmo arquivo e
+  mesmo desenho de sinal do `ValorMonetario`), nunca por texto puro: escrito como "+64,0%" o sinal ficava
+  no corpo inteiro e na linha de base, maior e mais baixo que o do valor ao lado (Rentabilidade e Lucro
+  de Investimentos, apontado pelo usuario). Usam-no o `IndicadorVariacao`, a `BarraResumo`, o cartao,
+  o detalhe e o formulario de Investimentos.
 - **Dois modos de movimento que nao se sobrepoem.** `contarAoAparecer` conta de zero ate o valor uma
   vez, ao aparecer (`useContagem`); `animar` rola os algarismos quando o valor muda. Durante a contagem
   os digitos sao texto e as rodas assumem so no fim, no valor final (a roda assenta por transicao de
@@ -331,7 +334,7 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
   cada um pela propria caixa o "0,0%" ficava 1px acima da legenda.
 - **Sem base de comparacao, a variacao e em reais.** `VariacaoDTO` sempre traz `diferenca` e so traz
   `percentual` quando ele diz algo (o PrismaAPI o omite com janela anterior zero ou acima de 999%).
-  Sem `percentual`, o `IndicadorVariacao` desenha "+R$ 4.802,05" pelo `ValorMonetario`, com a mesma
+  Sem `percentual`, o `IndicadorVariacao` desenha "R$ +4.802,05" pelo `ValorMonetario`, com a mesma
   cor, seta e legenda. Escolha do usuario depois de ver "+175257,3%" e "0,0%" com base zerada.
 - **O icone do canto de Receitas e Despesas no dashboard leva a cor da noticia** (`iconeSegueVariacao`
   no `BlocoIndicador`, pelo `tomDaVariacao`): verde boa, vermelho ruim, `--accent` estavel.

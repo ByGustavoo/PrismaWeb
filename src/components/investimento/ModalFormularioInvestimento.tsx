@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ValorMonetario } from '@/components/comum';
+import { PercentualComSinal, ValorMonetario } from '@/components/comum';
 import { Botao, SeletorData, CampoTexto, Modal, CampoSelecao, AreaTexto, CampoValor, Interruptor } from '@/components/ui';
 import { rotuloClasseAtivo, classesAtivo, dicaClasseAtivo, ehAcaoSemQuantidade, rotuloQuantidadeAcoes } from '@/constants/investimento/investimento';
 import { DIGITOS_MAXIMOS_QUANTIDADE_ACOES, limitesTexto } from '@/constants/validacao';
@@ -15,7 +15,7 @@ import type {
   SalvarInvestimentoDTO,
 } from '@/types';
 import { hojeISO } from '@/utils/data';
-import { formatarPercentualComSinal, interpretarEntradaValor } from '@/utils/formatacao';
+import { interpretarEntradaValor } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { apenasDigitos } from '@/utils/mascaraValor';
 import { erroCodigoAcao, erroQuantidadeInteira, erroValor, erroTexto } from '@/utils/validacao';
@@ -415,7 +415,7 @@ function PreviaDoRendimento({ previa }: { previa: PreviaRendimento }) {
     <p className={styles.preview}>
       <strong className={styles.previewValue}>
         <ValorMonetario valor={previa.profit} tamanho="md" sinal="auto" />
-        <span className="tabular">{formatarPercentualComSinal(previa.profitability)}</span>
+        <PercentualComSinal valor={previa.profitability} />
       </strong>
       <span className={styles.previewText}>
         {previa.profit >= 0 ? 'De rendimento' : 'De perda'} sobre a aplicação inicial, registrado hoje como atualização de

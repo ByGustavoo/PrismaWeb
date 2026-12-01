@@ -1,9 +1,9 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { ValorMonetario } from '@/components/comum';
+import { PercentualComSinal, ValorMonetario } from '@/components/comum';
 import { BarraProgresso, Selo } from '@/components/ui';
 import { ehAcaoPorQuantidade, iconeClasseAtivo, nomeDoInvestimento, rotuloClasseAtivo, rotuloQuantidadeAcoes } from '@/constants/investimento/investimento';
 import type { PosicaoDTO } from '@/types';
-import { formatarDataNumerica, formatarMesCurto, formatarPercentualComSinal } from '@/utils/formatacao';
+import { formatarDataNumerica, formatarMesCurto } from '@/utils/formatacao';
 import { corDaClasse, tomRendimento } from './aparencia';
 import styles from './CartaoInvestimento.module.css';
 
@@ -73,7 +73,7 @@ export function CartaoInvestimento({ posicao, aoAbrir, aoAdicionarAporte, aoExcl
             <span className={styles.figureLabel}>Resultado</span>
             <span className={styles.profitRow}>
               <ValorMonetario valor={profit} tom={tomRendimento(profit)} sinal="auto" />
-              <span className={`${styles.percent} tabular`}>{formatarPercentualComSinal(profitability * 100)}</span>
+              <PercentualComSinal valor={profitability * 100} className={styles.percent} />
             </span>
           </span>
         </div>

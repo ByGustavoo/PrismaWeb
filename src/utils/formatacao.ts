@@ -79,9 +79,16 @@ export function formatarPartesMoeda(value: number): PartesMoeda {
   return { simbolo, algarismos };
 }
 
+const SINAL_NEGATIVO = '−';
+
+function comSimboloAntesDoSinal(value: number, numero: (positivo: number) => string): string {
+  const algarismos = numero(Math.abs(value));
+  const negativo = value < 0 && /[1-9]/.test(algarismos);
+  return SIMBOLO_MOEDA + ESPACO_INQUEBRAVEL + (negativo ? SINAL_NEGATIVO : '') + algarismos;
+}
+
 export function formatarMoeda(value: number): string {
-  const { simbolo, algarismos } = formatarPartesMoeda(value);
-  return simbolo + ESPACO_INQUEBRAVEL + algarismos;
+  return comSimboloAntesDoSinal(value, (positivo) => formatarPartesMoeda(positivo).algarismos);
 }
 
 export function formatarInteiro(value: number): string {
@@ -89,13 +96,13 @@ export function formatarInteiro(value: number): string {
 }
 
 export function formatarMoedaCompacta(value: number): string {
-  return SIMBOLO_MOEDA + ESPACO_INQUEBRAVEL + formatadorCompacto.format(value);
+  return comSimboloAntesDoSinal(value, (positivo) => formatadorCompacto.format(positivo));
 }
 
 export function formatadorEixoMoeda(ticks: number[]): (value: number) => string {
   const rotulos = ticks.map(formatarMoedaCompacta);
   if (new Set(rotulos).size === rotulos.length) return formatarMoedaCompacta;
-  return (value: number) => SIMBOLO_MOEDA + ESPACO_INQUEBRAVEL + formatadorCompactoPreciso.format(value);
+  return (value: number) => comSimboloAntesDoSinal(value, (positivo) => formatadorCompactoPreciso.format(positivo));
 }
 
 export function formatarPercentual(value: number, fractionDigits = 1): string {
@@ -106,11 +113,6 @@ export function formatarPartesPercentualComSinal(value: number): { sinal: string
   const rounded = Number(value.toFixed(1));
   const sinal = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
   return { sinal, numero: formatarPercentual(Math.abs(rounded)) };
-}
-
-export function formatarPercentualComSinal(value: number): string {
-  const { sinal, numero } = formatarPartesPercentualComSinal(value);
-  return sinal + numero;
 }
 
 export function formatarDataCurta(isoDate: string): string {

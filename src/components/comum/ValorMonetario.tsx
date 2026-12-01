@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useContagem } from '@/hooks/useContagem';
 import { juntarClasses } from '@/utils/juntarClasses';
-import { formatarPartesMoeda } from '@/utils/formatacao';
+import { formatarPartesMoeda, formatarPartesPercentualComSinal } from '@/utils/formatacao';
 import styles from './ValorMonetario.module.css';
 
 export type TomValorMonetario = 'default' | 'positive' | 'negative' | 'muted';
@@ -14,11 +14,11 @@ interface ValorMonetarioProps {
   sinal?: 'auto' | 'plus' | 'minus' | 'none';
   animar?: boolean;
   contarAoAparecer?: boolean;
-  sinalJuntoAosAlgarismos?: boolean;
   className?: string;
 }
 
-function resolverSinal(value: number, sign: ValorMonetarioProps['sinal']): string {
+function resolverSinal(value: number, alvo: number, sign: ValorMonetarioProps['sinal']): string {
+  if (alvo === 0) return '';
   if (sign === 'plus') return '+';
   if (sign === 'minus') return '−';
   if (sign === 'auto') return value > 0 ? '+' : value < 0 ? '−' : '';
@@ -32,52 +32,45 @@ export function ValorMonetario({
   sinal = 'none',
   animar = false,
   contarAoAparecer = false,
-  sinalJuntoAosAlgarismos = false,
   className,
 }: ValorMonetarioProps) {
   const { valor: shown, executando } = useContagem(valor, contarAoAparecer);
 
-  const prefix = resolverSinal(shown, sinal);
+  const prefix = resolverSinal(shown, valor, sinal);
   const { simbolo, algarismos } = formatarPartesMoeda(Math.abs(shown));
-
-  const sign = prefix ? (
-    <span
-      className={juntarClasses(
-        'tabular',
-        styles.sign,
-        prefix === '+' && styles.plus,
-        sinalJuntoAosAlgarismos && styles.signCentered,
-      )}
-    >
-      {prefix}
-    </span>
-  ) : null;
-  const digits =
-    animar && !executando ? (
-      <AlgarismosRolantes digits={algarismos} />
-    ) : (
-      <span className={juntarClasses('tabular', styles.digits, animar && styles.counting)}>{algarismos}</span>
-    );
 
   return (
     <span className={juntarClasses(styles.amount, styles[tom], styles[tamanho], className)}>
-      {sinalJuntoAosAlgarismos ? (
-        <>
-          <span className={styles.symbol}>{simbolo}</span>
-          <span className={styles.prefix}>
-            {sign}
-            {digits}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className={styles.prefix}>
-            {sign}
-            <span className={styles.symbol}>{simbolo}</span>
-          </span>
-          {digits}
-        </>
-      )}
+      <span className={styles.symbol}>{simbolo}</span>
+      <span className={styles.signed}>
+        <Sinal sinal={prefix} />
+        {animar && !executando ? (
+          <AlgarismosRolantes digits={algarismos} />
+        ) : (
+          <span className={juntarClasses('tabular', styles.digits, animar && styles.counting)}>{algarismos}</span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+function Sinal({ sinal }: { sinal: string }) {
+  if (!sinal) return null;
+  return <span className={juntarClasses('tabular', styles.sign, sinal === '+' && styles.plus)}>{sinal}</span>;
+}
+
+interface PercentualComSinalProps {
+  valor: number;
+  className?: string;
+}
+
+export function PercentualComSinal({ valor, className }: PercentualComSinalProps) {
+  const { sinal, numero } = formatarPartesPercentualComSinal(valor);
+
+  return (
+    <span className={juntarClasses(styles.signed, className)}>
+      <Sinal sinal={sinal} />
+      <span className="tabular">{numero}</span>
     </span>
   );
 }

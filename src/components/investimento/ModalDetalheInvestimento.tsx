@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Hash, Pencil, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
-import { HistoricoMovimentacoes, NumeroRolante, ValorMonetario } from '@/components/comum';
+import { HistoricoMovimentacoes, NumeroRolante, PercentualComSinal, ValorMonetario } from '@/components/comum';
 import type { ChegadaMovimentacao, ItemMovimentacao } from '@/components/comum';
 import { GraficoEvolucao } from '@/components/graficos';
 import { BlocoCarregando, Botao, CampoSelecao, CampoTexto, CampoValor, EstadoVazio, Modal, SeletorData } from '@/components/ui';
@@ -22,7 +22,7 @@ import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import { investimentoService } from '@/services';
 import type { ContaDTO, ExtratoInvestimentoDTO, InvestimentoDTO, MovimentacaoInvestimentoDTO } from '@/types';
 import { hojeISO } from '@/utils/data';
-import { formatarDataNumerica, formatarInteiro, formatarPercentualComSinal } from '@/utils/formatacao';
+import { formatarDataNumerica, formatarInteiro } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { apenasDigitos } from '@/utils/mascaraValor';
 import { revelarTopo } from '@/utils/rolagem';
@@ -369,7 +369,7 @@ function ResumoInvestimento({ investment, statement }: { investment: Investiment
               sinal="auto"
               animar
             />
-            <span className="tabular">{formatarPercentualComSinal(statement.posicao.rentabilidade * 100)}</span>
+            <PercentualComSinal valor={statement.posicao.rentabilidade * 100} />
           </span>
         </div>
       </header>

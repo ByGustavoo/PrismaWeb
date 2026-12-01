@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { formatadorEixoMoeda, formatarMoedaCompacta } from './formatacao';
+import { formatadorEixoMoeda, formatarMoeda, formatarMoedaCompacta } from './formatacao';
+
+function comEspacosSimples(texto: string): string {
+  return texto.replace(/ /g, ' ');
+}
+
+describe('sinal do valor em reais', () => {
+  it('fica entre o R$ e os algarismos', () => {
+    expect(comEspacosSimples(formatarMoeda(-2078.57))).toBe('R$ −2.078,57');
+    expect(comEspacosSimples(formatarMoedaCompacta(-1200))).toBe('R$ −1,2 mil');
+    expect(comEspacosSimples(formatadorEixoMoeda([-1250, -1300])(-1250))).toBe('R$ −1,25 mil');
+  });
+
+  it('nao aparece no positivo nem no zero arredondado', () => {
+    expect(comEspacosSimples(formatarMoeda(1550.83))).toBe('R$ 1.550,83');
+    expect(comEspacosSimples(formatarMoeda(-0.001))).toBe('R$ 0,00');
+  });
+});
 
 describe('formatadorEixoMoeda', () => {
   it('mantem o formato compacto quando os rotulos ja sao distintos', () => {
