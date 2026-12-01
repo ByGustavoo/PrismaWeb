@@ -52,7 +52,8 @@ puras justamente para digitacao, cursor e exclusao serem testaveis sem DOM —, 
 manda ao servidor (`components/lancamento/consulta.test.ts`), a regra dos numeros da paginacao
 (`utils/paginacao.test.ts`), a leitura da falha geral (`utils/falhaDeTela.test.ts`), o recorte de
 meses que Cartoes e Faturas mandam ao servidor (`constants/fatura/fatura.test.ts`) e o limite
-comprometido e disponivel dos cartoes (`constants/cartao/cartao.test.ts`). A CI ainda nao
+comprometido e disponivel dos cartoes (`constants/cartao/cartao.test.ts`) e o eixo redondo dos
+graficos de reais (`utils/eixoGrafico.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -208,7 +209,7 @@ src/
 ├── styles/        tokens.css, global.css
 ├── types/         comum/ (ID, TokenCor, Opcao), dto/<pacote>/<Nome>DTO.ts, enums/<Nome>.ts, index.ts
 └── utils/         juntarClasses, data, formatacao, validacao, foco, mascaraValor, falhaDeTela, paginacao,
-                   rolagem
+                   rolagem, eixoGrafico
 ```
 
 **Organizacao por pacote, como no PrismaAPI.** Cada camada (`components`, `pages`, `services`, `types/dto`,
@@ -878,6 +879,9 @@ calculada.
   vermelho, lido como perda). As tres tem dica propria (`dicaClasseAtivo`).
 - **A curva vem das movimentacoes** (em cada fim de mes, o ultimo saldo conhecido mais os aportes
   posteriores), pronta do servidor. `GraficoEvolucao` desenha valor em area e aportado tracejado.
+  O eixo Y e o mesmo da meta: marcas redondas de `eixoDosValores` (`utils/eixoGrafico.ts`) e
+  `formatadorEixoMoeda`. Com o eixo automatico do Recharts, a acao perto de R$ 3 mil mostrava
+  "R$ 3,1 mil" duas vezes.
 - **Rosca** (`GraficoAlocacao`): o miolo e uma caixa medida — `--donut-readout` 132px dentro do buraco
   de `--donut-size` 232px com `innerRadius` 70% (raio 81px), meia-diagonal 8px dentro do anel. Mexeu no
   tamanho ou no raio, refaca a conta. A legenda e uma lista ao lado que quebra o nome em duas linhas, e
@@ -1014,9 +1018,13 @@ vitrine.
   `.sparkHint`). A 320px o `.content` leva `min-width: 0` e o rodape quebra (`flex-wrap`, acoes em
   `margin-left: auto`); a partir de 360px fica numa linha. A minicurva e SVG a mao (`MiniCurvaPreco`,
   `currentColor`); o grafico do detalhe e Recharts com a media tracejada e eixo de marcas redondas
-  (`eixoRedondo`).
+  (`eixoRedondo`, em `utils/eixoGrafico.ts`).
 - **No detalhe, a situacao fica ao lado do nome, no titulo do modal** (`seloTitulo` do `Modal`); no
   celular desce para baixo do nome.
+- **Os seis numeros da analise ficam em duas colunas no celular e em tres a partir de 600px**, sempre
+  pares completos (o `auto-fit` de 150px deixava uma coluna so a 390px, e 4 + 2 nas larguras medias).
+  A dica do grafico mostra a data pelo `labelFormatter` da `Tooltip`, que o `DicaGrafico` aplica — o
+  rotulo cru e o indice do ponto.
 - **Detalhe horizontal** (padrao compartilhado) em tres colunas: resumo (`auto`), analise ao lado em 3 x
   2 e, abaixo, frase, grafico e registro a esquerda; a direita (`.aside`, `contain: size`), historico,
   "Abrir a página do produto", botoes de situacao e a observacao num bloco com borda e rotulo "Sua

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import {
   Area,
   CartesianGrid,
@@ -14,7 +14,8 @@ import {
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
 import type { PontoEvolucaoDTO } from '@/types';
-import { formatarMoedaCompacta } from '@/utils/formatacao';
+import { eixoDosValores } from '@/utils/eixoGrafico';
+import { formatadorEixoMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import { DicaGrafico } from './DicaGrafico';
 import { DURACAO_ANIMACAO_SERIE_MS, formaPulso } from './PulsoGrafico';
 import styles from './GraficoEvolucao.module.css';
@@ -33,7 +34,9 @@ export function GraficoEvolucao({
   pulsoNoUltimo,
 }: GraficoEvolucaoProps) {
   const palette = usePaletaGrafico();
-  const larguraEixo = useLarguraEixoMoeda(dados.flatMap((ponto) => [ponto.valor, ponto.aportado]));
+  const valores = useMemo(() => dados.flatMap((ponto) => [ponto.valor, ponto.aportado]), [dados]);
+  const larguraEixo = useLarguraEixoMoeda(valores);
+  const eixo = useMemo(() => eixoDosValores(valores), [valores]);
   const gradientId = `prisma-evolucao-${useId().replace(/:/g, '')}`;
   const ultimo = dados[dados.length - 1];
   const animar = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,9 +66,10 @@ export function GraficoEvolucao({
             axisLine={false}
             tickLine={false}
             tick={{ fill: palette.textoEixo, fontSize: 12 }}
-            tickFormatter={formatarMoedaCompacta}
+            tickFormatter={eixo ? formatadorEixoMoeda(eixo.ticks) : formatarMoedaCompacta}
             width={larguraEixo}
-            domain={['auto', 'auto']}
+            domain={eixo ? eixo.domain : ['auto', 'auto']}
+            ticks={eixo?.ticks}
           />
           <Tooltip cursor={{ stroke: palette.borda }} content={<DicaGrafico />} />
           <Legend

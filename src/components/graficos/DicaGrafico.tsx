@@ -7,12 +7,14 @@ type DicaGraficoProps = TooltipProps<ValueType, NameType> & {
   formatarValor?: (value: number) => string;
 };
 
-export function DicaGrafico({ active, payload, label, formatarValor }: DicaGraficoProps) {
+export function DicaGrafico({ active, payload, label, labelFormatter, formatarValor }: DicaGraficoProps) {
   if (!active || !payload?.length) return null;
+
+  const rotulo = labelFormatter ? labelFormatter(label, payload) : label;
 
   return (
     <div className={styles.tooltip}>
-      {label ? <p className={styles.label}>{String(label)}</p> : null}
+      {rotulo ? <p className={styles.label}>{String(rotulo)}</p> : null}
       <ul className={styles.list}>
         {payload.map((entry) => (
           <li key={String(entry.dataKey)} className={styles.item}>

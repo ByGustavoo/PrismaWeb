@@ -5,6 +5,7 @@ import { DicaGrafico, formaPulso } from '@/components/graficos';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import type { PaletaGrafico } from '@/hooks/usePaletaGrafico';
 import type { MetaPrecoDTO, Tendencia } from '@/types';
+import { eixoRedondo } from '@/utils/eixoGrafico';
 import { formatadorEixoMoeda, formatarMoeda, formatarDataNumerica } from '@/utils/formatacao';
 import styles from './GraficoHistoricoPreco.module.css';
 
@@ -33,27 +34,6 @@ function rotuloDia(isoDate: string): string {
 }
 
 const PROPORCAO_FOLGA_EIXO = 0.2;
-
-const PASSOS_EIXO = 4;
-
-const PASSOS_REDONDOS = [1, 2, 2.5, 5, 10];
-
-function eixoRedondo(min: number, max: number): { domain: [number, number]; ticks: number[] } {
-  const raw = (max - min) / PASSOS_EIXO;
-  const magnitude = 10 ** Math.floor(Math.log10(raw || 1));
-  const multiplier = PASSOS_REDONDOS.find((value) => magnitude * value >= raw) ?? 10;
-  const step = magnitude * multiplier;
-
-  const start = Math.floor(min / step) * step;
-  const end = Math.ceil(max / step) * step;
-
-  const ticks: number[] = [];
-  for (let value = start; value <= end + step / 2; value += step) {
-    ticks.push(Math.round(value * 100) / 100);
-  }
-
-  return { domain: [start, end], ticks };
-}
 
 function formaMedia(palette: PaletaGrafico, precoMedio: number, animar: boolean) {
   return function LinhaDaMedia({ x1, x2, y1 }: LinhaMedia) {
