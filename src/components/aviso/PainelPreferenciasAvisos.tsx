@@ -4,7 +4,8 @@ import { Botao, CampoSelecao, CabecalhoPainel, CorpoPainel, EstadoVazio, Esquele
 import {
   gruposTiposAviso,
   opcoesAntecedenciaAviso,
-  opcoesLembreteAviso,
+  opcoesLembreteInvestimentoAviso,
+  opcoesLembreteMetaAviso,
   opcoesLimiteCartaoAviso,
 } from '@/constants/aviso/aviso';
 import type { ControleTipoAviso } from '@/constants/aviso/aviso';
@@ -21,10 +22,14 @@ const controles: Record<ControleTipoAviso, { campo: CampoNumerico; opcoes: Opcao
   limiteCartao: { campo: 'percentualLimiteCartao', opcoes: opcoesLimiteCartaoAviso, rotulo: 'Avisar do limite do cartão' },
   lembreteInvestimento: {
     campo: 'diasLembreteInvestimento',
-    opcoes: opcoesLembreteAviso,
+    opcoes: opcoesLembreteInvestimentoAviso,
     rotulo: 'Lembrar de atualizar investimentos',
   },
-  lembreteMeta: { campo: 'diasLembreteMeta', opcoes: opcoesLembreteAviso, rotulo: 'Lembrar de registrar preço das metas' },
+  lembreteMeta: {
+    campo: 'diasLembreteMeta',
+    opcoes: opcoesLembreteMetaAviso,
+    rotulo: 'Lembrar de registrar preço das metas',
+  },
 };
 
 type EstadoGravacao = 'parado' | 'salvando' | 'salvo';
@@ -82,7 +87,7 @@ function usePreferenciasAvisos() {
       })
       .catch((causa: unknown) => {
         setPreferences(previous);
-        toast.erro('Não foi possível salvar as preferências de avisos.', causa);
+        toast.erro('Não foi possível salvar as preferências de avisos!', causa);
       })
       .finally(() => {
         pending.current -= 1;
@@ -119,7 +124,7 @@ function useDevolverAvisos(setAside: number) {
       toast.sucesso('Avisos devolvidos ao sino!', mensagemDaDevolucao(setAside));
       atualizarAvisos();
     } catch (causa) {
-      toast.erro('Não foi possível devolver os avisos ao sino.', causa);
+      toast.erro('Não foi possível devolver os avisos ao sino!', causa);
     } finally {
       setRestoring(false);
     }
@@ -166,6 +171,8 @@ function ItemDeAviso({ item, acoes }: { item: ItemDeTipo; acoes: AcoesDasPrefere
           onChange={(valor) => acoes.aoMudarNumero(control.campo, valor)}
           tamanho="sm"
           larguraPelaMaiorOpcao
+          abrirSempreAbaixo
+          listaNaLarguraDoCampo
           disabled={!on}
           aria-label={control.rotulo}
           className={styles.itemControl}

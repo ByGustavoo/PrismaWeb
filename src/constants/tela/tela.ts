@@ -89,6 +89,9 @@ export const gruposTelas: GrupoTelas[] = [
     })),
   {
     titulo: 'Outras telas',
-    telas: itensDoMenu.filter((item) => !item.filhos).flatMap((item) => opcaoDoDestino(item.destino, item.rotulo)),
+    telas: itensDoMenu
+      .filter((item) => !item.filhos)
+      .flatMap((item) => opcaoDoDestino(item.destino, item.rotulo))
+      .sort((a, b) => a.rotulo.length - b.rotulo.length),
   },
 ].filter((grupo) => grupo.telas.length > 0);

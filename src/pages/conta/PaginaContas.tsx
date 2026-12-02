@@ -61,7 +61,7 @@ function useGravacaoConta(editing: ContaDTO | null, aoSalvar: () => void, recarr
       }
       aoSalvar();
     } catch (submitError) {
-      toast.erro('Não foi possível salvar a conta.', submitError);
+      toast.erro('Não foi possível salvar a conta!', submitError);
     } finally {
       setSaving(false);
     }
@@ -77,7 +77,7 @@ function useGravacaoConta(editing: ContaDTO | null, aoSalvar: () => void, recarr
       setRemoving(null);
       recarregar();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir a conta.', deleteError);
+      toast.erro('Não foi possível excluir a conta!', deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);

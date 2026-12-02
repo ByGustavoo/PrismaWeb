@@ -205,7 +205,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
         focarNoSeguinte(alert);
         substituirAviso(updated);
       },
-      'Não foi possível marcar o aviso como lido.',
+      'Não foi possível marcar o aviso como lido!',
     );
 
   const snooze = (alert: AvisoDTO, dias: number) =>
@@ -220,7 +220,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
           updated.adiadoAte ? `${alert.titulo} volta ao sino em ${formatarDataCurta(updated.adiadoAte)}.` : alert.titulo,
         );
       },
-      'Não foi possível adiar o aviso.',
+      'Não foi possível adiar o aviso!',
     );
 
   const restore = (alert: AvisoDTO) =>
@@ -230,7 +230,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
         await avisoService.devolverAosNovos(alert.id);
         substituirAviso({ ...alert, estado: 'NOVO', adiadoAte: undefined });
       },
-      'Não foi possível devolver o aviso aos novos.',
+      'Não foi possível devolver o aviso aos novos!',
     );
 
   const markAllAsRead = async () => {
@@ -240,7 +240,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
       pendingFocus.current = 0;
       substituirAvisos(updated);
     } catch (causa) {
-      toast.erro('Não foi possível marcar os avisos como lidos.', causa);
+      toast.erro('Não foi possível marcar os avisos como lidos!', causa);
     } finally {
       setMarkingAll(false);
     }

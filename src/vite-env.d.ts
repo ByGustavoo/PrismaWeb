@@ -2,6 +2,8 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL: string;
+  readonly VITE_VERSAO: string;
+  readonly VITE_DATA_LANCAMENTO: string;
 }
 
 interface ImportMeta {

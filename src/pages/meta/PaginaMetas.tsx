@@ -177,7 +177,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
       }
       aoSalvar();
     } catch (submitError) {
-      toast.erro('Não foi possível salvar a meta.', submitError);
+      toast.erro('Não foi possível salvar a meta!', submitError);
     } finally {
       setSaving(false);
     }
@@ -193,7 +193,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
       atualizarAvisos();
       return true;
     } catch (priceError) {
-      toast.erro('Não foi possível registrar o preço.', priceError);
+      toast.erro('Não foi possível registrar o preço!', priceError);
       return false;
     } finally {
       setSaving(false);
@@ -209,7 +209,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
       recarregar();
       atualizarAvisos();
     } catch (statusError) {
-      toast.erro('Não foi possível alterar a meta.', statusError);
+      toast.erro('Não foi possível alterar a meta!', statusError);
     } finally {
       setSaving(false);
     }
@@ -226,7 +226,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
       setRemoving(null);
       recarregar();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir a meta.', deleteError);
+      toast.erro('Não foi possível excluir a meta!', deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);

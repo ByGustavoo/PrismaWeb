@@ -143,7 +143,9 @@
 .chevron {
   flex-shrink: 0;
   color: var(--text-subtle);
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
 
 .chevronOpen {
@@ -165,7 +167,24 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-popover);
-  animation: menuIn var(--duration-base) var(--ease-spring);
+  --recorte-aberto: inset(-40px);
+  --recorte-fechado: inset(-40px -40px 100% -40px);
+  --deslize-lista: -6px;
+  --deslize-opcao: -4px;
+  transform-origin: top center;
+  animation: abrirLista 280ms var(--ease-out) both;
+}
+
+.menu[data-lado='acima'] {
+  --recorte-fechado: inset(100% -40px -40px -40px);
+  --deslize-lista: 6px;
+  --deslize-opcao: 4px;
+  transform-origin: bottom center;
+}
+
+.menuSaindo {
+  pointer-events: none;
+  animation: fecharLista 170ms var(--ease-in) both;
 }
 
 .menu:focus {
@@ -182,6 +201,14 @@
   font-size: var(--control-font);
   color: var(--text);
   cursor: pointer;
+  animation: entrarOpcao 240ms var(--ease-out) both;
+  animation-delay: calc(40ms + var(--ordem-opcao, 0) * 22ms);
+}
+
+.menuJusto .option {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  font-size: inherit;
 }
 
 .option + .option {
@@ -220,9 +247,41 @@
   color: var(--text-subtle);
 }
 
-@keyframes menuIn {
+@keyframes abrirLista {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    clip-path: var(--recorte-fechado);
+    transform: translateY(var(--deslize-lista)) scale(0.98);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    clip-path: var(--recorte-aberto);
+    transform: none;
+  }
+}
+
+@keyframes fecharLista {
+  from {
+    opacity: 1;
+    clip-path: var(--recorte-aberto);
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    clip-path: var(--recorte-fechado);
+    transform: translateY(var(--deslize-lista)) scale(0.98);
+  }
+}
+
+@keyframes entrarOpcao {
+  from {
+    opacity: 0;
+    transform: translateY(var(--deslize-opcao));
   }
 }

@@ -53,7 +53,7 @@ export function usePagamentoParcela<T>(dados: T, aoConcluir: () => void) {
         return true;
       } catch (erro) {
         toast.erro(
-          alvo.pagamentoAntecipado ? 'Não foi possível desfazer o pagamento.' : 'Não foi possível registrar o pagamento.',
+          alvo.pagamentoAntecipado ? 'Não foi possível desfazer o pagamento!' : 'Não foi possível registrar o pagamento!',
           erro,
         );
         setEnvio(null);

@@ -96,7 +96,7 @@ function useGravacaoCartao(editing: CardModel | null, aoSalvar: () => void, reca
       }
       aoSalvar();
     } catch (submitError) {
-      toast.erro('Não foi possível salvar o cartão.', submitError);
+      toast.erro('Não foi possível salvar o cartão!', submitError);
     } finally {
       setSaving(false);
     }
@@ -112,7 +112,7 @@ function useGravacaoCartao(editing: CardModel | null, aoSalvar: () => void, reca
       setRemoving(null);
       recarregar();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir o cartão.', deleteError);
+      toast.erro('Não foi possível excluir o cartão!', deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);

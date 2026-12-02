@@ -111,19 +111,19 @@ function useMovimentacoes(enviar: Enviar) {
       movimentar(
         () => investimentoService.adicionarAporte(investment.id, payload),
         { titulo: 'Aporte adicionado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
-        'Não foi possível adicionar o aporte.',
+        'Não foi possível adicionar o aporte!',
       ),
     aoRegistrarResgate: (investment: InvestimentoDTO, payload: SalvarResgateInvestimentoDTO) =>
       movimentar(
         () => investimentoService.registrarResgate(investment.id, payload),
         { titulo: 'Resgate registrado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
-        'Não foi possível registrar o resgate.',
+        'Não foi possível registrar o resgate!',
       ),
     aoAtualizarSaldo: (investment: InvestimentoDTO, payload: SalvarSaldoInvestimentoDTO) =>
       movimentar(
         () => investimentoService.atualizarSaldo(investment.id, payload),
         { titulo: 'Saldo atualizado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valorAtual)}` },
-        'Não foi possível atualizar o saldo.',
+        'Não foi possível atualizar o saldo!',
       ),
     aoRegistrarCompra: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
       movimentar(
@@ -132,7 +132,7 @@ function useMovimentacoes(enviar: Enviar) {
           titulo: 'Compra registrada com sucesso!',
           descricao: descricaoDaNegociacao(share, payload.quantidade, custoDaCompra(payload.quantidade, payload.precoUnitario, payload.taxas)),
         },
-        'Não foi possível registrar a compra.',
+        'Não foi possível registrar a compra!',
       ),
     aoRegistrarVenda: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
       movimentar(
@@ -141,13 +141,13 @@ function useMovimentacoes(enviar: Enviar) {
           titulo: 'Venda registrada com sucesso!',
           descricao: descricaoDaNegociacao(share, payload.quantidade, valorDaVenda(payload.quantidade, payload.precoUnitario, payload.taxas)),
         },
-        'Não foi possível registrar a venda.',
+        'Não foi possível registrar a venda!',
       ),
     aoRegistrarCotacao: (share: AcaoPorQuantidade, payload: SalvarCotacaoAcaoDTO) =>
       movimentar(
         () => investimentoService.registrarCotacao(share.id, payload),
         { titulo: 'Cotação atualizada com sucesso!', descricao: `${share.codigo} — ${formatarMoeda(payload.cotacao)} por ação` },
-        'Não foi possível atualizar a cotação.',
+        'Não foi possível atualizar a cotação!',
       ),
   };
 }
@@ -166,7 +166,7 @@ function useExclusaoInvestimento(setSaving: (saving: boolean) => void, aoExcluir
       setRemoving(null);
       aoExcluir();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir o investimento.', deleteError);
+      toast.erro('Não foi possível excluir o investimento!', deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);
@@ -323,7 +323,7 @@ export function PaginaInvestimentos() {
   };
 
   const handleSubmit = (result: ResultadoFormularioInvestimento) =>
-    enviar(() => salvarCadastro(result, editing), 'Não foi possível salvar o investimento.', closeForm);
+    enviar(() => salvarCadastro(result, editing), 'Não foi possível salvar o investimento!', closeForm);
 
   return (
     <>
