@@ -70,7 +70,13 @@
 }
 
 .switch > p {
+  margin-top: calc((var(--tap-size) - var(--fs-base) * var(--lh-normal)) / -2);
   padding-left: calc(42px + var(--space-3));
+}
+
+.switch > button {
+  position: relative;
+  z-index: 1;
 }
 
 .itemControl {

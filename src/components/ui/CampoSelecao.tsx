@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
+import type { AnimationEvent, CSSProperties, KeyboardEvent, RefObject } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useCliqueFora } from '@/hooks/useCliqueFora';
@@ -23,6 +23,8 @@ interface CampoSelecaoProps {
   tamanho?: 'sm' | 'md';
   icone?: LucideIcon;
   larguraPelaMaiorOpcao?: boolean;
+  abrirSempreAbaixo?: boolean;
+  listaNaLarguraDoCampo?: boolean;
   disabled?: boolean;
   required?: boolean;
   id?: string;
@@ -44,6 +46,9 @@ interface ListaDeOpcoesProps {
   listId: string;
   labelId: string | undefined;
   menuStyle: CSSProperties;
+  justa: boolean;
+  saindo: boolean;
+  aoTerminarAnimacao: (event: AnimationEvent<HTMLUListElement>) => void;
   opcoes: Opcao[];
   currentValue: string;
   activeIndex: number;
@@ -51,24 +56,64 @@ interface ListaDeOpcoesProps {
   onEscolher: (index: number) => void;
 }
 
+interface ArranjoDoMenu {
+  sempreAbaixo: boolean;
+  justa: boolean;
+}
+
 type AcaoDaTecla = (event: KeyboardEvent<HTMLButtonElement>) => void;
 
 const ALTURA_MAXIMA_MENU = 288;
 const ESPACO_MENU = 8;
 const PAUSA_BUSCA_POR_LETRA_MS = 700;
+const ESPERA_MAXIMA_SAIDA_LISTA_MS = 300;
+const ENTRADAS_ESCALONADAS_OPCOES = 8;
 
-function posicaoDoMenu(trigger: HTMLElement): CSSProperties {
+function usePresencaDaLista(aberta: boolean) {
+  const [montada, setMontada] = useState(aberta);
+
+  useEffect(() => {
+    if (aberta) {
+      setMontada(true);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setMontada(false), ESPERA_MAXIMA_SAIDA_LISTA_MS);
+    return () => window.clearTimeout(timer);
+  }, [aberta]);
+
+  const aoTerminarAnimacao = (event: AnimationEvent<HTMLUListElement>) => {
+    if (!aberta && event.target === event.currentTarget) setMontada(false);
+  };
+
+  return { visivel: aberta || montada, saindo: !aberta && montada, aoTerminarAnimacao };
+}
+
+function larguraDoMenu(trigger: HTMLElement, rect: DOMRect, justa: boolean): CSSProperties {
+  if (!justa) return { width: rect.width };
+  return { width: rect.width, minWidth: rect.width, fontSize: window.getComputedStyle(trigger).fontSize };
+}
+
+function posicaoDoMenu(trigger: HTMLElement, { sempreAbaixo, justa }: ArranjoDoMenu): CSSProperties {
   const rect = trigger.getBoundingClientRect();
   const below = window.innerHeight - rect.bottom - ESPACO_MENU;
   const above = rect.top - ESPACO_MENU;
-  const flip = below < Math.min(ALTURA_MAXIMA_MENU, above) && above > below;
+  const flip = !sempreAbaixo && below < Math.min(ALTURA_MAXIMA_MENU, above) && above > below;
 
   return {
     left: rect.left,
-    width: rect.width,
+    ...larguraDoMenu(trigger, rect, justa),
     maxHeight: Math.min(ALTURA_MAXIMA_MENU, Math.max(flip ? above : below, 120)),
     ...(flip ? { bottom: window.innerHeight - rect.top + ESPACO_MENU } : { top: rect.bottom + ESPACO_MENU }),
   };
+}
+
+function rolarParaCaberAbaixo(trigger: HTMLElement, lista: HTMLElement): void {
+  const alturaDaLista = Math.min(lista.scrollHeight, ALTURA_MAXIMA_MENU);
+  const falta = trigger.getBoundingClientRect().bottom + ESPACO_MENU * 2 + alturaDaLista - window.innerHeight;
+  if (falta <= 0) return;
+
+  const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({ top: falta, behavior: reduzido ? 'auto' : 'smooth' });
 }
 
 function indiceDentroDaLista(atual: number, delta: number, quantidade: number): number {
@@ -110,6 +155,9 @@ function ListaDeOpcoes({
   listId,
   labelId,
   menuStyle,
+  justa,
+  saindo,
+  aoTerminarAnimacao,
   opcoes,
   currentValue,
   activeIndex,
@@ -122,9 +170,12 @@ function ListaDeOpcoes({
       id={listId}
       role="listbox"
       aria-labelledby={labelId}
-      className={styles.menu}
+      aria-hidden={saindo || undefined}
+      className={juntarClasses(styles.menu, justa && styles.menuJusto, saindo && styles.menuSaindo)}
       style={menuStyle}
+      data-lado={menuStyle.bottom === undefined ? 'abaixo' : 'acima'}
       tabIndex={-1}
+      onAnimationEnd={aoTerminarAnimacao}
     >
       {opcoes.map((option, index) => {
         const isSelected = option.valor === currentValue;
@@ -137,6 +188,7 @@ function ListaDeOpcoes({
             role="option"
             aria-selected={isSelected}
             data-active={isActive}
+            style={{ '--ordem-opcao': Math.min(index, ENTRADAS_ESCALONADAS_OPCOES) } as CSSProperties}
             className={juntarClasses(styles.option, isActive && styles.optionActive, isSelected && styles.optionSelected)}
             onPointerEnter={() => onApontar(index)}
             onClick={() => onEscolher(index)}
@@ -165,6 +217,8 @@ export function CampoSelecao({
   tamanho = 'md',
   icone: Icon,
   larguraPelaMaiorOpcao = false,
+  abrirSempreAbaixo = false,
+  listaNaLarguraDoCampo = false,
   disabled = false,
   required = false,
   id,
@@ -218,11 +272,18 @@ export function CampoSelecao({
 
   const position = useCallback(() => {
     const trigger = triggerRef.current;
-    if (trigger) setMenuStyle(posicaoDoMenu(trigger));
-  }, []);
+    if (trigger) setMenuStyle(posicaoDoMenu(trigger, { sempreAbaixo: abrirSempreAbaixo, justa: listaNaLarguraDoCampo }));
+  }, [abrirSempreAbaixo, listaNaLarguraDoCampo]);
 
   useReposicionarPopover(open, position);
   useCliqueFora(open, [rootRef, listRef], () => setOpen(false));
+  const presenca = usePresencaDaLista(open);
+
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    const lista = listRef.current;
+    if (open && abrirSempreAbaixo && trigger && lista) rolarParaCaberAbaixo(trigger, lista);
+  }, [open, abrirSempreAbaixo]);
 
   useEffect(() => {
     if (!open) return;
@@ -347,7 +408,7 @@ export function CampoSelecao({
         />
       </button>
 
-      {open
+      {presenca.visivel
         ? createPortal(
             <ListaDeOpcoes
               listRef={listRef}
@@ -355,6 +416,9 @@ export function CampoSelecao({
               listId={listId}
               labelId={labelId}
               menuStyle={menuStyle}
+              justa={listaNaLarguraDoCampo}
+              saindo={presenca.saindo}
+              aoTerminarAnimacao={presenca.aoTerminarAnimacao}
               opcoes={opcoes}
               currentValue={currentValue}
               activeIndex={activeIndex}

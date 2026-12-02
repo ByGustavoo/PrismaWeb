@@ -60,7 +60,7 @@ function useGravacaoOrcamento(editing: OrcamentoDTO | null, categories: Categori
       aoSalvar();
       aoMudar();
     } catch (submitError) {
-      toast.erro('Não foi possível salvar o limite.', submitError);
+      toast.erro('Não foi possível salvar o limite!', submitError);
     } finally {
       setSaving(false);
     }
@@ -76,7 +76,7 @@ function useGravacaoOrcamento(editing: OrcamentoDTO | null, categories: Categori
       setRemoving(null);
       aoMudar();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir o limite.', deleteError);
+      toast.erro('Não foi possível excluir o limite!', deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);

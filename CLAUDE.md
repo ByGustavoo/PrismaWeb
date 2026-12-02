@@ -20,7 +20,9 @@ ele pedir. Calculo de saldo, fatura, previsao, avisos e evolucao e trabalho do b
 **O `API_CONTRACT.md` da raiz so existe enquanto ha pendencia.** Ele lista apenas o que o PrismaAPI
 ainda precisa implementar para acompanhar o frontend (endpoints novos, contratos alterados, migracoes,
 regras de calculo), conferido contra o codigo do backend. O que ja existe nao entra, e quando a ultima
-pendencia sai o arquivo sai junto — **hoje ele nao existe**: a paginacao de lancamentos, o
+pendencia sai o arquivo sai junto — **hoje ele tem uma pendencia**: os lembretes com opcoes proprias
+(metas 7, 15 ou 30 dias; investimentos 15, 30 ou 60), que o seletor ja oferece e o PrismaAPI ainda
+recusa com `400` no 7. A paginacao de lancamentos, o
 `GET /lancamentos/{id}` e o recorte por mes do `GET /faturas` (PRM-59 a PRM-61) estao publicados no
 PrismaAPI desde a `v1.0.14`; uma API anterior a ela quebra a tela de Lancamentos. Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
@@ -129,6 +131,14 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
    `--z-modal` — nao inverta. No `SeletorData` **o foco fica no gatilho**, com o dia anunciado por
    `aria-activedescendant`: foco dentro do portal brigaria com a trava de Tab do `Modal`. Pelo mesmo
    motivo o Escape do calendario chama `stopPropagation`, senao fecharia o formulario.
+
+   **A lista do `CampoSelecao` se desenrola a partir do gatilho e se recolhe nele** (pedido do
+   usuario): ao abrir, um `clip-path` revela de cima para baixo (de baixo para cima quando vira,
+   `data-lado="acima"`) com fade, 6px de deslize e `scale(0.98)` em 280 ms `--ease-out`, e as opcoes
+   entram em cascata (22 ms, ate a oitava); ao fechar, o inverso em 170 ms `--ease-in`. O recorte
+   aberto e `inset(-40px)`, folga para a `--shadow-popover` nao ser cortada. A lista continua montada
+   ate o `animationend` da saida (`usePresencaDaLista`, com timer de garantia), `aria-hidden` e sem
+   clique enquanto sai.
 
    **Filtro tem a largura da maior opcao.** `CampoSelecao` usado como filtro (fora de formulario)
    recebe `larguraPelaMaiorOpcao` e nao leva `width` no CSS: o gatilho empilha todos os rotulos
@@ -1117,7 +1127,8 @@ Dashboard e Configuracoes nao). A escolha mora no PrismaAPI (`GET`/`PUT /telas/o
   `telaDoDestino` (`constants/tela/tela.ts`) — todo atalho novo passa por ele.
 - O grupo do menu some com todas as telas ocultas (`navegacaoVisivel`), a secao some sem itens, e o
   grupo cujo destino padrao sumiu abre na primeira tela restante. Os grupos do card saem da propria
-  `navegacao`.
+  `navegacao`; "Outras telas" junta itens de secoes diferentes do menu e por isso se ordena pelo
+  tamanho do rotulo (Relatorios antes de Investimentos), sem mudar o menu.
 - **Endereco de tela oculta explica, nao redireciona**: o `LayoutAplicacao` troca o `Outlet` por
   `TelaOculta` ("Esta tela está oculta", "Mostrar de novo", "Ir para o Dashboard"). So na primeira
   visita, sem lista guardada, a tela ocultavel espera a lista sem renderizar nada; se o `GET` falhar,
@@ -1136,8 +1147,9 @@ Toda confirmacao ou falha passa por `useNotificacoes()` (`ProvedorNotificacoes`)
   extrai a mensagem; sem mensagem, a descricao vira "Tente de novo em alguns instantes.". A tela nao
   escreve `erro instanceof Error ? ...`.
 - **Texto**: sucesso termina com `!` e nomeia coisa e acao ("Compra parcelada cadastrada com sucesso!"),
-  com o item na descricao (`10x — Notebook`); erro e frase com ponto ("Não foi possível excluir a
-  conta.") e a descricao e a mensagem do servidor.
+  com o item na descricao (`10x — Notebook`); o titulo do erro tambem termina com `!` ("Não foi
+  possível excluir a conta!", pedido do usuario em 1 de Dezembro de 2026) e a descricao e a mensagem do
+  servidor, como ela vem.
 - **Tempo** (`constants/notificacoes.ts`): 5 s sucesso e informacao, 7 s aviso, 8 s erro, mais um
   acrescimo por caractere acima de 70, ate 12 s. A barra na base e o tempo restante (animacao de CSS
   pareada com o `setTimeout`); a pilha pausa com mouse, foco dentro ou aba em segundo plano, e pausada a
@@ -1239,9 +1251,23 @@ dias).
   copia no `localStorage` mostraria no sino um contador de outra hora — fatura que ja foi paga, aviso
   que ja venceu.
 - **Preferencias em Configuracoes** (`PainelPreferenciasAvisos`, `GET`/`PUT /avisos/preferencias`): um
-  interruptor por tipo em tres grupos (`gruposTiposAviso`); a antecedencia no cabecalho de "Pagamentos e
+  interruptor por tipo em tres grupos (`gruposTiposAviso`); "Pagamentos e agenda" vai do rotulo mais
+  curto ao mais longo pela largura desenhada (Faturas do cartão, Receitas a receber, Despesas
+  pendentes, Lançamentos agendados e Despesas recorrentes sem lançamento), pedido do usuario.
+  "Planejamento" fica fora da regra: Limite do cartão, Orçamento perto do limite e Saldo previsto
+  negativo (ordenar pelo tamanho foi feito e desfeito a pedido do usuario); a dica
+  sob o titulo sobe a sobra entre a linha do titulo e o alvo de toque (`margin-top` negativo de
+  `(--tap-size - --fs-base * --lh-normal) / 2`), com o botao por cima para a area de clique nao encolher; a antecedencia no cabecalho de "Pagamentos e
   agenda", o percentual ao lado de "Limite do cartão" e os lembretes ao lado do tipo — o seletor desliga
-  com o tipo. Opcoes fixas (3/7/15/30 dias; 70/80/90%; 15/30/60/90 dias), outro valor e `400`. Grava em
+  com o tipo. Os seletores ao lado do tipo (limite e lembretes) abrem sempre para baixo
+  (`abrirSempreAbaixo` do `CampoSelecao`, pedido do usuario): sem espaco, a pagina rola ate a lista
+  caber, em vez de a lista virar para cima. A lista tem a largura exata do gatilho
+  (`listaNaLarguraDoCampo`, pedido do usuario): sem os 180px minimos, que a faziam passar da borda do
+  card; as opcoes herdam o corpo do gatilho e tem `--space-2` de respiro e de vao, para o texto comecar
+  e o check terminar nas mesmas linhas do rotulo e da seta. Em "Lembretes", metas vem antes de
+  investimentos. Opcoes fixas (3/7/15/30 dias; 70/80/90%; lembrete de metas 7/15/30 dias e de
+  investimentos 15/30/60, `opcoesLembreteMetaAviso` e `opcoesLembreteInvestimentoAviso`; o usuario achou
+  90 dias longo demais e pediu esses tetos), outro valor e `400`. Grava em
   fila com "Salvando"/"Alterações salvas" e desfaz com toast se falhar. Tipo desligado nao e calculado.
   "Mostrar de novo" (`DELETE /avisos/leitura`) devolve tudo aos novos.
 - **Layout de Configuracoes**: largura da tela; "Aparência" e "Versões" na primeira linha (2fr e 1fr,
@@ -1399,8 +1425,12 @@ no Docker Hub ao mergear). Nomes e arranjo seguem os do PrismaAPI.
 - **Configuracoes mostra as duas versoes, API primeiro**, num painel sem descricao: "1.0.1 — Lançada em
   29 de Outubro de 2026", alinhada pela linha de base (`.detailRow`), data em `nowrap`. A web vem de
   `PRISMA_VERSION` e `PRISMA_RELEASE_DATE` (gravados pela esteira a partir de `VERSION` e `BUILD_DATE`);
-  sem elas, "Versão de desenvolvimento". A API vem de `GET /sistema/versao` (`sistemaService`), com
-  "Tentar de novo" se falhar.
+  no `npm run dev`, o `vite.config.ts` le a maior tag `vX.Y.Z` do repositorio (a da ultima release, mesmo
+  num branch antigo) e a data dela (`VITE_VERSAO` e
+  `VITE_DATA_LANCAMENTO`, lidas so pelo `ambiente.ts`), para o desenvolvimento mostrar a versao atual
+  (pedido do usuario); o build nao as grava, e "Versão de desenvolvimento" fica so para quando nao ha
+  nem configuracao nem tag. A API vem de `GET /sistema/versao` (`sistemaService`), com "Tentar de novo"
+  se falhar; o PrismaAPI de desenvolvimento tambem responde a ultima tag dele.
 
 ## Conexao com o PrismaAPI
 

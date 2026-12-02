@@ -68,7 +68,7 @@ function useGravacaoRecorrente(editing: RecorrenteDTO | null, aoSalvar: () => vo
       }
       aoSalvar();
     } catch (submitError) {
-      toast.erro(`Não foi possível salvar a ${nome.toLowerCase()} recorrente.`, submitError);
+      toast.erro(`Não foi possível salvar a ${nome.toLowerCase()} recorrente!`, submitError);
     } finally {
       setSaving(false);
     }
@@ -84,7 +84,7 @@ function useGravacaoRecorrente(editing: RecorrenteDTO | null, aoSalvar: () => vo
       toast.sucesso(status === 'PAUSADO' ? `${nome} recorrente pausada!` : `${nome} recorrente retomada!`, recurring.descricao);
       recarregar();
     } catch (toggleError) {
-      toast.erro(`Não foi possível alterar a ${nome.toLowerCase()} recorrente.`, toggleError);
+      toast.erro(`Não foi possível alterar a ${nome.toLowerCase()} recorrente!`, toggleError);
     } finally {
       setSaving(false);
     }
@@ -101,7 +101,7 @@ function useGravacaoRecorrente(editing: RecorrenteDTO | null, aoSalvar: () => vo
       setRemoving(null);
       recarregar();
     } catch (deleteError) {
-      toast.erro(`Não foi possível excluir a ${nome.toLowerCase()} recorrente.`, deleteError);
+      toast.erro(`Não foi possível excluir a ${nome.toLowerCase()} recorrente!`, deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);

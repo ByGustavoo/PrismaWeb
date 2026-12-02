@@ -306,7 +306,7 @@ function useAberturaDoLancamento(
     lancamentoService
       .buscar(pendingEditId)
       .then(openEdit)
-      .catch((causa: unknown) => toast.erro('Não foi possível abrir o lançamento.', causa));
+      .catch((causa: unknown) => toast.erro('Não foi possível abrir o lançamento!', causa));
   }, [pendingEditId, dados, openEdit, toast, setPendingEditId]);
 
   return openEdit;
@@ -406,7 +406,7 @@ function useGravacaoLancamento(editing: LancamentoDTO | null, aoSalvar: () => vo
       }
       aoSalvar();
     } catch (submitError) {
-      toast.erro('Não foi possível salvar o lançamento.', submitError);
+      toast.erro('Não foi possível salvar o lançamento!', submitError);
     } finally {
       setSaving(false);
     }
@@ -422,7 +422,7 @@ function useGravacaoLancamento(editing: LancamentoDTO | null, aoSalvar: () => vo
       setRemoving(null);
       aoExcluir();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir o lançamento.', deleteError);
+      toast.erro('Não foi possível excluir o lançamento!', deleteError);
     } finally {
       setSaving(false);
     }

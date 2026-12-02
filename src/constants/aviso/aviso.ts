@@ -50,10 +50,10 @@ export const gruposTiposAviso: GrupoTiposAviso[] = [
     usaAntecedencia: true,
     itens: [
       { tipo: 'FATURA_VENCENDO', rotulo: 'Faturas do cartão' },
-      { tipo: 'CONTA_VENCENDO', rotulo: 'Despesas pendentes' },
-      { tipo: 'RECORRENTE_VENCENDO', rotulo: 'Despesas recorrentes sem lançamento' },
-      { tipo: 'LANCAMENTO_AGENDADO', rotulo: 'Lançamentos agendados' },
       { tipo: 'RECEITA_PREVISTA', rotulo: 'Receitas a receber' },
+      { tipo: 'CONTA_VENCENDO', rotulo: 'Despesas pendentes' },
+      { tipo: 'LANCAMENTO_AGENDADO', rotulo: 'Lançamentos agendados' },
+      { tipo: 'RECORRENTE_VENCENDO', rotulo: 'Despesas recorrentes sem lançamento' },
     ],
   },
   {
@@ -69,8 +69,8 @@ export const gruposTiposAviso: GrupoTiposAviso[] = [
     titulo: 'Lembretes',
     usaAntecedencia: false,
     itens: [
-      { tipo: 'INVESTIMENTO_DESATUALIZADO', rotulo: 'Investimentos sem atualização', controle: 'lembreteInvestimento' },
       { tipo: 'META_SEM_PRECO', rotulo: 'Metas sem preço novo', controle: 'lembreteMeta' },
+      { tipo: 'INVESTIMENTO_DESATUALIZADO', rotulo: 'Investimentos sem atualização', controle: 'lembreteInvestimento' },
     ],
   },
 ];
@@ -85,10 +85,13 @@ export const opcoesLimiteCartaoAviso: Opcao[] = [70, 80, 90].map((percentual) =>
   rotulo: `A partir de ${percentual}%`,
 }));
 
-export const opcoesLembreteAviso: Opcao[] = [15, 30, 60, 90].map((dias) => ({
-  valor: String(dias),
-  rotulo: `Após ${dias} dias`,
-}));
+function opcoesDeLembrete(dias: number[]): Opcao[] {
+  return dias.map((quantidade) => ({ valor: String(quantidade), rotulo: `Após ${quantidade} dias` }));
+}
+
+export const opcoesLembreteInvestimentoAviso = opcoesDeLembrete([15, 30, 60]);
+
+export const opcoesLembreteMetaAviso = opcoesDeLembrete([7, 15, 30]);
 
 export const opcoesAdiamentoAviso: Array<{ dias: number; rotulo: string }> = [
   { dias: 1, rotulo: 'Amanhã' },

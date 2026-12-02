@@ -36,8 +36,8 @@ export function usePagamentoFatura<T>(dados: T, aoConcluir: () => void) {
       } catch (erro) {
         toast.erro(
           desfazer
-            ? 'Não foi possível desfazer o pagamento da fatura.'
-            : 'Não foi possível registrar o pagamento da fatura.',
+            ? 'Não foi possível desfazer o pagamento da fatura!'
+            : 'Não foi possível registrar o pagamento da fatura!',
           erro,
         );
         setEnvio(null);

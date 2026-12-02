@@ -124,7 +124,7 @@ function useGravacaoCompra(editing: CompraParceladaDTO | null, aoSalvar: () => v
       }
       aoSalvar();
     } catch (submitError) {
-      toast.erro('Não foi possível salvar a compra.', submitError);
+      toast.erro('Não foi possível salvar a compra!', submitError);
     } finally {
       setSaving(false);
     }
@@ -140,7 +140,7 @@ function useGravacaoCompra(editing: CompraParceladaDTO | null, aoSalvar: () => v
       setRemoving(null);
       recarregar();
     } catch (deleteError) {
-      toast.erro('Não foi possível excluir a compra.', deleteError);
+      toast.erro('Não foi possível excluir a compra!', deleteError);
       setRemoving(null);
     } finally {
       setSaving(false);
