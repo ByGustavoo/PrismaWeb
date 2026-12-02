@@ -20,11 +20,11 @@ ele pedir. Calculo de saldo, fatura, previsao, avisos e evolucao e trabalho do b
 **O `API_CONTRACT.md` da raiz so existe enquanto ha pendencia.** Ele lista apenas o que o PrismaAPI
 ainda precisa implementar para acompanhar o frontend (endpoints novos, contratos alterados, migracoes,
 regras de calculo), conferido contra o codigo do backend. O que ja existe nao entra, e quando a ultima
-pendencia sai o arquivo sai junto — **hoje ele tem uma pendencia**: os lembretes com opcoes proprias
-(metas 7, 15 ou 30 dias; investimentos 15, 30 ou 60), que o seletor ja oferece e o PrismaAPI ainda
-recusa com `400` no 7. A paginacao de lancamentos, o
+pendencia sai o arquivo sai junto — **hoje ele nao existe**. A paginacao de lancamentos, o
 `GET /lancamentos/{id}` e o recorte por mes do `GET /faturas` (PRM-59 a PRM-61) estao publicados no
-PrismaAPI desde a `v1.0.14`; uma API anterior a ela quebra a tela de Lancamentos. Ao mudar um tipo em
+PrismaAPI desde a `v1.0.14`; uma API anterior a ela quebra a tela de Lancamentos. Os lembretes com
+opcoes proprias (metas 7, 15 ou 30 dias; investimentos 15, 30 ou 60, PRM-68) estao no PrismaAPI desde a
+`v1.0.17`; numa API anterior, escolher 7 dias em metas responde `400`. Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
