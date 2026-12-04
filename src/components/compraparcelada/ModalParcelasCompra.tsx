@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { AnimationEvent } from 'react';
+import { Check } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { useIndicadoresRolagem } from '@/hooks/useIndicadoresRolagem';
+import { useQuitacaoRecente } from '@/hooks/compraparcelada/useQuitacaoRecente';
 import { tomSituacaoParcela } from './aparencia';
 import { Selo, Botao, BarraProgresso, Modal } from '@/components/ui';
 import { ehCompraAVista, rotuloQuantidadeParcelas, rotuloSituacaoParcela } from '@/constants/compraparcelada/compraParcelada';
 import type { ParcelaDTO, PlanoCompraParceladaDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
-import { formatarDataCurta, formatarMesCurto } from '@/utils/formatacao';
+import { formatarDataCompleta, formatarMesCurto } from '@/utils/formatacao';
 import { ControlePagamentoParcela } from './ControlePagamentoParcela';
 import styles from './ModalParcelasCompra.module.css';
 
@@ -39,6 +42,24 @@ function rolarAteAParcelaAtual(list: HTMLElement): void {
   const lead = current?.previousElementSibling;
   const anchor = lead instanceof HTMLElement ? lead : current;
   list.scrollTop = anchor ? anchor.offsetTop : 0;
+}
+
+function SeloQuitada({ quitada }: { quitada: boolean }) {
+  const { recente, encerrar } = useQuitacaoRecente(quitada);
+  if (!quitada) return null;
+
+  const terminarHalo = (event: AnimationEvent<HTMLSpanElement>) => {
+    if (event.target === event.currentTarget && event.animationName.includes('haloQuitada')) encerrar();
+  };
+
+  return (
+    <span className={juntarClasses(styles.quitada, recente && styles.quitadaAgora)} onAnimationEnd={terminarHalo}>
+      <Selo tom="positive">
+        <Check size={13} strokeWidth={2.5} aria-hidden="true" />
+        Quitada
+      </Selo>
+    </span>
+  );
 }
 
 function ResumoDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
@@ -75,10 +96,13 @@ function ResumoDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
         rotulo={`Parcelas pagas de ${purchase.descricao}`}
       />
 
-      <p className={styles.progress}>
-        <span className="tabular">{plano.parcelasPagas}</span> de <span className="tabular">{purchase.parcelas}</span>{' '}
-        {ehCompraAVista(purchase.parcelas) ? 'parcela paga' : 'parcelas pagas'}
-      </p>
+      <div className={styles.progressRow}>
+        <SeloQuitada quitada={settled} />
+        <p className={styles.progress}>
+          <span className="tabular">{plano.parcelasPagas}</span> de <span className="tabular">{purchase.parcelas}</span>{' '}
+          {ehCompraAVista(purchase.parcelas) ? 'parcela paga' : 'parcelas pagas'}
+        </p>
+      </div>
     </header>
   );
 }
@@ -101,12 +125,12 @@ function LinhaDaParcela({ plano, installment, emEspera, bloqueado, aoAlternar }:
         <span className={styles.monthLine}>
           <span className={`${styles.month} tabular`}>{formatarMesCurto(installment.mes)}</span>
           {atual ? (
-            <Selo tom={tomSituacaoParcela.ATUAL} ponto>
+            <Selo tom={tomSituacaoParcela.ATUAL} ponto pulsar>
               {rotuloSituacaoParcela.ATUAL}
             </Selo>
           ) : null}
         </span>
-        <span className={`${styles.dueDate} tabular`}>vence {formatarDataCurta(installment.dataVencimento)}</span>
+        <span className={`${styles.dueDate} tabular`}>Vence {formatarDataCompleta(installment.dataVencimento)}</span>
       </span>
 
       <span className={styles.value}>

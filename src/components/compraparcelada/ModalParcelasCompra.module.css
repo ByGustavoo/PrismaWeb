@@ -30,6 +30,76 @@
   margin: 0;
 }
 
+.progressRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.quitada {
+  display: inline-flex;
+  border-radius: var(--radius-xs);
+}
+
+.quitada svg {
+  flex-shrink: 0;
+}
+
+.quitadaAgora {
+  position: relative;
+  animation: surgirQuitada 560ms var(--ease-spring) both;
+}
+
+.quitadaAgora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: haloQuitada 900ms var(--ease-out) 180ms both;
+}
+
+.quitadaAgora path {
+  stroke-dasharray: 24;
+  animation: desenharCheck 380ms var(--ease-out) 240ms both;
+}
+
+@keyframes surgirQuitada {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes haloQuitada {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive) 45%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--positive) 0%, transparent);
+  }
+}
+
+@keyframes desenharCheck {
+  from {
+    stroke-dashoffset: 24;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quitadaAgora,
+  .quitadaAgora::after,
+  .quitadaAgora path {
+    animation: none;
+  }
+}
+
 .progress {
   margin: 0;
   max-width: none;
@@ -146,7 +216,7 @@
 .dueDate {
   font-size: var(--fs-xs);
   color: var(--text-muted);
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .value,

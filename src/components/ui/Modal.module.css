@@ -20,7 +20,37 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-overlay);
-  animation: rise var(--duration-base) var(--ease-out);
+  animation: rise 320ms var(--ease-spring);
+}
+
+.header,
+.content,
+.footer {
+  animation: entrarConteudo 220ms var(--ease-out) var(--atraso-conteudo) backwards;
+}
+
+.header {
+  --atraso-conteudo: 30ms;
+}
+
+.content {
+  --atraso-conteudo: 50ms;
+}
+
+.footer {
+  --atraso-conteudo: 70ms;
+}
+
+.fromOrigin .header {
+  --atraso-conteudo: 150ms;
+}
+
+.fromOrigin .content {
+  --atraso-conteudo: 200ms;
+}
+
+.fromOrigin .footer {
+  --atraso-conteudo: 250ms;
 }
 
 .panel:focus {
@@ -92,7 +122,7 @@
 
   .panel {
     max-height: calc(100dvh - var(--space-6) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    animation: subirFolha var(--duration-slow) var(--ease-out);
+    animation: subirFolha 300ms var(--ease-out);
   }
 
   .header {
@@ -128,7 +158,14 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
+    transform: translateY(40px) scale(0.9);
+  }
+}
+
+@keyframes entrarConteudo {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 

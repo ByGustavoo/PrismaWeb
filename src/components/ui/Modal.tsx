@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { X } from 'lucide-react';
 import { useTravarRolagem } from '@/hooks/useTravarRolagem';
 import { devolverFoco, manterTabDentro } from '@/utils/foco';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { Botao } from './Botao';
+import { abrirDaOrigem, sairDoModal } from './movimentoDoModal';
+import { elementoDeOrigem, liberarOrigemAtiva, marcarOrigemAtiva } from './origemDoModal';
 import styles from './Modal.module.css';
 
 interface ModalProps {
@@ -20,33 +22,33 @@ interface ModalProps {
   children: ReactNode;
 }
 
-const DURACAO_ABERTURA_DA_ORIGEM_MS = 460;
-const ESCALA_MINIMA_DA_ORIGEM = 0.24;
+interface Abertura {
+  origem: Element | null;
+}
+
+interface SaidaAnimadaProps {
+  overlayRef: RefObject<HTMLDivElement>;
+  abertura: Abertura;
+  children: ReactNode;
+}
+
 const LARGURA_MINIMA_ABERTURA_DA_ORIGEM_PX = 600;
 
-function abrirDaOrigem(panel: HTMLElement, overlay: HTMLElement | null, origem: DOMRect): Animation[] {
-  const target = panel.getBoundingClientRect();
-  if (target.width === 0 || target.height === 0) return [];
+function SaidaAnimada({ overlayRef, abertura, children }: SaidaAnimadaProps) {
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    const { origem } = abertura;
+    if (origem) marcarOrigemAtiva(origem, abertura);
+    if (!overlay) return;
 
-  const scale = Math.max(ESCALA_MINIMA_DA_ORIGEM, Math.min(1, origem.width / target.width, origem.height / target.height));
-  const dx = origem.left + origem.width / 2 - (target.left + target.width / 2);
-  const dy = origem.top + origem.height / 2 - (target.top + target.height / 2);
-  const easing = getComputedStyle(panel).getPropertyValue('--ease-out').trim() || 'ease-out';
+    return () => {
+      sairDoModal(overlay, () => {
+        if (origem) liberarOrigemAtiva(origem, abertura);
+      });
+    };
+  }, [overlayRef, abertura]);
 
-  const animations = [
-    panel.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0, offset: 0 },
-        { opacity: 1, offset: 0.35 },
-        { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 1 },
-      ],
-      { duration: DURACAO_ABERTURA_DA_ORIGEM_MS, easing },
-    ),
-  ];
-  if (overlay) {
-    animations.push(overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURACAO_ABERTURA_DA_ORIGEM_MS * 0.7, easing }));
-  }
-  return animations;
+  return children;
 }
 
 export function Modal({
@@ -64,6 +66,10 @@ export function Modal({
   const overlayRef = useRef<HTMLDivElement>(null);
   const origemRef = useRef(origem);
   origemRef.current = origem;
+  const aberturaRef = useRef<Abertura | null>(null);
+  if (aberto && aberturaRef.current === null) aberturaRef.current = { origem: elementoDeOrigem() };
+  if (!aberto) aberturaRef.current = null;
+  const abertura = aberturaRef.current;
   const fromOrigin =
     origem !== null &&
     window.innerWidth >= LARGURA_MINIMA_ABERTURA_DA_ORIGEM_PX &&
@@ -118,42 +124,44 @@ export function Modal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [aberto, aoFechar]);
 
-  if (!aberto) return null;
+  if (!aberto || !abertura) return null;
 
   return createPortal(
-    <div ref={overlayRef} className={juntarClasses(styles.overlay, fromOrigin && styles.fromOrigin)} onMouseDown={aoFechar}>
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descricao ? descriptionId : undefined}
-        tabIndex={-1}
-        className={juntarClasses(styles.panel, styles[tamanho])}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <header className={styles.header}>
-          <div>
-            <div className={styles.titleRow}>
-              <h2 className={styles.title} id={titleId}>
-                {titulo}
-              </h2>
-              {seloTitulo}
+    <SaidaAnimada overlayRef={overlayRef} abertura={abertura}>
+      <div ref={overlayRef} className={juntarClasses(styles.overlay, fromOrigin && styles.fromOrigin)} onMouseDown={aoFechar}>
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          aria-describedby={descricao ? descriptionId : undefined}
+          tabIndex={-1}
+          className={juntarClasses(styles.panel, styles[tamanho])}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <header className={styles.header}>
+            <div>
+              <div className={styles.titleRow}>
+                <h2 className={styles.title} id={titleId}>
+                  {titulo}
+                </h2>
+                {seloTitulo}
+              </div>
+              {descricao ? (
+                <p className={styles.description} id={descriptionId}>
+                  {descricao}
+                </p>
+              ) : null}
             </div>
-            {descricao ? (
-              <p className={styles.description} id={descriptionId}>
-                {descricao}
-              </p>
-            ) : null}
-          </div>
-          <Botao className="botao-fechar" variante="ghost" tamanho="sm" icone={X} onClick={aoFechar} aria-label="Fechar" />
-        </header>
+            <Botao className="botao-fechar" variante="ghost" tamanho="sm" icone={X} onClick={aoFechar} aria-label="Fechar" />
+          </header>
 
-        <div className={styles.content}>{children}</div>
+          <div className={styles.content}>{children}</div>
 
-        {rodape ? <footer className={styles.footer}>{rodape}</footer> : null}
+          {rodape ? <footer className={styles.footer}>{rodape}</footer> : null}
+        </div>
       </div>
-    </div>,
+    </SaidaAnimada>,
     document.body,
   );
 }

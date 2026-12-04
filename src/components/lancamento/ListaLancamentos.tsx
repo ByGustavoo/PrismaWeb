@@ -96,7 +96,7 @@ function CartaoLancamento({ transaction, indice, mostrarCategoria, aoEditar, aoE
   const Icon = iconePorTipo[transaction.tipo];
 
   return (
-    <li className={styles.card} style={{ '--i': indice } as CSSProperties}>
+    <li data-origem-modal className={styles.card} style={{ '--i': indice } as CSSProperties}>
       <button type="button" className={styles.open} onClick={() => aoEditar(transaction)}>
         <span className="visually-hidden">
           {acaoDeAbrir(transaction)} {transaction.descricao}
