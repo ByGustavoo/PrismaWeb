@@ -1,10 +1,14 @@
+import { useEffect, useRef } from 'react';
+import type { AnimationEvent, RefObject } from 'react';
 import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { Selo, Botao, BarraProgresso } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { ehCompraAVista } from '@/constants/compraparcelada/compraParcelada';
+import { useQuitacaoRecente } from '@/hooks/compraparcelada/useQuitacaoRecente';
 import type { CompraParceladaDTO, ParcelaDTO, PlanoCompraParceladaDTO } from '@/types';
 import { formatarDataCompleta, formatarMesCurto } from '@/utils/formatacao';
+import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './CartaoParcelamento.module.css';
 
 interface CartaoParcelamentoProps {
@@ -14,7 +18,34 @@ interface CartaoParcelamentoProps {
   aoAbrirParcelas: (plan: PlanoCompraParceladaDTO) => void;
 }
 
-function IdentificacaoDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
+const ESPERA_ROLAGEM_ATE_A_QUITACAO_MS = 650;
+
+function revelarCartaoQuitado(card: HTMLLIElement): boolean {
+  if (card.hasAttribute('data-origem-ativa')) return false;
+
+  const { top, bottom } = card.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) {
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.style.setProperty('--atraso-quitacao', `${ESPERA_ROLAGEM_ATE_A_QUITACAO_MS}ms`);
+    card.scrollIntoView({ block: 'center', behavior: reduzido ? 'auto' : 'smooth' });
+  }
+  return true;
+}
+
+function useRevelarQuitacao(cardRef: RefObject<HTMLLIElement>, recente: boolean) {
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!recente || !card || revelarCartaoQuitado(card)) return;
+
+    const observer = new MutationObserver(() => {
+      if (revelarCartaoQuitado(card)) observer.disconnect();
+    });
+    observer.observe(card, { attributes: true, attributeFilter: ['data-origem-ativa'] });
+    return () => observer.disconnect();
+  }, [cardRef, recente]);
+}
+
+function IdentificacaoDaCompra({ plano, acabouDeQuitar }: { plano: PlanoCompraParceladaDTO; acabouDeQuitar: boolean }) {
   const { compra: purchase } = plano;
 
   return (
@@ -23,7 +54,7 @@ function IdentificacaoDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
         <span className={styles.title}>{purchase.descricao}</span>
         {ehCompraAVista(purchase.parcelas) ? <Selo tom="neutral">À vista</Selo> : null}
         {plano.parcelasRestantes === 0 ? (
-          <Selo tom="positive" ponto>
+          <Selo tom="positive" ponto className={acabouDeQuitar ? styles.seloQuitou : undefined}>
             Quitada
           </Selo>
         ) : null}
@@ -136,11 +167,23 @@ export function CartaoParcelamento({ plano, aoEditar, aoExcluir, aoAbrirParcelas
   const { compra: purchase } = plano;
   const settled = plano.parcelasRestantes === 0;
   const lastInstallment = plano.cronograma[plano.cronograma.length - 1];
+  const cardRef = useRef<HTMLLIElement>(null);
+  const quitacao = useQuitacaoRecente(settled);
+  useRevelarQuitacao(cardRef, quitacao.recente);
+
+  const terminarQuitacao = (event: AnimationEvent<HTMLLIElement>) => {
+    if (event.target === event.currentTarget && event.animationName.includes('anelQuitacao')) quitacao.encerrar();
+  };
 
   return (
-    <li className={`${styles.card} card-hover-accent`}>
+    <li
+      ref={cardRef}
+      data-origem-modal
+      className={juntarClasses(styles.card, 'card-hover-accent', quitacao.recente && styles.quitou)}
+      onAnimationEnd={terminarQuitacao}
+    >
       <header className={styles.header}>
-        <IdentificacaoDaCompra plano={plano} />
+        <IdentificacaoDaCompra plano={plano} acabouDeQuitar={quitacao.recente} />
 
         <span className={styles.actions}>
           <Botao variante="ghost" tamanho="sm" icone={Pencil} aria-label={`Editar ${purchase.descricao}`} onClick={() => aoEditar(purchase)} />

@@ -17,6 +17,52 @@
   background-color: currentColor;
 }
 
+.pulsing {
+  position: relative;
+  animation: piscarPonto 1800ms var(--ease-out) infinite;
+}
+
+.pulsing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  animation: ondaPonto 1800ms var(--ease-out) infinite;
+}
+
+@keyframes piscarPonto {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes ondaPonto {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsing,
+  .pulsing::after {
+    animation: none;
+  }
+}
+
 .neutral {
   background-color: var(--neutral-soft);
   color: var(--text-muted);

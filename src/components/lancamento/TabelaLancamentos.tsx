@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { ArrowRight, ArrowUpDown, ChevronDown, ChevronUp, Layers, Pencil, Trash2, TrendingUp } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { Selo, Botao, CorpoTabela, CabecaTabela, Tabela, ContainerTabela, Celula, CelulaCabecalho, LinhaTabela } from '@/components/ui';
@@ -93,6 +93,11 @@ function AcoesDoLancamento({
   aoEditar: (transaction: LancamentoDTO) => void;
   aoExcluir: (transaction: LancamentoDTO) => void;
 }) {
+  const soNoBotao = (acao: (transaction: LancamentoDTO) => void) => (event: MouseEvent) => {
+    event.stopPropagation();
+    acao(transaction);
+  };
+
   if (transaction.parcela) {
     return (
       <Botao
@@ -101,7 +106,7 @@ function AcoesDoLancamento({
         icone={Layers}
         aria-label={`Ver as parcelas de ${transaction.descricao}`}
         title="Ver as parcelas da compra"
-        onClick={() => aoEditar(transaction)}
+        onClick={soNoBotao(aoEditar)}
       />
     );
   }
@@ -114,7 +119,7 @@ function AcoesDoLancamento({
         icone={TrendingUp}
         aria-label={`Ver o investimento de ${transaction.descricao}`}
         title="Ver o investimento"
-        onClick={() => aoEditar(transaction)}
+        onClick={soNoBotao(aoEditar)}
       />
     );
   }
@@ -126,7 +131,7 @@ function AcoesDoLancamento({
         tamanho="sm"
         icone={Pencil}
         aria-label={`Editar ${transaction.descricao}`}
-        onClick={() => aoEditar(transaction)}
+        onClick={soNoBotao(aoEditar)}
       />
       <Botao
         variante="ghost"
@@ -134,7 +139,7 @@ function AcoesDoLancamento({
         icone={Trash2}
         className={styles.delete}
         aria-label={`Excluir ${transaction.descricao}`}
-        onClick={() => aoExcluir(transaction)}
+        onClick={soNoBotao(aoExcluir)}
       />
     </>
   );
@@ -145,11 +150,17 @@ function LinhaLancamento({ transaction, indice, mostrarCategoria, aoEditar, aoEx
   const Icon = iconePorTipo[transaction.tipo];
 
   return (
-    <LinhaTabela interativo style={{ '--i': indice } as CSSProperties} onClick={() => aoEditar(transaction)}>
+    <LinhaTabela
+      interativo
+      data-origem-modal
+      className={styles.linha}
+      style={{ '--i': indice } as CSSProperties}
+      onClick={() => aoEditar(transaction)}
+    >
       <Celula className={`${styles.muted} ${styles.date} tabular`}>{formatarDataCurta(transaction.data)}</Celula>
 
-      <Celula onClick={(event) => event.stopPropagation()}>
-        <button type="button" className={styles.descriptionButton} onClick={() => aoEditar(transaction)}>
+      <Celula>
+        <button type="button" className={styles.descriptionButton}>
           <span className={`${styles.description} ${styles.umaLinha}`}>{transaction.descricao}</span>
           {nota ? <span className={styles.notes}>{nota}</span> : null}
         </button>
@@ -182,7 +193,7 @@ function LinhaLancamento({ transaction, indice, mostrarCategoria, aoEditar, aoEx
         </Selo>
       </Celula>
 
-      <Celula numerico onClick={(event) => event.stopPropagation()}>
+      <Celula numerico>
         <div className={styles.actions}>
           <AcoesDoLancamento transaction={transaction} aoEditar={aoEditar} aoExcluir={aoExcluir} />
         </div>

@@ -206,7 +206,8 @@ src/
 │                  useTravarRolagem, usePaletaGrafico, useContagem, useValidacaoFormulario,
 │                  useIndicadoresRolagem, useTabelaCabe, useLarguraEixoMoeda, useValorComAtraso,
 │                  useCatalogo, useCliqueFora, useReposicionarPopover) e de pacote:
-│                  fatura/usePagamentoFatura, compraparcelada/usePagamentoParcela, conta/useVersaoOrigens
+│                  fatura/usePagamentoFatura, compraparcelada/usePagamentoParcela,
+│                  compraparcelada/useQuitacaoRecente, conta/useVersaoOrigens
 ├── layouts/       LayoutAplicacao (sidebar + header + conteudo)
 ├── pages/         <pacote>/Pagina*: dashboard, lancamento, conta, cartao, fatura, compraparcelada,
 │                  investimento, orcamento, recorrente, previsao, meta, relatorio, configuracao, erro (404)
@@ -457,6 +458,26 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
   `useIndicadoresRolagem`. Abaixo de 1100px tudo empilha. O registro embutido: abaixo de 480px vira uma
   coluna; quando o botao desce para linha propria (abaixo de 700px), leva `--space-2` de margem alem do
   `gap`, senao parecia colado no ultimo campo.
+- **O modal abre e fecha no centro, rapido e visivel** (pedido do usuario), em todo `Modal`, inclusive o
+  `DialogoConfirmacao` da lixeira: abre de 40px abaixo e 0,9 com
+  `--ease-spring` em 320 ms (passa um pouco de 1 e assenta) e o conteudo entra em cascata (cabecalho,
+  corpo e rodape, 30/50/70 ms, 220 ms); fecha descendo 24px ate 0,92 e apagando em 220 ms com
+  `cubic-bezier(0.4, 0, 0.2, 1)`. O usuario pediu "mais marcante" duas vezes: a subida de 12px de 0,98 e
+  o zoom de 0,94 passaram despercebidos. Com `--ease-in` a saida parecia corte seco. Abaixo de 600px a folha sobe em 300 ms e desce em 220 ms. **Nao reintroduza o
+  modal crescendo do cartao ou da linha clicada e voltando para ele**: foi feito e recusado ("abre no
+  meio e fecha no meio"); so a chegada pelo aviso em Metas (`origem` explicita) ainda cresce do cartao.
+  O elemento clicado continua marcado: quem tem `data-origem-modal` (cartao de compra parcelada, linha
+  da tabela e cartao de Lancamentos) recebe `data-origem-ativa` enquanto o modal existe (linha em
+  `--accent-soft`, cartao com o destaque do hover), por `elementoDeOrigem`
+  (`components/ui/origemDoModal.ts`, ultimo `pointerdown` ate 1,5 s antes ou o foco). **A saida e uma
+  copia**: os quatro detalhes devolvem `null` ao fechar, entao a camada `SaidaAnimada` do `Modal` clona
+  o overlay na limpeza do layout effect, ainda no DOM, copia rolagens e valores de campo, adianta as
+  animacoes de CSS da copia ate o fim e a anima por Web Animations (`movimentoDoModal.ts`), `inert` e
+  uma camada abaixo do `--z-modal`, para um modal novo ficar por cima. Overlay ainda conectado no
+  microtask e o ensaio do `StrictMode`, e a copia e descartada. Sob movimento reduzido nao ha copia.
+- **Travar a rolagem nao mexe na pagina**: `useTravarRolagem` poe `scrollbar-gutter: stable` no `html`
+  quando a pagina tem barra, entao a barra vira um vao do mesmo tamanho e volta no mesmo lugar. Sem
+  isso a pagina andava 5px ao abrir e dava uma "tremida" no fim do fechamento, apontada pelo usuario.
 - **Registro embutido, nunca segundo modal**: dois paineis empilhados disputariam a trava de Tab e o
   Escape. Pelo mesmo motivo "Editar" e "Excluir" fecham o detalhe antes de abrir o painel seguinte.
 - **Modal de detalhe le pelo id, nao por retrato** (`detailId` em Metas, `scheduleId` em Parcelamentos,
@@ -711,6 +732,13 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
 - **Filtros de categoria e conta saem do catalogo** (`useCatalogo`), e nao dos lancamentos carregados:
   com 8 na tela, a lista de opcoes ficaria incompleta. Categorias seguem o tipo da tela. Origem
   inativa nao aparece no filtro (o catalogo so traz as ativas).
+- **Clicar na linha abre o lancamento** (cursor de mao na linha toda). O clique com mouse acende a linha
+  em `--accent-soft`, que fica acesa enquanto o formulario esta aberto (ver "O modal abre e fecha no
+  centro"). **A linha inteira responde, sem zona morta**: so a `LinhaTabela` tem `onClick`; o botao da
+  descricao nao tem handler proprio (o clique dele, inclusive o Enter do teclado, sobe ate a linha), e na
+  coluna de acoes quem para a propagacao sao os botoes (`soNoBotao`), nunca a celula. Antes as celulas
+  de descricao e de acoes paravam o clique, e acima e abaixo do texto (a linha estica ate 60px) e ao lado
+  dos icones nada acontecia: o usuario precisava clicar duas ou tres vezes.
 - **`?editar=<id>` busca pelo id** (`GET /lancamentos/{id}`, `lancamentoService.buscar`) quando o
   lancamento nao esta na pagina carregada.
 - **Lancamento gerado nao se edita nem exclui** (`ehLancamentoGerado`; `PUT`/`DELETE` respondem `409`):
@@ -795,6 +823,13 @@ cartoes sao cadastro; faturas e parcelamentos sao leitura calculada, exceto o ca
   e o numero so difere do card por despesa lancada direto no cartao. Nao volte ao "Total mensal em parcelas" pela `parcelaAtual` de cada compra:
   deixava a compra a vista de fora (R$ 223,71 a menos que a fatura, apontado pelo usuario) e, entre
   fechamento e vencimento, misturava parcelas de dois meses.
+- **"Atual" pisca**: no cronograma o selo da parcela atual leva `pulsar` no `Selo` (o ponto respira e
+  solta uma onda, 1,8 s em laco; parado sob movimento reduzido).
+- **Quitar comemora, uma vez, na transicao** (`useQuitacaoRecente`: so quando a compra passa a
+  quitada, nunca ao carregar ja quitada). No modal surge o selo "Quitada" com o check se desenhando e um
+  halo verde. No cartao, borda e anel em `--positive` e o selo "Quitada" saltando, **pausados enquanto o
+  cartao tem `data-origem-ativa`**: tocam depois que o modal fecha. Quitada, a compra
+  muda de lugar na lista; se o cartao ficou fora da tela, ele rola ate o centro antes de comemorar.
 - **Hierarquia do progresso**: "Parcela 3 de 10" em destaque, "8 restantes" num selo de acento e
   "2 pagas — Última parcela em Abr/2027" menor.
 - **Todo cartao de compra tem a mesma altura**: `grid-auto-rows: 1fr` sem `align-items: start`, valores

@@ -1,4 +1,5 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -6,6 +7,68 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background-color: var(--surface);
+}
+
+.quitou {
+  --atraso-quitacao: 120ms;
+}
+
+.quitou::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--positive);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: anelQuitacao 1200ms var(--ease-out) var(--atraso-quitacao) both;
+}
+
+.seloQuitou {
+  animation: surgirSeloQuitada 560ms var(--ease-spring) calc(var(--atraso-quitacao) + 80ms) both;
+}
+
+.quitou[data-origem-ativa]::after,
+.quitou[data-origem-ativa] .seloQuitou {
+  animation-play-state: paused;
+}
+
+@keyframes anelQuitacao {
+  0% {
+    opacity: 0;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive) 40%, transparent);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--positive) 0%, transparent);
+  }
+
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--positive) 0%, transparent);
+  }
+}
+
+@keyframes surgirSeloQuitada {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quitou::after,
+  .seloQuitou {
+    animation: none;
+  }
+
+  .quitou::after {
+    opacity: 0;
+  }
 }
 
 .header {

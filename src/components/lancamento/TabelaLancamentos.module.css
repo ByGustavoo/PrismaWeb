@@ -2,6 +2,21 @@
   min-width: 760px;
 }
 
+.table .linha {
+  transition: background-color var(--duration-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .table .linha:active {
+    background-color: var(--accent-soft);
+    transition-duration: var(--duration-fast);
+  }
+}
+
+.table .linha[data-origem-ativa] {
+  background-color: var(--accent-soft);
+}
+
 .date {
   white-space: nowrap;
 }

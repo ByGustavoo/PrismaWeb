@@ -19,6 +19,11 @@
   border-color: var(--border-strong);
 }
 
+.card[data-origem-ativa] {
+  border-color: var(--accent);
+  transition-duration: var(--duration-base);
+}
+
 @media (hover: hover) {
   .card:hover {
     border-color: var(--border-strong);

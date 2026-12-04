@@ -206,7 +206,8 @@ table {
     transform var(--duration-base) var(--ease-out);
 }
 
-.card-hover-accent:focus-within {
+.card-hover-accent:focus-within,
+.card-hover-accent[data-origem-ativa] {
   border-color: var(--accent);
   box-shadow: var(--shadow-accent);
 }
