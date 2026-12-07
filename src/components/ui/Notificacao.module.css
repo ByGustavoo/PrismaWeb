@@ -265,12 +265,24 @@
 }
 
 .leaving {
+  position: relative;
+  width: var(--largura-saida);
+  height: var(--altura-saida);
+  padding-bottom: 0;
   pointer-events: none;
-  animation: fecharEspaco 300ms var(--ease-out) 120ms forwards;
+  animation: fecharEspaco 300ms cubic-bezier(0.65, 0, 0.35, 1) 160ms forwards;
+}
+
+.leaving .clip {
+  position: absolute;
+  right: 0;
+  bottom: var(--space-3);
+  left: 0;
 }
 
 .leaving .toast {
-  animation: sairNotificacao 260ms var(--ease-in) forwards;
+  translate: 0 var(--elevacao-saida);
+  animation: sairNotificacao 300ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 @keyframes abrirEspaco {
@@ -386,24 +398,25 @@
 }
 
 @keyframes sairNotificacao {
-  from {
+  0% {
     opacity: calc(1 - var(--deslize-fracao, 0));
     transform: translateX(var(--deslize, 0px));
   }
-  to {
+  55% {
+    opacity: calc(1 - var(--deslize-fracao, 0));
+  }
+  100% {
     opacity: 0;
-    transform: translateX(calc(var(--deslize, 0px) + 60%)) scale(0.98);
+    transform: translateX(calc(var(--deslize, 0px) + 100% + var(--space-8))) scale(0.96);
   }
 }
 
 @keyframes fecharEspaco {
   from {
-    grid-template-rows: 1fr;
-    padding-bottom: var(--space-3);
+    height: var(--altura-saida);
   }
   to {
-    grid-template-rows: 0fr;
-    padding-bottom: 0;
+    height: 0;
   }
 }
 

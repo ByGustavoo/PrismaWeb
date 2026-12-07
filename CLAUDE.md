@@ -1209,10 +1209,17 @@ Toda confirmacao ou falha passa por `useNotificacoes()` (`ProvedorNotificacoes`)
   gesto no icone: o check do sucesso e o X do erro se desenham (`stroke-dasharray` do comprimento do
   traco, `--comprimento-traco`) e o erro treme o selo; o triangulo do aviso balanca; o "i" sobe.
   Mensagem repetida (`versao`) remonta o selo e acende um contorno no tom (`.pulse`).
-- **Saida animada** por `DURACAO_SAIDA_NOTIFICACAO_MS` (500 ms): o cartao acelera para a direita
-  (`--ease-in`, 260 ms) e a linha colapsa por `grid-template-rows` de 120 a 420 ms (o espaco entre
-  cartoes e `padding` do item, nao `gap`). A remocao fica depois do fim do colapso: antes, removia aos
-  360 ms com o colapso ainda no meio, e a pilha saltava.
+- **Saida animada** por `DURACAO_SAIDA_NOTIFICACAO_MS` (560 ms): um movimento so, sem recuo, que
+  acelera para fora da tela (`translateX(100% + --space-8)`, 0,96) em 300 ms com
+  `cubic-bezier(0.4, 0, 1, 1)`, andando desde o primeiro quadro; a opacidade fica cheia ate 55% e cai
+  perto da borda. Um recuo de 8px antes da arrancada foi feito e recusado ("ta parando no meio"): o
+  cartao ficava ~100 ms indo e parado antes de sair. **A saida e em linha reta** (pedido do usuario): `useMedidaSaida` mede o item antes de aplicar `.leaving` e grava
+  `--largura-saida`, `--altura-saida` e `--elevacao-saida` (os 2px do hover, se o mouse estava em
+  cima); na saida o `.clip` fica absoluto a `--space-3` da base do item, que nao se move, e a linha
+  colapsa pela `height` medida, de 180 a 480 ms. Preso ao fluxo, o cartao ia junto com a linha: no topo
+  dela afundava 80px na diagonal sobre o vizinho; com `flex-end` ainda subia ~10px, porque a
+  interpolacao de `grid-template-rows` com `padding` nao mantem a base. Com `--ease-in` puro ele
+  ficava ~100 ms parado depois do clique. A remocao fica depois do fim do colapso, senao a pilha salta.
 - **Acessibilidade**: lista `aria-live="polite"`, erro `role="alert"`, os demais `role="status"`, tipo
   lido antes do titulo. Fechar pelo botao leva o foco a notificacao seguinte ou ao `<main>`.
 - **A pilha vai por portal para o `body`**: o `#root` tem `isolation: isolate`, e dentro dele o

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
@@ -40,11 +40,41 @@ interface ItemNotificacaoProps {
   aoDispensar: (id: string) => void;
 }
 
+interface MedidaSaida {
+  largura: number;
+  altura: number;
+  elevado: boolean;
+}
+
+function useMedidaSaida(saindo: boolean) {
+  const itemRef = useRef<HTMLLIElement>(null);
+  const [medida, setMedida] = useState<MedidaSaida | null>(null);
+
+  useLayoutEffect(() => {
+    const item = itemRef.current;
+    if (!saindo || medida || !item) return;
+    const { width, height } = item.getBoundingClientRect();
+    setMedida({ largura: width, altura: height, elevado: Boolean(item.querySelector(':hover')) });
+  }, [saindo, medida]);
+
+  return { itemRef, medida };
+}
+
+function estiloDaSaida(medida: MedidaSaida | null): CSSProperties {
+  if (!medida) return {};
+  return {
+    '--largura-saida': `${medida.largura}px`,
+    '--altura-saida': `${medida.altura}px`,
+    '--elevacao-saida': medida.elevado ? '-2px' : '0px',
+  } as CSSProperties;
+}
+
 export function ItemNotificacao({ notificacao, pausado, aoDispensar }: ItemNotificacaoProps) {
   const { id, titulo, descricao, variante, duracao, versao, saindo } = notificacao;
   const Icon = iconePorVariante[variante];
   const [pressionado, setPressionado] = useState(false);
   const [deslize, setDeslize] = useState(0);
+  const { itemRef, medida } = useMedidaSaida(saindo);
   const restante = useRef(duracao);
   const origemToque = useRef<number | null>(null);
   const parado = pausado || pressionado || saindo;
@@ -101,11 +131,13 @@ export function ItemNotificacao({ notificacao, pausado, aoDispensar }: ItemNotif
   const estiloItem = {
     '--deslize': `${deslize}px`,
     '--deslize-fracao': Math.min(deslize / (DISTANCIA_DESLIZE_DISPENSA_PX * 4), 0.5),
+    ...estiloDaSaida(medida),
   } as CSSProperties;
 
   return (
     <li
-      className={juntarClasses(styles.item, saindo && styles.leaving)}
+      ref={itemRef}
+      className={juntarClasses(styles.item, saindo && medida && styles.leaving)}
       style={estiloItem}
       data-saindo={saindo || undefined}
     >
