@@ -26,10 +26,28 @@ PrismaAPI desde a `v1.0.14`; uma API anterior a ela quebra a tela de Lancamentos
 opcoes proprias (metas 7, 15 ou 30 dias; investimentos 15, 30 ou 60, PRM-68) estao no PrismaAPI desde a
 `v1.0.17`; numa API anterior, escolher 7 dias em metas responde `400`. O `GET /simulacoes/compra`, o
 `comprasCartao` da previsao e a tela `SIMULACAO_COMPRA` (PRM-71) saem juntos nos dois projetos: publique a
-API antes do frontend, senao a coluna Cartao da Previsao fica sem valor e "Posso comprar?" responde erro. Ao mudar um tipo em
+API antes do frontend, senao a coluna Cartao da Previsao fica sem valor e "Posso comprar?" responde erro.
+A faixa "Livre para gastar" do Dashboard (PRM-73) le `livreParaGastar`, que o PrismaAPI passa a mandar na
+PRM-72 de la; numa API anterior a faixa so nao aparece. Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
+
+## Antes de mudar qualquer tela
+
+**Primeiro a imagem, depois o codigo** (pedido do usuario em 14 de Dezembro de 2026). Tela nova, campo,
+filtro, botao ou texto adicionado, alterado ou removido: gere imagens com as ideias de como a tela vai
+ficar, numeradas, e espere a escolha. Texto e desenho em ASCII foram recusados ("nao consigo visualizar").
+
+- Imagem da tela inteira, com menu e header, em 1920x903 e no tema escuro (mais o claro), com tokens,
+  fontes e icones do projeto. Nada disso entra no repositorio: o trabalho fica no scratchpad.
+- Tela que ja existe: abra o app de desenvolvimento (Vite 5180, API 9017) num Chrome headless com perfil
+  proprio, injete a ideia e fotografe por CDP. Tela nova: HTML a parte com os tokens de `tokens.css`.
+- Entrega em `Downloads/Prisma-ideias-<assunto>/` (`ideia-N.png` e `ideias.html`), aberta no Chrome do
+  usuario, com uma tabela de ponto forte e ponto fraco e a recomendacao.
+- Mistura pedida ("a 5 com o titulo da 3") vira imagem nova antes do codigo. Foi assim que "Posso
+  comprar?" chegou a ideia 9, entre onze.
+- Escolhida a ideia, registre aqui o arranjo aprovado e os recusados.
 
 ## Comandos
 
@@ -59,8 +77,9 @@ manda ao servidor (`components/lancamento/consulta.test.ts`), a regra dos numero
 meses que Cartoes e Faturas mandam ao servidor (`constants/fatura/fatura.test.ts`) e o limite
 comprometido e disponivel dos cartoes (`constants/cartao/cartao.test.ts`), o eixo redondo dos
 graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso comprar?"
-(`components/simulacao/resposta.test.ts`) e o lugar do rotulo "Quero manter" no grafico dela
-(`components/simulacao/lugarDoRotulo.test.ts`). A CI ainda nao
+(`components/simulacao/resposta.test.ts`), o lugar do rotulo "Quero manter" no grafico dela
+(`components/simulacao/lugarDoRotulo.test.ts`) e os trechos e textos de "Livre para gastar"
+(`components/dashboard/contaDoLivre.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -184,7 +203,8 @@ src/
 │   ├── erro/      MolduraDeErro, SerieInterrompida (cena), LimiteDeErro, TelaDeFalha, FalhaNaTela
 │   ├── aviso/     PainelAvisos (sino), PainelPreferenciasAvisos
 │   ├── tela/      PainelTelas, TelaOculta
-│   ├── dashboard/ PainelSaldo, BlocoIndicador, GraficoFluxoCaixa, DistribuicaoCategorias,
+│   ├── dashboard/ PainelSaldo, LivreParaGastar (faixa do mes corrente), contaDoLivre (trechos e textos dela),
+│   │              BlocoIndicador, GraficoFluxoCaixa, DistribuicaoCategorias,
 │   │              CalendarioGastos, UltimosLancamentos
 │   ├── lancamento/ FiltrosLancamentos, TabelaLancamentos, ListaLancamentos (cartoes),
 │   │              OrdenacaoLancamentos (ordenar dos cartoes), medidaFiltros (largura da linha de filtros),
@@ -653,6 +673,21 @@ preenchimento, recusa o futuro onde ele nao cabe e para em `DATA_MAXIMA` (2100, 
   vira "Fatura de Dezembro de 2026" em vez de "Fatura do mês". Mes passado e fatura aberta quitada
   ("Paga até agora") continuam no proprio mes. Pedido do usuario depois de ver "R$ 0,00 — Vence em 5
   de Dezembro" com a fatura de novembro paga.
+- **"Livre para gastar" e uma faixa entre o painel de saldo e os quatro blocos** (PRM-73), so quando o
+  periodo e exatamente o mes corrente (`livreParaGastar` so vem nesse caso). Arranjo escolhido pelo usuario
+  entre sete imagens (a "ideia 7"): a esquerda, o valor, quanto da por dia e a ajuda; a direita, a conta por
+  extenso ("Saldo de hoje + A receber − Comprometido = Livre"), a barra e a legenda. As duas colunas repetem
+  a grade do `PainelSaldo`, e a faixa tem 146px para os quatro blocos caberem inteiros em 1920x903.
+  Recusados: a conta apagada no rodape, faixa numa linha so, cartao ao lado do saldo (encolhia o grafico),
+  degraus e duas barras.
+  - A conta e do servidor. Fatura desconta no mes em que vence, entao compra no credito nao diminui o valor
+    de hoje: por isso "Em Janeiro vencem R$ X em faturas, fora desta conta". O gasto variavel da Previsao nao
+    entra, porque e ele que sai do valor livre; a ajuda diz as duas coisas.
+  - A legenda nao acompanha a largura dos trechos (um trecho de 1% espremia o texto), trecho zerado nao
+    aparece e cada item leva a tela dele, se nao estiver oculta. Passar o mouse apaga os outros trechos.
+  - Faltando dinheiro, o titulo vira "Falta para fechar Dezembro", em vermelho, sem valor por dia.
+  - Trocar de mes recolhe a faixa (`grid-template-rows`), para o resto da tela nao saltar. Ela se arruma pela
+    propria largura: duas colunas a partir de 880px de conteudo e, abaixo de 560px, a conta vira lista.
 - **A janela dos graficos nao e sempre o periodo**: mes unico desenha os cinco anteriores como contexto;
   periodo de varios meses e a propria janela. Vale tambem para o `CalendarioGastos`.
 - **O patrimonio fica no painel de saldo, abaixo da variacao** (`DashboardResponseDTO.patrimonio`, saldo do

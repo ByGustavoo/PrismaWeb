@@ -40,6 +40,11 @@ const formatadorDataCompleta = new Intl.DateTimeFormat(LOCALIDADE, {
   year: 'numeric',
 });
 
+const formatadorDiaEMes = new Intl.DateTimeFormat(LOCALIDADE, {
+  day: 'numeric',
+  month: 'long',
+});
+
 const formatadorMesAno = new Intl.DateTimeFormat(LOCALIDADE, {
   month: 'long',
   year: 'numeric',
@@ -137,6 +142,13 @@ export function formatarDataCompleta(isoDate: string): string {
   return formatarDataPorExtenso(deDataISO(isoDate));
 }
 
+export function formatarDiaEMes(isoDate: string): string {
+  return formatadorDiaEMes
+    .formatToParts(deDataISO(isoDate))
+    .map((part) => (part.type === 'month' ? capitalizar(part.value) : part.value))
+    .join('');
+}
+
 export function formatarVersao(versao: string): string {
   return versao.replace(/^v(?=\d)/i, '');
 }
@@ -157,6 +169,10 @@ export function formatarHora(value: Date = new Date()): string {
 export function formatarRotuloMes(month: string): string {
   const [year, monthNumber] = month.split('-').map(Number);
   return formatadorMesAno.format(new Date(year ?? 1970, (monthNumber ?? 1) - 1, 1));
+}
+
+export function formatarNomeMes(month: string): string {
+  return capitalizar(formatarRotuloMes(month)).replace(/ de \d{4}$/, '');
 }
 
 export function formatarMesCurto(month: string): string {

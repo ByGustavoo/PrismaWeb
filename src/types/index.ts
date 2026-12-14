@@ -22,6 +22,7 @@ export type { FaturaResponseDTO } from './dto/dashboard/fatura/FaturaResponseDTO
 export type { FluxoResponseDTO } from './dto/dashboard/fluxo/FluxoResponseDTO';
 export type { GastoCategoriaResponseDTO } from './dto/dashboard/gasto/categoria/GastoCategoriaResponseDTO';
 export type { GastoDiarioResponseDTO } from './dto/dashboard/gasto/diario/GastoDiarioResponseDTO';
+export type { LivreParaGastarResponseDTO } from './dto/dashboard/livre/LivreParaGastarResponseDTO';
 export type { SaldoResponseDTO } from './dto/dashboard/saldo/SaldoResponseDTO';
 export type { VariacaoResponseDTO } from './dto/dashboard/variacao/VariacaoResponseDTO';
 export type { ErrorResponseDTO } from './dto/erro/ErrorResponseDTO';
