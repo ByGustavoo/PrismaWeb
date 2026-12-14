@@ -1,14 +1,23 @@
 import { useId, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleHelp, CreditCard } from 'lucide-react';
+import { CircleHelp, CreditCard, SlidersHorizontal } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { Botao } from '@/components/ui';
+import { caminhos } from '@/routes/caminhos';
 import { useTelas } from '@/providers/ProvedorTelas';
 import type { LivreParaGastarResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
-import { mesDasProximasFaturas, notaDosDias, tituloDoLivre, trechosComprometidos } from './contaDoLivre';
-import type { ChaveTrecho, TrechoComprometido } from './contaDoLivre';
+import {
+  mesDasProximasFaturas,
+  notaDoLimite,
+  rotuloDosDias,
+  seguePeloLimite,
+  termosDaConta,
+  tituloDoLivre,
+  trechosDaConta,
+} from './contaDoLivre';
+import type { ChaveTrecho, TrechoDaConta } from './contaDoLivre';
 import { ModalContaDoLivre } from './ModalContaDoLivre';
 import styles from './LivreParaGastar.module.css';
 
@@ -33,43 +42,34 @@ function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
   const titleId = useId();
   const [explanationOpen, setExplanationOpen] = useState(false);
   const [destaque, setDestaque] = useState<ChaveTrecho | null>(null);
-  const trechos = trechosComprometidos(livre);
+  const trechos = trechosDaConta(livre);
 
   return (
     <section className={`${styles.panel} card-hover-accent`} aria-labelledby={titleId}>
-      <div className={styles.layout}>
-        <div className={styles.summary}>
-          <h2 id={titleId} className={styles.title}>
-            {tituloDoLivre(livre)}
-          </h2>
-          <ValorMonetario
-            valor={Math.abs(livre.valor)}
-            tom={livre.valor > 0 ? 'positive' : livre.valor < 0 ? 'negative' : 'default'}
-            tamanho="xl"
-            animar
-            contarAoAparecer
-          />
-          <p className={styles.daily}>
-            {livre.porDia !== undefined ? <ValorMonetario valor={livre.porDia} animar /> : null}
-            <span>{notaDosDias(livre)}</span>
-          </p>
-        </div>
+      <h2 id={titleId} className="visually-hidden">
+        Livre para gastar
+      </h2>
 
-        <Botao
-          className={styles.explain}
-          variante="secondary"
-          tamanho="sm"
-          icone={CircleHelp}
-          aria-haspopup="dialog"
-          onClick={() => setExplanationOpen(true)}
-        >
-          Entenda a conta
-        </Botao>
+      <div className={styles.layout}>
+        <ResumoDoLivre livre={livre} />
 
         <div className={styles.breakdown}>
-          <ContaEscrita livre={livre} />
-          <BarraDoLivre trechos={trechos} livre={Math.max(livre.valor, 0)} destaque={destaque} />
-          <LegendaDoLivre livre={livre} trechos={trechos} aoDestacar={setDestaque} />
+          <div className={styles.account}>
+            <ContaEscrita livre={livre} />
+            <Botao
+              className={styles.explain}
+              variante="secondary"
+              tamanho="sm"
+              icone={CircleHelp}
+              aria-haspopup="dialog"
+              onClick={() => setExplanationOpen(true)}
+            >
+              Entenda a conta
+            </Botao>
+            <BarraDoLivre trechos={trechos} destaque={destaque} />
+            <LegendaDoLivre livre={livre} trechos={trechos} aoDestacar={setDestaque} />
+            <NotasDoLivre livre={livre} />
+          </div>
         </div>
       </div>
 
@@ -78,46 +78,64 @@ function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
   );
 }
 
-function ContaEscrita({ livre }: { livre: LivreParaGastarResponseDTO }) {
-  const faltando = livre.valor < 0;
-
+function ResumoDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
   return (
-    <dl className={styles.equation}>
-      <div className={styles.term}>
-        <dt>Saldo de hoje</dt>
-        <dd>
-          <ValorMonetario valor={livre.saldoAtual} tom={livre.saldoAtual < 0 ? 'negative' : 'default'} animar />
-        </dd>
-      </div>
-      <div className={styles.term} data-operador="+">
-        <dt>A receber</dt>
-        <dd>
-          <ValorMonetario valor={livre.receitas} animar />
-        </dd>
-      </div>
-      <div className={styles.term} data-operador="−">
-        <dt>Comprometido</dt>
-        <dd>
-          <ValorMonetario valor={livre.comprometido} animar />
-        </dd>
-      </div>
-      <div className={juntarClasses(styles.term, styles.result)} data-operador="=">
-        <dt>{faltando ? 'Falta' : 'Livre'}</dt>
-        <dd>
-          <ValorMonetario valor={livre.valor} tom={faltando ? 'negative' : livre.valor > 0 ? 'positive' : 'default'} animar />
-        </dd>
-      </div>
+    <dl className={styles.summary}>
+      <LinhaDoResumo rotulo="Dias que faltam no mês">
+        <span className={styles.days}>
+          <span className={juntarClasses('tabular', styles.figure)}>{livre.diasRestantes}</span>
+          {rotuloDosDias(livre)}
+        </span>
+      </LinhaDoResumo>
+      <LinhaDoResumo rotulo="Dá para gastar por dia">
+        <ValorMonetario className={styles.figure} valor={livre.porDia ?? 0} animar contarAoAparecer />
+      </LinhaDoResumo>
+      <LinhaDoResumo rotulo={tituloDoLivre(livre)}>
+        <ValorMonetario
+          className={styles.figure}
+          valor={Math.abs(livre.valor)}
+          tom={livre.valor > 0 ? 'positive' : livre.valor < 0 ? 'negative' : 'default'}
+          animar
+          contarAoAparecer
+        />
+      </LinhaDoResumo>
     </dl>
   );
 }
 
-interface BarraDoLivreProps {
-  trechos: TrechoComprometido[];
-  livre: number;
-  destaque: ChaveTrecho | null;
+function LinhaDoResumo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div className={styles.line}>
+      <dt>{rotulo}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
 }
 
-function BarraDoLivre({ trechos, livre, destaque }: BarraDoLivreProps) {
+function ContaEscrita({ livre }: { livre: LivreParaGastarResponseDTO }) {
+  return (
+    <dl className={styles.equation}>
+      {termosDaConta(livre).map(({ rotulo, valor, operador }) => (
+        <div
+          key={operador ? `${operador}${rotulo}` : 'base'}
+          className={juntarClasses(styles.term, operador === '=' && styles.result)}
+          data-operador={operador}
+        >
+          <dt>{rotulo}</dt>
+          <dd>
+            <ValorMonetario
+              valor={valor}
+              tom={valor < 0 ? 'negative' : operador === '=' && valor > 0 ? 'positive' : 'default'}
+              animar
+            />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function BarraDoLivre({ trechos, destaque }: { trechos: TrechoDaConta[]; destaque: ChaveTrecho | null }) {
   return (
     <div className={styles.bar} data-destaque={destaque !== null} aria-hidden="true">
       {trechos.map((trecho) => (
@@ -129,50 +147,63 @@ function BarraDoLivre({ trechos, livre, destaque }: BarraDoLivreProps) {
           style={{ '--parte': trecho.valor } as CSSProperties}
         />
       ))}
-      {livre > 0 ? (
-        <span className={styles.segment} data-trecho="livre" style={{ '--parte': livre } as CSSProperties} />
-      ) : null}
     </div>
   );
 }
 
 interface LegendaDoLivreProps {
   livre: LivreParaGastarResponseDTO;
-  trechos: TrechoComprometido[];
+  trechos: TrechoDaConta[];
   aoDestacar: (chave: ChaveTrecho | null) => void;
 }
 
 function LegendaDoLivre({ livre, trechos, aoDestacar }: LegendaDoLivreProps) {
   const { estaOculto } = useTelas();
+  const peloLimite = seguePeloLimite(livre);
+  const itens = peloLimite ? trechos : trechos.filter((trecho) => trecho.chave !== 'livre');
+
+  if (itens.length === 0) {
+    return <p className={juntarClasses(styles.note, styles.items)}>Nada comprometido até o fim do mês</p>;
+  }
 
   return (
-    <div className={styles.legend}>
-      {trechos.length > 0 ? (
-        <ul className={styles.items}>
-          {trechos.map((trecho) => (
-            <li key={trecho.chave} onPointerEnter={() => aoDestacar(trecho.chave)} onPointerLeave={() => aoDestacar(null)}>
-              {estaOculto(trecho.destino) ? (
-                <span className={styles.item}>
-                  <ItemDaLegenda trecho={trecho} />
-                </span>
-              ) : (
-                <Link
-                  className={styles.item}
-                  to={trecho.destino}
-                  onFocus={() => aoDestacar(trecho.chave)}
-                  onBlur={() => aoDestacar(null)}
-                >
-                  <ItemDaLegenda trecho={trecho} />
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.note}>Nada comprometido até o fim do mês</p>
-      )}
+    <ul className={styles.items}>
+      {itens.map((trecho) => (
+        <li key={trecho.chave} onPointerEnter={() => aoDestacar(trecho.chave)} onPointerLeave={() => aoDestacar(null)}>
+          {trecho.destino && !estaOculto(trecho.destino) ? (
+            <Link
+              className={styles.item}
+              to={trecho.destino}
+              onFocus={() => aoDestacar(trecho.chave)}
+              onBlur={() => aoDestacar(null)}
+            >
+              <ItemDaLegenda trecho={trecho} comValor />
+            </Link>
+          ) : (
+            <span className={styles.item}>
+              <ItemDaLegenda trecho={trecho} comValor={!peloLimite} />
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-      {livre.proximasFaturas > 0 ? (
+function ItemDaLegenda({ trecho, comValor }: { trecho: TrechoDaConta; comValor: boolean }) {
+  return (
+    <>
+      <span className={styles.marker} data-trecho={trecho.chave} aria-hidden="true" />
+      <span className={styles.name}>{trecho.rotulo}</span>
+      {comValor ? <ValorMonetario valor={trecho.valor} tamanho="sm" /> : null}
+    </>
+  );
+}
+
+function NotasDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
+  return (
+    <div className={styles.notes}>
+      {!seguePeloLimite(livre) && livre.proximasFaturas > 0 ? (
         <p className={juntarClasses(styles.note, styles.next)}>
           <CreditCard size={14} strokeWidth={2} aria-hidden="true" />
           <span>
@@ -181,16 +212,10 @@ function LegendaDoLivre({ livre, trechos, aoDestacar }: LegendaDoLivreProps) {
           </span>
         </p>
       ) : null}
+      <Link className={juntarClasses(styles.note, styles.next)} to={caminhos.configuracoes}>
+        <SlidersHorizontal size={14} strokeWidth={2} aria-hidden="true" />
+        <span>{notaDoLimite(livre)}</span>
+      </Link>
     </div>
-  );
-}
-
-function ItemDaLegenda({ trecho }: { trecho: TrechoComprometido }) {
-  return (
-    <>
-      <span className={styles.marker} data-trecho={trecho.chave} aria-hidden="true" />
-      <span className={styles.name}>{trecho.rotulo}</span>
-      <ValorMonetario valor={trecho.valor} tamanho="sm" />
-    </>
   );
 }

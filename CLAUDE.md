@@ -27,8 +27,9 @@ opcoes proprias (metas 7, 15 ou 30 dias; investimentos 15, 30 ou 60, PRM-68) est
 `v1.0.17`; numa API anterior, escolher 7 dias em metas responde `400`. O `GET /simulacoes/compra`, o
 `comprasCartao` da previsao e a tela `SIMULACAO_COMPRA` (PRM-71) saem juntos nos dois projetos: publique a
 API antes do frontend, senao a coluna Cartao da Previsao fica sem valor e "Posso comprar?" responde erro.
-A faixa "Livre para gastar" do Dashboard (PRM-73) le `livreParaGastar`, que o PrismaAPI passa a mandar na
-PRM-72 de la; numa API anterior a faixa so nao aparece. Ao mudar um tipo em
+A faixa "Livre para gastar" do Dashboard e o painel "Limite de gastos" de Configuracoes (PRM-73) leem
+`livreParaGastar` e `/limite-gastos`, que o PrismaAPI passa a mandar na PRM-72 de la; numa API anterior a faixa
+nao aparece e o painel abre com "Tentar de novo". Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
@@ -78,8 +79,10 @@ meses que Cartoes e Faturas mandam ao servidor (`constants/fatura/fatura.test.ts
 comprometido e disponivel dos cartoes (`constants/cartao/cartao.test.ts`), o eixo redondo dos
 graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso comprar?"
 (`components/simulacao/resposta.test.ts`), o lugar do rotulo "Quero manter" no grafico dela
-(`components/simulacao/lugarDoRotulo.test.ts`) e os trechos e textos de "Livre para gastar"
-(`components/dashboard/contaDoLivre.test.ts`). A CI ainda nao
+(`components/simulacao/lugarDoRotulo.test.ts`) os trechos e textos de "Livre para gastar"
+(`components/dashboard/contaDoLivre.test.ts`), a conta do limite de gastos
+(`components/limitegasto/calculoLimite.test.ts`) e os passos da barra de arrastar
+(`components/ui/passosDaBarra.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -213,6 +216,7 @@ src/
 │   ├── conta/     CartaoConta, ModalFormularioConta, aparencia
 │   ├── cartao/    BlocoCartao, ModalFormularioCartao, aparencia (icone, tom de limite)
 │   ├── fatura/    EntradaFatura (destaque e linha), ModalDetalheFatura, aparencia (rotulo e tom da fatura)
+│   ├── limitegasto/ PainelLimiteGastos (Configuracoes), RegraDeGasto, useLimiteGasto (gravacao), calculoLimite
 │   ├── compraparcelada/ CartaoParcelamento, ModalParcelasCompra (cronograma), ModalFormularioParcelamento,
 │   │              ControlePagamentoParcela, FiltrosParcelamentos, consulta, aparencia (tom da parcela)
 │   ├── investimento/ GraficoAlocacao (rosca), GraficoCarteira, CartaoInvestimento,
@@ -235,7 +239,7 @@ src/
 ├── hooks/         gerais na raiz (useDadosAssincronos, useConsultaMidia, useArmazenamentoLocal,
 │                  useTravarRolagem, usePaletaGrafico, useContagem, useValidacaoFormulario,
 │                  useIndicadoresRolagem, useTabelaCabe, useLarguraEixoMoeda, useValorComAtraso,
-│                  useCatalogo, useCliqueFora, useReposicionarPopover, useSaidaAnimada) e de pacote:
+│                  useCatalogo, useCliqueFora, useReposicionarPopover, useSaidaAnimada, useEsqueletoVisto) e de pacote:
 │                  fatura/usePagamentoFatura, compraparcelada/usePagamentoParcela,
 │                  compraparcelada/useQuitacaoRecente, conta/useVersaoOrigens
 ├── layouts/       LayoutAplicacao (sidebar + header + conteudo)
@@ -250,7 +254,7 @@ src/
 ├── styles/        tokens.css, global.css
 ├── types/         comum/ (ID, TokenCor, Opcao), dto/<pacote>/<Nome>(Request|Response)DTO.ts, enums/<Nome>.ts, index.ts
 └── utils/         juntarClasses, data, formatacao, validacao, foco, mascaraValor, falhaDeTela, paginacao,
-                   rolagem, eixoGrafico
+                   rolagem, eixoGrafico, animarNumero
 ```
 
 **Organizacao por pacote, como no PrismaAPI.** Cada camada (`components`, `pages`, `services`, `types/dto`,
@@ -674,33 +678,41 @@ preenchimento, recusa o futuro onde ele nao cabe e para em `DATA_MAXIMA` (2100, 
   ("Paga até agora") continuam no proprio mes. Pedido do usuario depois de ver "R$ 0,00 — Vence em 5
   de Dezembro" com a fatura de novembro paga.
 - **"Livre para gastar" e uma faixa entre o painel de saldo e os quatro blocos** (PRM-73), so quando o
-  periodo e exatamente o mes corrente (`livreParaGastar` so vem nesse caso). Arranjo escolhido pelo usuario
-  entre sete imagens (a "ideia 7"): a esquerda, o valor e quanto da por dia; a direita, a conta por
-  extenso ("Saldo de hoje + A receber − Comprometido = Livre"), a barra e a legenda. As duas colunas repetem
-  a grade do `PainelSaldo`, e a faixa tem 146px para os quatro blocos caberem inteiros em 1920x903.
-  Recusados: a conta apagada no rodape, faixa numa linha so, cartao ao lado do saldo (encolhia o grafico),
-  degraus e duas barras.
-  - A conta e do servidor. Fatura desconta no mes em que vence, entao compra no credito nao diminui o valor
-    de hoje: por isso "Em Janeiro vencem R$ X em faturas, fora desta conta". O gasto variavel da Previsao nao
-    entra, porque e ele que sai do valor livre; a janela diz as duas coisas.
+  periodo e exatamente o mes corrente (`livreParaGastar` so vem nesse caso). A esquerda, uma lista de tres linhas,
+  na ordem pedida pelo usuario: "Dias que faltam no mês", "Dá para gastar por dia" e "Livre para gastar até 31 de
+  Dezembro". A direita, a conta por extenso, a barra, a legenda e o botao "Entenda a conta". Os dias contam hoje.
+  - **Cada numero leva o nome escrito junto, e nada fica apertado**: foram 24 imagens ate aqui. O arranjo anterior
+    (titulo, valor grande e "R$ X por dia — 18 dias, contando hoje" empilhados num canto) foi recusado por estar
+    "muito junto", e o anel com "18 dias" dentro, porque ninguem sabe "18 dias o que". Recusados antes: a conta
+    apagada no rodape, faixa numa linha so, cartao ao lado do saldo, degraus e duas barras.
+  - **O valor livre segue o limite de gastos, e nao o saldo** (pedido do usuario: "se ele gastar tudo, ano que vem
+    fica sem nada"). A conta da direita vira "Limite de Dezembro − Já gastou − Ainda vai sair = Livre", e a nota
+    "Limite: 10% menos que o seu costume" leva a Configuracoes. O gasto conta na data da compra, inclusive no
+    credito, e a parcelada conta uma parcela por mes.
+  - Com `regra` `SALDO` (limite desligado, ou saldo menor que o limite) volta a conta "Saldo de hoje + A receber −
+    Comprometido": ali a fatura desconta no mes em que vence, por isso "Em Janeiro vencem R$ X em faturas, fora
+    desta conta". Os textos dos dois casos saem de `contaDoLivre.ts`.
   - **A explicacao abre numa janela** (`ModalContaDoLivre`, escolha do usuario entre tres imagens), pelo botao
-    "Entenda a conta": saldo, a receber e comprometido, um por linha com o que entra em cada um, o resultado em
-    destaque e as duas observacoes. Recusados: o "?" de 14px ao lado do titulo, que ficava azul ("muito dificil de
+    "Entenda a conta": os termos da conta, um por linha com o que entra em cada um, o resultado em destaque e as
+    observacoes. Recusados: o "?" de 14px ao lado do titulo, que ficava azul ("muito dificil de
     ver"), e o texto em duas colunas dentro da faixa ("separou o lado esquerdo e o lado direito"); por isso o hover
-    do botao e cinza, e nao `--accent`. O botao fica a direita da conta a partir de 1100px de conteudo, ao lado do
-    titulo abaixo disso (senao a conta com valores de cem mil quebrava em duas linhas) e na ultima linha, na
-    largura toda, abaixo de 560px.
+    do botao e cinza, e nao `--accent`. O botao fica ao lado da conta quando ela
+    tem 710px ou mais (container `conta`); abaixo disso desce para a linha das faturas do mes seguinte e, abaixo de
+    460px, ocupa a largura toda no fim.
   - A legenda nao acompanha a largura dos trechos (um trecho de 1% espremia o texto), trecho zerado nao
     aparece e cada item leva a tela dele, se nao estiver oculta. Passar o mouse apaga os outros trechos.
-  - Faltando dinheiro, o titulo vira "Falta para fechar Dezembro", em vermelho, sem valor por dia.
+  - Acima do limite, o titulo vira "Passou do limite de Dezembro" (ou "Falta para fechar Dezembro", pelo saldo), em vermelho, e o valor por dia fica em R$ 0,00.
   - Trocar de mes recolhe a faixa (`grid-template-rows`), para o resto da tela nao saltar. Ela se arruma pela
-    propria largura: duas colunas a partir de 880px de conteudo e, abaixo de 560px, a conta vira lista.
+    propria largura: duas colunas a partir de 880px de conteudo e, com menos de 460px para a conta, ela vira lista.
 - **A janela dos graficos nao e sempre o periodo**: mes unico desenha os cinco anteriores como contexto;
   periodo de varios meses e a propria janela. Vale tambem para o `CalendarioGastos`.
 - **O patrimonio fica no painel de saldo, abaixo da variacao** (`DashboardResponseDTO.patrimonio`, saldo do
   total mais a carteira, com `variacaoPatrimonio`). E estoque, nao fluxo: faixa propria em
   `--surface-muted`, "Saldo somado aos investimentos", variacao sem legenda, rotulo e valor na mesma
   linha (`flex-shrink: 0` no valor).
+- **O grafico do painel de saldo fica num `.chartArea` absoluto**, como o de "Entradas e saídas": solto no fluxo,
+  o `ResponsiveContainer` acompanhava o painel quando ele crescia e depois nao o deixava encolher (o card ficou
+  preso em 479px, contra 371px, apontado pelo usuario).
 - **A linha do painel de saldo termina onde os numeros terminam**: o `AreaChart` nao tem margem
   lateral, o primeiro e o ultimo mes ancoram pela borda (`RotuloMesNaBorda`) e a superficie tem
   `overflow: visible` para o ponto ativo nao ser cortado.
@@ -1478,6 +1490,25 @@ dias).
   90 dias longo demais e pediu esses tetos), outro valor e `400`. Grava em
   fila com "Salvando"/"Alterações salvas" e desfaz com toast se falhar. Tipo desligado nao e calculado.
   "Mostrar de novo" (`DELETE /avisos/leitura`) devolve tudo aos novos.
+- **"Limite de gastos" fica logo abaixo de "Aparência"** (`PainelLimiteGastos`, PRM-73). Arranjo escolhido pelo
+  usuario (a "ideia 4", mistura de duas): duas regras lado a lado, "Parte do que eu ganho" (10% a 100%) e "Menos que
+  o meu costume" (0% a 50% menos), cada uma com interruptor, percentual e barra de arrastar, e embaixo qual vale e o
+  limite do mes. Com as duas ligadas vale a menor. Recusadas: escolher uma so e a meta marcada na barra.
+  - A previa acompanha o arraste em `calculoLimite.ts`, com a renda e a media que a API manda; a gravacao sai ao
+    soltar, ao ligar ou desligar e 500 ms depois da tecla, e sair da tela no meio da espera grava antes. As barras
+    andam de 1 em 1% (pedido do usuario; de 5 em 5 foi trocado), e Page Up/Down, cerca de um nono da faixa.
+  - **A barra e os numeros crescem juntos ao abrir** (pedido do usuario: "vai crescendo essa barra ate chegar na
+    porcentagem"): o esqueleto fica pelo menos 650 ms (`useEsqueletoVisto`, o mesmo de "Posso comprar?"), dissolve, e
+    barra, percentual, "Gastar até", "Guardar" e o limite do mes sobem de zero em 1,2 s (`useChegada`). Ligar uma
+    regra repete a subida em 600 ms, e o limite desliza ate o valor novo em 350 ms. Arrastar durante a subida a
+    encerra. O valor final reserva a largura (`.reserve`), para o rotulo ao lado nao andar, e quem usa leitor de tela
+    ouve so o valor final.
+  - **Configuracoes entra em cascata e sai como "Posso comprar?"**: os cards sobem 16px com 70 ms entre eles, e na
+    saida uma copia da tela some antes de a proxima chegar (`useSaidaAnimada('dar-lugar')`). Sob movimento reduzido
+    nada disso anima.
+  - **`BarraDeslizante`** (`components/ui`) e o slider do projeto, no lugar do `<input type="range">`: `role="slider"`,
+    setas, Page Up/Down, Home e End, balao com o valor ao arrastar e `touch-action: pan-y`, para a pagina continuar
+    rolando no celular.
 - **Layout de Configuracoes**: largura da tela; "Aparência" e "Versões" na primeira linha (2fr e 1fr,
   empilhando abaixo de 1280px); os grupos de avisos por container query sobre `.layout` — tres colunas a
   partir de 1200px de painel, duas a partir de 640px ("Pagamentos e agenda" ocupando as duas linhas da

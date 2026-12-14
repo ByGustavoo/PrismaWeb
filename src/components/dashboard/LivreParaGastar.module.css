@@ -27,6 +27,7 @@
 }
 
 .panel {
+  position: relative;
   container: livre / inline-size;
   padding: var(--space-5) var(--space-6);
   background-color: var(--surface);
@@ -42,48 +43,73 @@
 }
 
 .summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
   min-width: 0;
+  margin: 0;
 }
 
-.title {
-  font-family: var(--font-ui);
-  font-size: var(--fs-sm);
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: var(--lh-normal);
-  color: var(--text-muted);
-}
-
-button.explain {
-  position: relative;
-  z-index: 1;
-  order: 1;
-  background-color: var(--surface-muted);
-}
-
-.daily {
+.line {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
-  font-size: var(--fs-sm);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.line + .line {
+  border-top: 1px solid var(--border);
+}
+
+.line dt {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: var(--lh-snug);
   color: var(--text-muted);
+}
+
+.line dd {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.line .figure {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.days {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: var(--lh-tight);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--text);
 }
 
 .breakdown {
-  display: flex;
-  flex-direction: column;
+  container: conta / inline-size;
   min-width: 0;
+}
+
+.account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'conta' 'barra' 'itens' 'nota' 'botao';
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+}
+
+button.explain {
+  grid-area: botao;
+  background-color: var(--surface-muted);
 }
 
 .equation {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 0 var(--space-4);
+  grid-area: conta;
+  margin: 0 0 var(--space-1);
 }
 
 .term {
@@ -123,6 +149,7 @@ button.explain {
   display: flex;
   gap: 3px;
   height: 14px;
+  grid-area: barra;
   animation: encherBarra 700ms var(--ease-out) backwards;
 }
 
@@ -145,12 +172,16 @@ button.explain {
 }
 
 .segment[data-trecho='recorrentes'],
-.marker[data-trecho='recorrentes'] {
+.marker[data-trecho='recorrentes'],
+.segment[data-trecho='previsto'],
+.marker[data-trecho='previsto'] {
   background-color: var(--chart-6);
 }
 
 .segment[data-trecho='agendados'],
-.marker[data-trecho='agendados'] {
+.marker[data-trecho='agendados'],
+.segment[data-trecho='feito'],
+.marker[data-trecho='feito'] {
   background-color: var(--palette-12);
 }
 
@@ -159,23 +190,15 @@ button.explain {
   background-color: var(--chart-1);
 }
 
-.segment[data-trecho='livre'] {
+.segment[data-trecho='livre'],
+.marker[data-trecho='livre'] {
   background-color: var(--chart-2);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-5);
-  margin-top: var(--space-2);
 }
 
 .items {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  grid-area: itens;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -187,7 +210,7 @@ button.explain {
   gap: 7px;
   padding-block: 2px;
   border-radius: var(--radius-xs);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   text-decoration: none;
 }
@@ -211,8 +234,26 @@ a.item:focus-visible {
 }
 
 .note {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--text-subtle);
+}
+
+.notes {
+  grid-area: nota;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+a.next {
+  border-radius: var(--radius-xs);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+a.next:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .next {
@@ -232,6 +273,7 @@ a.item:focus-visible {
     color: var(--text);
   }
 
+  a.next:hover,
   a.item:hover .name {
     color: var(--text);
   }
@@ -244,35 +286,37 @@ a.item:focus-visible {
     color: var(--text);
   }
 
+  a.next:active,
   a.item:active .name {
     color: var(--text);
   }
 }
 
 @media (pointer: coarse) {
+  a.next,
   a.item {
     min-height: var(--tap-size);
     align-items: center;
-    font-size: var(--fs-sm);
   }
 }
 
-@container livre (min-width: 560px) {
-  .summary,
-  button.explain {
-    grid-row: 1;
-    grid-column: 1;
+@container livre (min-width: 880px) {
+  .layout {
+    grid-template-columns: minmax(380px, 31%) minmax(0, 1fr);
+    gap: var(--space-10);
   }
+}
 
-  .summary {
-    align-self: start;
-    padding-top: calc((var(--control-height-sm) - var(--fs-sm) * var(--lh-normal)) / 2);
+@container livre (min-width: 1280px) {
+  .layout {
+    gap: 56px;
   }
+}
 
-  button.explain {
-    order: 0;
-    align-self: start;
-    justify-self: end;
+@container conta (min-width: 460px) {
+  .account {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'conta conta' 'barra barra' 'itens itens' 'nota botao';
   }
 
   .equation {
@@ -289,37 +333,13 @@ a.item:focus-visible {
     gap: 2px;
   }
 
-  .term dt {
-    font-size: var(--fs-xs);
-    color: var(--text-subtle);
+  .term[data-operador] {
+    padding-left: calc(var(--space-5) + var(--space-1));
   }
 
   .term[data-operador='+'] dd::before,
   .term[data-operador='−'] dd::before {
     content: none;
-  }
-
-  .result {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .items {
-    flex-flow: row wrap;
-    gap: 0 var(--space-5);
-    width: auto;
-  }
-
-  .item {
-    display: inline-flex;
-  }
-
-  .name {
-    margin-right: 0;
-  }
-
-  .term[data-operador] {
-    padding-left: calc(var(--space-5) + var(--space-1));
   }
 
   .term[data-operador]::before {
@@ -331,32 +351,30 @@ a.item:focus-visible {
     font-size: var(--fs-md);
     color: var(--text-subtle);
   }
-}
 
-@container livre (min-width: 880px) {
-  .layout {
-    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-}
-
-@container livre (min-width: 1100px) {
-  .summary {
-    align-self: center;
+  .result {
     padding-top: 0;
+    border-top: 0;
   }
 
-  button.explain {
-    grid-column: 2;
+  .items {
+    flex-flow: row wrap;
+    gap: 0 var(--space-5);
   }
 
-  .breakdown {
-    grid-row: 1;
-    grid-column: 2;
+  .item {
+    display: inline-flex;
   }
 
-  .equation {
-    padding-right: 172px;
+  .name {
+    margin-right: 0;
+  }
+}
+
+@container conta (min-width: 710px) {
+  .account {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'conta conta botao' 'barra barra barra' 'itens nota nota';
   }
 }
 

@@ -25,6 +25,7 @@ import { limitesTexto } from '@/constants/validacao';
 import { useArmazenamentoLocal } from '@/hooks/useArmazenamentoLocal';
 import { useCatalogo } from '@/hooks/useCatalogo';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
+import { useEsqueletoVisto } from '@/hooks/useEsqueletoVisto';
 import { useSaidaAnimada } from '@/hooks/useSaidaAnimada';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import { useValorComAtraso } from '@/hooks/useValorComAtraso';
@@ -52,7 +53,6 @@ interface ResultadoDaSimulacaoProps {
 }
 
 const limites = { descricao: limitesTexto.descricao };
-const TEMPO_MINIMO_DO_ESQUELETO_MS = 650;
 
 function cartoesParaParcelar(cartoes: CartaoResponseDTO[]): CartaoCredito[] {
   return cartoes.filter(ehCartaoCredito).filter((cartao) => cartao.situacao === 'ATIVO');
@@ -129,17 +129,6 @@ function useSimulacao(filtro: SimulacaoRequestDTO | null) {
   );
 
   return { ...resultado, carregando: resultado.carregando || chave !== chavePedida };
-}
-
-function useEsqueletoVisto(): boolean {
-  const [visto, setVisto] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisto(true), TEMPO_MINIMO_DO_ESQUELETO_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  return visto;
 }
 
 function useCadastroDaCompra(aoSalvar: () => void) {

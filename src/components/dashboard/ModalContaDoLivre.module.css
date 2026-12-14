@@ -62,7 +62,7 @@
   color: var(--text);
 }
 
-.totalValue {
+.total .totalValue {
   font-size: var(--fs-lg);
 }
 

@@ -2,6 +2,8 @@ export { ValorMonetario, NumeroRolante, PercentualComSinal } from './ValorMoneta
 export { MarcaPrisma } from './MarcaPrisma';
 export type { TomValorMonetario } from './ValorMonetario';
 export { IndicadorVariacao, tomDaVariacao } from './IndicadorVariacao';
+export { EstadoDaGravacao } from './EstadoDaGravacao';
+export type { EstadoGravacao } from './EstadoDaGravacao';
 export { BarraResumo } from './BarraResumo';
 export { ResultadoFiltros } from './ResultadoFiltros';
 export { HistoricoMovimentacoes } from './HistoricoMovimentacoes';

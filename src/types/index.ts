@@ -54,6 +54,8 @@ export type { LancamentoResponseDTO } from './dto/lancamento/LancamentoResponseD
 export type { PaginaLancamentosResponseDTO } from './dto/lancamento/PaginaLancamentosResponseDTO';
 export type { ParcelaLancamentoResponseDTO } from './dto/lancamento/ParcelaLancamentoResponseDTO';
 export type { RecorrenteLancamentoResponseDTO } from './dto/lancamento/RecorrenteLancamentoResponseDTO';
+export type { LimiteGastoRequestDTO } from './dto/limitegasto/LimiteGastoRequestDTO';
+export type { LimiteGastoResponseDTO } from './dto/limitegasto/LimiteGastoResponseDTO';
 export type { AcompanhamentoMetaResponseDTO } from './dto/meta/AcompanhamentoMetaResponseDTO';
 export type { AnaliseMetaResponseDTO } from './dto/meta/AnaliseMetaResponseDTO';
 export type { AtualizarMetaRequestDTO } from './dto/meta/AtualizarMetaRequestDTO';
@@ -95,6 +97,7 @@ export type { Frequencia } from './enums/Frequencia';
 export type { GrupoOrigem } from './enums/GrupoOrigem';
 export type { LeituraMeta } from './enums/LeituraMeta';
 export type { OrdenacaoLancamento } from './enums/OrdenacaoLancamento';
+export type { RegraDoLimite } from './enums/RegraDoLimite';
 export type { SeveridadeAviso } from './enums/SeveridadeAviso';
 export type { Situacao } from './enums/Situacao';
 export type { SituacaoFatura } from './enums/SituacaoFatura';

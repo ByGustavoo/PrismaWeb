@@ -225,9 +225,9 @@ function EsqueletoDashboard({ mesCorrente }: { mesCorrente: boolean }) {
         <Painel espacamento="none">
           <div className={styles.skeletonFree}>
             <div className={styles.skeletonFreeColumn}>
-              <Esqueleto largura={210} altura={14} />
-              <Esqueleto largura={190} altura={32} raio="var(--radius-sm)" />
-              <Esqueleto largura={240} altura={14} />
+              <Esqueleto altura={28} raio="var(--radius-xs)" />
+              <Esqueleto altura={28} raio="var(--radius-xs)" />
+              <Esqueleto altura={28} raio="var(--radius-xs)" />
             </div>
             <div className={styles.skeletonFreeColumn}>
               <Esqueleto largura="60%" altura={36} raio="var(--radius-sm)" />

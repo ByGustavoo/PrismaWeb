@@ -63,10 +63,6 @@
 .lg {
   font-size: var(--fs-xl);
 }
-.xl {
-  font-size: var(--fs-2xl);
-  line-height: 1.12;
-}
 .display {
   font-size: var(--fs-display);
   font-weight: 600;
@@ -74,16 +70,11 @@
 }
 
 .lg .symbol,
-.xl .symbol,
 .display .symbol {
   font-size: 0.5em;
 }
 
 @media (max-width: 767px) {
-  .xl {
-    font-size: var(--fs-xl);
-  }
-
   .display {
     font-size: var(--fs-2xl);
   }

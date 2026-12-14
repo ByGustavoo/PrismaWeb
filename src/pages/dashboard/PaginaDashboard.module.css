@@ -31,8 +31,8 @@
 
 .skeletonFree {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
-  gap: var(--space-6);
+  grid-template-columns: minmax(380px, 31%) minmax(0, 1fr);
+  gap: var(--space-10);
   align-items: center;
   padding: var(--space-5) var(--space-6);
 }
@@ -40,7 +40,7 @@
 .skeletonFreeColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);
 }
 
 .skeletonGap {

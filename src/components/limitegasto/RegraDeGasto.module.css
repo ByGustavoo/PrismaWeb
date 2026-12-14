@@ -1,0 +1,86 @@
+.rule {
+  container: regra / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.switch {
+  min-width: 0;
+}
+
+.slider {
+  margin-top: auto;
+}
+
+.percent {
+  flex-shrink: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: var(--tap-size);
+  color: var(--text);
+}
+
+.values {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.growing {
+  display: inline-grid;
+  justify-items: end;
+}
+
+.growing > * {
+  grid-area: 1 / 1;
+}
+
+.growing .reserve {
+  visibility: hidden;
+}
+
+.percent,
+.values {
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.rule[data-ligada='false'] .percent,
+.rule[data-ligada='false'] .values {
+  opacity: 0.45;
+}
+
+@container regra (min-width: 420px) {
+  .switch p {
+    padding-left: calc(42px + var(--space-3));
+  }
+}
+
+@container regra (max-width: 340px) {
+  .value {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

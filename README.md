@@ -99,7 +99,7 @@ A imagem é publicada no Docker Hub pela esteira, com versão e data visíveis e
 
 🔹 **Dashboard**
 * Saldo atual e patrimônio (saldo somado aos investimentos), com variação contra o período anterior, receitas, despesas, investimentos e fatura do mês, que passa para a seguinte quando a do mês já está paga.
-* Livre para gastar: quanto do saldo ainda dá para gastar até o fim do mês, e por dia, depois de faturas, recorrentes, agendados e aportes.
+* Livre para gastar: quanto ainda dá para gastar até o fim do mês, e por dia, dentro do limite de gastos escolhido em Configurações (uma parte do que você ganha, menos que o seu costume, ou as duas).
 * Fluxo de entradas e saídas, gastos por categoria e calendário de gastos por dia.
 * Seletor de período no header: mês a mês pelas setas, atalhos ("Últimos 3 meses", "Este ano") e intervalo próprio.
 

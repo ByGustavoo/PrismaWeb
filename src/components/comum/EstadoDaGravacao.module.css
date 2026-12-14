@@ -1,0 +1,8 @@
+.saveState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-sm);
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}

@@ -1,0 +1,121 @@
+.slider {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: var(--tap-size);
+  padding-inline: 12px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.slider:focus {
+  outline: none;
+}
+
+.track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
+}
+
+.track::before,
+.fill {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -12px;
+  border-radius: var(--radius-pill);
+}
+
+.track::before {
+  right: -12px;
+  background-color: var(--border-strong);
+}
+
+.fill {
+  width: calc(var(--parte) * 100% + 12px);
+  background-color: var(--accent);
+}
+
+.thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--parte) * 100%);
+  width: 24px;
+  height: 24px;
+  border: 5px solid var(--accent);
+  border-radius: 50%;
+  background-color: var(--surface);
+  transform: translate(-50%, -50%);
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.slider:not([data-arrastando='true'], [data-chegando='true']) .fill {
+  transition:
+    width var(--duration-fast) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
+}
+
+.slider:not([data-arrastando='true'], [data-chegando='true']) .thumb {
+  transition:
+    left var(--duration-fast) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.slider[data-arrastando='true'] {
+  cursor: grabbing;
+}
+
+.slider:focus-visible .thumb {
+  box-shadow: var(--focus-ring);
+}
+
+.slider[data-arrastando='true'] .thumb {
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+
+.balloon {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  background-color: var(--surface-inverted);
+  color: var(--text-inverted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+  pointer-events: none;
+}
+
+.slider[data-arrastando='true'] .balloon,
+.slider:focus-visible .balloon {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (hover: hover) {
+  .slider:hover:not([aria-disabled='true'], [data-arrastando='true'], :focus-visible) .thumb {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+}
+
+.slider[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.slider[aria-disabled='true'] .fill {
+  background-color: var(--text-subtle);
+}
+
+.slider[aria-disabled='true'] .thumb {
+  border-color: var(--text-subtle);
+}

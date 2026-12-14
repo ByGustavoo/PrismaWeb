@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, Check, RotateCw } from 'lucide-react';
-import { Botao, CampoSelecao, CabecalhoPainel, CorpoPainel, EstadoVazio, Esqueleto, IndicadorGiratorio, Interruptor, Painel } from '@/components/ui';
+import type { CSSProperties } from 'react';
+import { BellRing, RotateCw } from 'lucide-react';
+import { EstadoDaGravacao } from '@/components/comum';
+import type { EstadoGravacao } from '@/components/comum';
+import { Botao, CampoSelecao, CabecalhoPainel, CorpoPainel, EstadoVazio, Esqueleto, Interruptor, Painel } from '@/components/ui';
 import {
   gruposTiposAviso,
   opcoesAntecedenciaAviso,
@@ -14,6 +17,7 @@ import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { avisoService } from '@/services';
 import type { Opcao, PreferenciasAvisosResponseDTO, TipoAviso } from '@/types';
+import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './PainelPreferenciasAvisos.module.css';
 
 type CampoNumerico = 'diasAntecedencia' | 'percentualLimiteCartao' | 'diasLembreteInvestimento' | 'diasLembreteMeta';
@@ -31,8 +35,6 @@ const controles: Record<ControleTipoAviso, { campo: CampoNumerico; opcoes: Opcao
     rotulo: 'Lembrar de registrar preço das metas',
   },
 };
-
-type EstadoGravacao = 'parado' | 'salvando' | 'salvo';
 
 type GrupoDeTipos = (typeof gruposTiposAviso)[number];
 type ItemDeTipo = GrupoDeTipos['itens'][number];
@@ -133,24 +135,6 @@ function useDevolverAvisos(setAside: number) {
   return { restoring, restoreAll };
 }
 
-function EstadoDaGravacao({ saveState }: { saveState: EstadoGravacao }) {
-  return (
-    <span className={styles.saveState} aria-live="polite">
-      {saveState === 'salvando' ? (
-        <>
-          <IndicadorGiratorio tamanho={13} />
-          Salvando
-        </>
-      ) : saveState === 'salvo' ? (
-        <>
-          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-          Alterações salvas
-        </>
-      ) : null}
-    </span>
-  );
-}
-
 function ItemDeAviso({ item, acoes }: { item: ItemDeTipo; acoes: AcoesDasPreferencias }) {
   const on = acoes.ligado(item.tipo);
   const control = item.controle ? controles[item.controle] : null;
@@ -182,11 +166,15 @@ function ItemDeAviso({ item, acoes }: { item: ItemDeTipo; acoes: AcoesDasPrefere
   );
 }
 
-function GrupoDeAvisos({ group, acoes }: { group: GrupoDeTipos; acoes: AcoesDasPreferencias }) {
+function GrupoDeAvisos({ group, acoes, indice }: { group: GrupoDeTipos; acoes: AcoesDasPreferencias; indice: number }) {
   const anyEnabled = group.itens.some((item) => acoes.ligado(item.tipo));
 
   return (
-    <section className={styles.group} aria-label={group.titulo}>
+    <section
+      className={juntarClasses(styles.group, 'list-item-in')}
+      style={{ '--i': indice } as CSSProperties}
+      aria-label={group.titulo}
+    >
       <header className={styles.groupHeader}>
         <h3 className={styles.groupTitle}>{group.titulo}</h3>
         {group.usaAntecedencia ? (
@@ -258,7 +246,7 @@ export function PainelPreferenciasAvisos() {
       <CabecalhoPainel
         titulo="Avisos"
         descricao="Escolha o que aparece no sino e com quanta antecedência"
-        acao={<EstadoDaGravacao saveState={saveState} />}
+        acao={<EstadoDaGravacao estado={saveState} />}
       />
       <CorpoPainel>
         {loaded.erro && !preferences ? (
@@ -276,8 +264,9 @@ export function PainelPreferenciasAvisos() {
         ) : (
           <div className={styles.layout}>
             <div className={styles.groups}>
-              {gruposTiposAviso.map((group) => (
+              {gruposTiposAviso.map((group, indice) => (
                 <GrupoDeAvisos
+                  indice={indice}
                   key={group.titulo}
                   group={group}
                   acoes={{ preferences, ligado: enabled, aoAlternarTipo: toggleType, aoMudarNumero: changeNumber }}

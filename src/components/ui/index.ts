@@ -8,6 +8,7 @@ export { AreaTexto } from './AreaTexto';
 export { CampoSelecao } from './CampoSelecao';
 export { SeletorData } from './SeletorData';
 export { Interruptor } from './Interruptor';
+export { BarraDeslizante } from './BarraDeslizante';
 export { BarraProgresso } from './BarraProgresso';
 export type { TomProgresso } from './BarraProgresso';
 export { Modal } from './Modal';

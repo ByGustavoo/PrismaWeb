@@ -5,7 +5,7 @@ import { formatarPartesMoeda, formatarPartesPercentualComSinal } from '@/utils/f
 import styles from './ValorMonetario.module.css';
 
 export type TomValorMonetario = 'default' | 'positive' | 'negative' | 'muted';
-type TamanhoValorMonetario = 'sm' | 'md' | 'lg' | 'xl' | 'display';
+type TamanhoValorMonetario = 'sm' | 'md' | 'lg' | 'display';
 
 interface ValorMonetarioProps {
   valor: number;
