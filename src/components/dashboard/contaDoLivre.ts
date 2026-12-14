@@ -28,6 +28,11 @@ export function tituloDoLivre(livre: LivreParaGastarResponseDTO): string {
   return `Livre para gastar até ${formatarDiaEMes(livre.dataFinal)}`;
 }
 
+export function resumoDaConta(livre: LivreParaGastarResponseDTO): string {
+  if (livre.valor < 0) return `Quanto falta para fechar ${formatarNomeMes(livre.dataFinal.slice(0, 7))}`;
+  return `Quanto ainda dá para gastar até ${formatarDiaEMes(livre.dataFinal)}`;
+}
+
 export function notaDosDias(livre: LivreParaGastarResponseDTO): string {
   if (livre.valor < 0) return 'O que já está comprometido passa do que você tem';
   if (livre.porDia === undefined) return 'Tudo o que você tem já está comprometido';

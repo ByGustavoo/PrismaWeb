@@ -204,7 +204,7 @@ src/
 │   ├── aviso/     PainelAvisos (sino), PainelPreferenciasAvisos
 │   ├── tela/      PainelTelas, TelaOculta
 │   ├── dashboard/ PainelSaldo, LivreParaGastar (faixa do mes corrente), contaDoLivre (trechos e textos dela),
-│   │              BlocoIndicador, GraficoFluxoCaixa, DistribuicaoCategorias,
+│   │              ModalContaDoLivre ("Entenda a conta"), BlocoIndicador, GraficoFluxoCaixa, DistribuicaoCategorias,
 │   │              CalendarioGastos, UltimosLancamentos
 │   ├── lancamento/ FiltrosLancamentos, TabelaLancamentos, ListaLancamentos (cartoes),
 │   │              OrdenacaoLancamentos (ordenar dos cartoes), medidaFiltros (largura da linha de filtros),
@@ -675,14 +675,21 @@ preenchimento, recusa o futuro onde ele nao cabe e para em `DATA_MAXIMA` (2100, 
   de Dezembro" com a fatura de novembro paga.
 - **"Livre para gastar" e uma faixa entre o painel de saldo e os quatro blocos** (PRM-73), so quando o
   periodo e exatamente o mes corrente (`livreParaGastar` so vem nesse caso). Arranjo escolhido pelo usuario
-  entre sete imagens (a "ideia 7"): a esquerda, o valor, quanto da por dia e a ajuda; a direita, a conta por
+  entre sete imagens (a "ideia 7"): a esquerda, o valor e quanto da por dia; a direita, a conta por
   extenso ("Saldo de hoje + A receber − Comprometido = Livre"), a barra e a legenda. As duas colunas repetem
   a grade do `PainelSaldo`, e a faixa tem 146px para os quatro blocos caberem inteiros em 1920x903.
   Recusados: a conta apagada no rodape, faixa numa linha so, cartao ao lado do saldo (encolhia o grafico),
   degraus e duas barras.
   - A conta e do servidor. Fatura desconta no mes em que vence, entao compra no credito nao diminui o valor
     de hoje: por isso "Em Janeiro vencem R$ X em faturas, fora desta conta". O gasto variavel da Previsao nao
-    entra, porque e ele que sai do valor livre; a ajuda diz as duas coisas.
+    entra, porque e ele que sai do valor livre; a janela diz as duas coisas.
+  - **A explicacao abre numa janela** (`ModalContaDoLivre`, escolha do usuario entre tres imagens), pelo botao
+    "Entenda a conta": saldo, a receber e comprometido, um por linha com o que entra em cada um, o resultado em
+    destaque e as duas observacoes. Recusados: o "?" de 14px ao lado do titulo, que ficava azul ("muito dificil de
+    ver"), e o texto em duas colunas dentro da faixa ("separou o lado esquerdo e o lado direito"); por isso o hover
+    do botao e cinza, e nao `--accent`. O botao fica a direita da conta a partir de 1100px de conteudo, ao lado do
+    titulo abaixo disso (senao a conta com valores de cem mil quebrava em duas linhas) e na ultima linha, na
+    largura toda, abaixo de 560px.
   - A legenda nao acompanha a largura dos trechos (um trecho de 1% espremia o texto), trecho zerado nao
     aparece e cada item leva a tela dele, se nao estiver oculta. Passar o mouse apaga os outros trechos.
   - Faltando dinheiro, o titulo vira "Falta para fechar Dezembro", em vermelho, sem valor por dia.

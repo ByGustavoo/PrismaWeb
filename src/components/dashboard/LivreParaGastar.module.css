@@ -48,12 +48,6 @@
   min-width: 0;
 }
 
-.heading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .title {
   font-family: var(--font-ui);
   font-size: var(--fs-sm);
@@ -63,31 +57,11 @@
   color: var(--text-muted);
 }
 
-.help {
+button.explain {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: var(--radius-xs);
-  color: var(--text-subtle);
-  transition: color var(--duration-fast) var(--ease-out);
-}
-
-.help::after {
-  content: '';
-  position: absolute;
-  inset: calc((20px - var(--tap-size)) / 2);
-}
-
-.help[aria-expanded='true'] {
-  color: var(--accent);
-}
-
-.help:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  z-index: 1;
+  order: 1;
+  background-color: var(--surface-muted);
 }
 
 .daily {
@@ -251,26 +225,11 @@ a.item:focus-visible {
   flex-shrink: 0;
 }
 
-.explanation {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-muted);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  animation: explicacaoDoLivre var(--duration-base) var(--ease-out);
-}
-
-.explanation[hidden] {
-  display: none;
-}
-
 @media (hover: hover) {
-  .help:hover {
-    color: var(--accent);
+  button.explain:hover:not(:disabled) {
+    border-color: var(--text-subtle);
+    background-color: var(--border-strong);
+    color: var(--text);
   }
 
   a.item:hover .name {
@@ -279,8 +238,10 @@ a.item:focus-visible {
 }
 
 @media (hover: none) {
-  .help:active {
-    color: var(--accent);
+  button.explain:active:not(:disabled) {
+    border-color: var(--text-subtle);
+    background-color: var(--border-strong);
+    color: var(--text);
   }
 
   a.item:active .name {
@@ -297,6 +258,23 @@ a.item:focus-visible {
 }
 
 @container livre (min-width: 560px) {
+  .summary,
+  button.explain {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .summary {
+    align-self: start;
+    padding-top: calc((var(--control-height-sm) - var(--fs-sm) * var(--lh-normal)) / 2);
+  }
+
+  button.explain {
+    order: 0;
+    align-self: start;
+    justify-self: end;
+  }
+
   .equation {
     flex-direction: row;
     flex-wrap: wrap;
@@ -360,15 +338,25 @@ a.item:focus-visible {
     grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
     gap: var(--space-6);
   }
+}
 
-  .explanation {
-    flex-direction: row;
-    gap: var(--space-8);
+@container livre (min-width: 1100px) {
+  .summary {
+    align-self: center;
+    padding-top: 0;
   }
 
-  .explanation p {
-    flex: 1;
-    max-width: none;
+  button.explain {
+    grid-column: 2;
+  }
+
+  .breakdown {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .equation {
+    padding-right: 172px;
   }
 }
 
@@ -385,12 +373,5 @@ a.item:focus-visible {
 
   to {
     clip-path: inset(0);
-  }
-}
-
-@keyframes explicacaoDoLivre {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
   }
 }

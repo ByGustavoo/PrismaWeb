@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LivreParaGastarResponseDTO } from '@/types';
-import { mesDasProximasFaturas, notaDosDias, tituloDoLivre, trechosComprometidos } from './contaDoLivre';
+import { mesDasProximasFaturas, notaDosDias, resumoDaConta, tituloDoLivre, trechosComprometidos } from './contaDoLivre';
 
 const livre: LivreParaGastarResponseDTO = {
   valor: 2840,
@@ -39,6 +39,13 @@ describe('tituloDoLivre', () => {
 
   it('troca de assunto quando falta dinheiro', () => {
     expect(tituloDoLivre({ ...livre, valor: -320, porDia: undefined })).toBe('Falta para fechar Dezembro');
+  });
+});
+
+describe('resumoDaConta', () => {
+  it('acompanha o titulo da faixa', () => {
+    expect(resumoDaConta(livre)).toBe('Quanto ainda dá para gastar até 31 de Dezembro');
+    expect(resumoDaConta({ ...livre, valor: -320, porDia: undefined })).toBe('Quanto falta para fechar Dezembro');
   });
 });
 

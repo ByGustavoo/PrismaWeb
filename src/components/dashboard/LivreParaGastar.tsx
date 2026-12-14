@@ -3,11 +3,13 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { CircleHelp, CreditCard } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
+import { Botao } from '@/components/ui';
 import { useTelas } from '@/providers/ProvedorTelas';
 import type { LivreParaGastarResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { mesDasProximasFaturas, notaDosDias, tituloDoLivre, trechosComprometidos } from './contaDoLivre';
 import type { ChaveTrecho, TrechoComprometido } from './contaDoLivre';
+import { ModalContaDoLivre } from './ModalContaDoLivre';
 import styles from './LivreParaGastar.module.css';
 
 interface LivreParaGastarProps {
@@ -29,7 +31,6 @@ export function LivreParaGastar({ livre }: LivreParaGastarProps) {
 
 function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
   const titleId = useId();
-  const explanationId = useId();
   const [explanationOpen, setExplanationOpen] = useState(false);
   const [destaque, setDestaque] = useState<ChaveTrecho | null>(null);
   const trechos = trechosComprometidos(livre);
@@ -38,21 +39,9 @@ function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
     <section className={`${styles.panel} card-hover-accent`} aria-labelledby={titleId}>
       <div className={styles.layout}>
         <div className={styles.summary}>
-          <div className={styles.heading}>
-            <h2 id={titleId} className={styles.title}>
-              {tituloDoLivre(livre)}
-            </h2>
-            <button
-              type="button"
-              className={styles.help}
-              aria-label="Como esta conta é feita"
-              aria-expanded={explanationOpen}
-              aria-controls={explanationId}
-              onClick={() => setExplanationOpen((open) => !open)}
-            >
-              <CircleHelp size={14} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
+          <h2 id={titleId} className={styles.title}>
+            {tituloDoLivre(livre)}
+          </h2>
           <ValorMonetario
             valor={Math.abs(livre.valor)}
             tom={livre.valor > 0 ? 'positive' : livre.valor < 0 ? 'negative' : 'default'}
@@ -66,6 +55,17 @@ function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
           </p>
         </div>
 
+        <Botao
+          className={styles.explain}
+          variante="secondary"
+          tamanho="sm"
+          icone={CircleHelp}
+          aria-haspopup="dialog"
+          onClick={() => setExplanationOpen(true)}
+        >
+          Entenda a conta
+        </Botao>
+
         <div className={styles.breakdown}>
           <ContaEscrita livre={livre} />
           <BarraDoLivre trechos={trechos} livre={Math.max(livre.valor, 0)} destaque={destaque} />
@@ -73,16 +73,7 @@ function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
         </div>
       </div>
 
-      <div id={explanationId} className={styles.explanation} hidden={!explanationOpen}>
-        <p>
-          É o saldo de hoje mais o que ainda vai entrar, menos o que já tem destino até o fim do mês: faturas que vencem,
-          recorrentes ainda sem lançamento, despesas agendadas ou pendentes e transferências para fora do saldo total.
-        </p>
-        <p>
-          Compra no cartão de crédito só diminui este valor no mês em que a fatura vence. O número é diferente do da
-          Previsão financeira porque lá também entra o que você costuma gastar.
-        </p>
-      </div>
+      <ModalContaDoLivre aberto={explanationOpen} aoFechar={() => setExplanationOpen(false)} livre={livre} />
     </section>
   );
 }
