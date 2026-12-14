@@ -4,6 +4,7 @@ export interface MesPrevisaoDTO {
   receita: number;
   recorrentes: number;
   parcelas: number;
+  comprasCartao: number;
   variavel: number;
   agendados: number;
   despesa: number;

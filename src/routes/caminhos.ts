@@ -16,6 +16,7 @@ export const caminhos = {
   orcamento: '/planejamento/orcamento',
   recorrentes: '/planejamento/recorrentes',
   previsao: '/planejamento/previsao',
+  simulacaoCompra: '/planejamento/posso-comprar',
   metas: '/planejamento/metas',
 
   relatorios: '/relatorios',

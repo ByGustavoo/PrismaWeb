@@ -13,6 +13,10 @@ const LARGURA = 100;
 const ALTURA = 28;
 const ESPACAMENTO = 3;
 
+function pontoFinal({ x, y }: { x: number; y: number }): string {
+  return `M${x.toFixed(2)},${y.toFixed(2)}h0`;
+}
+
 export function MiniCurvaPreco({ precos, tendencia, className }: MiniCurvaPrecoProps) {
   if (precos.length < 2) return null;
 
@@ -39,7 +43,8 @@ export function MiniCurvaPreco({ precos, tendencia, className }: MiniCurvaPrecoP
       focusable="false"
     >
       <polyline className={styles.line} points={path} vectorEffect="non-scaling-stroke" />
-      {last ? <circle className={styles.head} cx={last.x} cy={last.y} r={2.5} /> : null}
+      {last ? <path className={styles.halo} d={pontoFinal(last)} vectorEffect="non-scaling-stroke" /> : null}
+      {last ? <path className={styles.head} d={pontoFinal(last)} vectorEffect="non-scaling-stroke" /> : null}
     </svg>
   );
 }

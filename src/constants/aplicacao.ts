@@ -7,6 +7,7 @@ export const CHAVE_MENU_LATERAL = 'prisma:sidebar-collapsed';
 export const CHAVE_VISUALIZACAO_LANCAMENTOS = 'prisma:transactions-view';
 export const CHAVE_RECARGA_TELA = 'prisma:screen-reload';
 export const CHAVE_TELAS_OCULTAS = 'prisma:hidden-screens';
+export const CHAVE_SALDO_MINIMO = 'prisma:minimum-balance';
 export const ESPERA_ENTRE_TECLAS_MS = 250;
 export const LOCALIDADE = 'pt-BR';
 export const MOEDA = 'BRL';

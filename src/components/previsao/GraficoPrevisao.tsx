@@ -1,26 +1,31 @@
+import { useMemo } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DicaGrafico } from '@/components/graficos';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useEhCompacto } from '@/hooks/useConsultaMidia';
 import type { MesPrevisaoDTO } from '@/types';
-import { formatarMoedaCompacta } from '@/utils/formatacao';
+import { eixoRedondo } from '@/utils/eixoGrafico';
+import type { EixoRedondo } from '@/utils/eixoGrafico';
+import { formatadorEixoMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import styles from './GraficoPrevisao.module.css';
 
 interface GraficoPrevisaoProps {
   dados: MesPrevisaoDTO[];
 }
 
-function tetoFluxo(max: number): number {
-  if (max <= 0) return 1;
-  const target = max * 1.35;
-  const step = 10 ** Math.floor(Math.log10(target)) / 2;
-  return Math.ceil(target / step) * step;
+const FOLGA_ACIMA_DAS_BARRAS = 1.35;
+const TETO_MINIMO = 100;
+
+function eixoDoFluxo(dados: MesPrevisaoDTO[]): EixoRedondo {
+  const maior = Math.max(0, ...dados.map((mes) => Math.max(mes.receita, mes.despesa + mes.aportes)));
+  return eixoRedondo(0, Math.max(maior * FOLGA_ACIMA_DAS_BARRAS, TETO_MINIMO));
 }
 
 export function GraficoPrevisao({ dados }: GraficoPrevisaoProps) {
   const palette = usePaletaGrafico();
   const compact = useEhCompacto();
+  const eixoFluxo = useMemo(() => eixoDoFluxo(dados), [dados]);
 
   return (
     <Painel className="card-hover-accent">
@@ -49,8 +54,9 @@ export function GraficoPrevisao({ dados }: GraficoPrevisaoProps) {
               axisLine={false}
               tickLine={false}
               tick={{ fill: palette.textoEixo, fontSize: 12 }}
-              tickFormatter={formatarMoedaCompacta}
-              domain={[0, tetoFluxo]}
+              tickFormatter={formatadorEixoMoeda(eixoFluxo.ticks)}
+              domain={eixoFluxo.domain}
+              ticks={eixoFluxo.ticks}
               width={compact ? 72 : 78}
             />
             <YAxis

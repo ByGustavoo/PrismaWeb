@@ -1,0 +1,86 @@
+.marks {
+  pointer-events: none;
+}
+
+.name,
+.quietName {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  animation: nomeChegar var(--duration-slow) var(--ease-out) var(--atraso) backwards;
+}
+
+.quietName {
+  font-weight: 400;
+}
+
+.point,
+.halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.point {
+  animation: pontoSurgir var(--duration-slow) var(--ease-spring) var(--atraso) backwards;
+}
+
+.halo {
+  opacity: 0;
+  animation: ondaDoPonto 900ms var(--ease-out) calc(var(--atraso) + 140ms);
+}
+
+.floorLabel {
+  font-size: 11px;
+  font-weight: 500;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  animation: nomeChegar var(--duration-slow) var(--ease-out) var(--atraso) backwards;
+}
+
+.value {
+  font-family: var(--font-figure);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  fill: var(--text);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  animation: valorSurgir var(--duration-slow) var(--ease-out) calc(var(--atraso) + 120ms) backwards;
+}
+
+@keyframes nomeChegar {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes pontoSurgir {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes valorSurgir {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ondaDoPonto {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo {
+    display: none;
+  }
+}

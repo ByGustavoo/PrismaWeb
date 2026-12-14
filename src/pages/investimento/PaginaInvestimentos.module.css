@@ -4,6 +4,10 @@
   gap: var(--space-5);
 }
 
+.chartsFrame {
+  container-type: inline-size;
+}
+
 .charts {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -55,7 +59,7 @@
   color: var(--text-muted);
 }
 
-@media (max-width: 1099px) {
+@container (max-width: 1179px) {
   .charts {
     grid-template-columns: minmax(0, 1fr);
   }

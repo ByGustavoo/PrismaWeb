@@ -182,13 +182,15 @@ function EsqueletoInvestimentos() {
       <Painel espacamento="none">
         <BlocoCarregando linhas={2} altura={92} />
       </Painel>
-      <div className={styles.charts}>
-        <Painel espacamento="none">
-          <BlocoCarregando linhas={3} altura={280} />
-        </Painel>
-        <Painel espacamento="none">
-          <BlocoCarregando linhas={3} altura={280} />
-        </Painel>
+      <div className={styles.chartsFrame}>
+        <div className={styles.charts}>
+          <Painel espacamento="none">
+            <BlocoCarregando linhas={3} altura={280} />
+          </Painel>
+          <Painel espacamento="none">
+            <BlocoCarregando linhas={3} altura={280} />
+          </Painel>
+        </div>
       </div>
     </div>
   );
@@ -368,9 +370,11 @@ export function PaginaInvestimentos() {
         <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
           <ResumoDaCarteira dados={dados} />
 
-          <div className={styles.charts}>
-            <GraficoCarteira dados={dados.historico} />
-            <GraficoAlocacao dados={dados.alocacao} total={dados.valorAtual} />
+          <div className={styles.chartsFrame}>
+            <div className={styles.charts}>
+              <GraficoCarteira dados={dados.historico} />
+              <GraficoAlocacao dados={dados.alocacao} total={dados.valorAtual} />
+            </div>
           </div>
 
           <ListaDePosicoes positions={positions} aoAbrir={setDetail} aoExcluir={exclusao.setRemoving} />

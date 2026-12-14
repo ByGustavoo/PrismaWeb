@@ -13,9 +13,17 @@ import { capitalizar, formatarRotuloMes, formatarMesCurto, interpretarEntradaVal
 import { erroValor, erroTexto } from '@/utils/validacao';
 import styles from './FormularioParcelamento.module.css';
 
+export interface CompraInicial {
+  descricao: string;
+  valorTotal: string;
+  parcelas: string;
+  idCartao: string;
+}
+
 interface ModalFormularioParcelamentoProps {
   aberto: boolean;
   compra: CompraParceladaDTO | null;
+  inicial?: CompraInicial | null;
   cartoes: CartaoDTO[];
   categorias: CategoriaDTO[];
   salvando: boolean;
@@ -41,12 +49,12 @@ function opcoesParcelas(current: number | undefined): Opcao[] {
   return counts.map((count) => ({ valor: String(count), rotulo: rotuloQuantidadeParcelas(count) }));
 }
 
-function estadoInicial(purchase: CompraParceladaDTO | null): EstadoFormulario {
+function estadoInicial(purchase: CompraParceladaDTO | null, inicial: CompraInicial | null): EstadoFormulario {
   return {
-    descricao: purchase?.descricao ?? '',
-    valorTotal: purchase ? paraEntradaValor(purchase.valorTotal) : '',
-    parcelas: String(purchase?.parcelas ?? 1),
-    idCartao: purchase?.idCartao ?? '',
+    descricao: purchase?.descricao ?? inicial?.descricao ?? '',
+    valorTotal: purchase ? paraEntradaValor(purchase.valorTotal) : (inicial?.valorTotal ?? ''),
+    parcelas: String(purchase?.parcelas ?? inicial?.parcelas ?? 1),
+    idCartao: purchase?.idCartao ?? inicial?.idCartao ?? '',
     dataCompra: purchase?.dataCompra ?? hojeISO(),
     primeiroMes: purchase?.primeiroMes ?? '',
     idCategoria: purchase?.categoria?.id ?? '',
@@ -175,20 +183,21 @@ function PreviaDasParcelas({
 export function ModalFormularioParcelamento({
   aberto,
   compra,
+  inicial = null,
   cartoes,
   categorias,
   salvando,
   aoEnviar,
   aoFechar,
 }: ModalFormularioParcelamentoProps) {
-  const [form, setForm] = useState<EstadoFormulario>(() => estadoInicial(compra));
+  const [form, setForm] = useState<EstadoFormulario>(() => estadoInicial(compra, inicial));
   const { erros, refFormulario, tocar, enviar, reiniciar } = useValidacaoFormulario(form, validar, { limites });
 
   useEffect(() => {
     if (!aberto) return;
-    setForm(estadoInicial(compra));
+    setForm(estadoInicial(compra, inicial));
     reiniciar();
-  }, [aberto, compra, reiniciar]);
+  }, [aberto, compra, inicial, reiniciar]);
 
   const creditCards = useMemo(() => cartoes.filter(ehCartaoCredito), [cartoes]);
   const installmentOptions = useMemo(() => opcoesParcelas(compra?.parcelas), [compra]);

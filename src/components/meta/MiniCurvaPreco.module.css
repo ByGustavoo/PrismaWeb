@@ -24,8 +24,18 @@
   stroke-linejoin: round;
 }
 
+.halo,
 .head {
-  fill: currentColor;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.halo {
   stroke: var(--surface);
-  stroke-width: 1.5;
+  stroke-width: 9;
+}
+
+.head {
+  stroke: currentColor;
+  stroke-width: 6;
 }

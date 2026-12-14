@@ -1,0 +1,96 @@
+.panel {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.hint {
+  flex-shrink: 0;
+  animation: aparecer var(--duration-slow) var(--ease-out) 260ms backwards;
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legendLine {
+  width: 16px;
+  border-top: 3px solid var(--cor);
+}
+
+.legendLine[data-tracejado='true'] {
+  border-top-width: 2px;
+  border-top-style: dashed;
+}
+
+.chart {
+  position: relative;
+  min-height: 260px;
+  margin-inline: calc(var(--space-2) * -1);
+}
+
+.chartArea {
+  position: absolute;
+  inset: 0;
+  animation: aparecer var(--duration-slow) var(--ease-out) backwards;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+.chartArea :global(.recharts-surface) {
+  overflow: visible;
+}
+
+@media (max-width: 899px) {
+  .hint {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .chart {
+    min-height: 150px;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 769px) {
+  .panel {
+    padding-top: var(--space-3);
+  }
+
+  .head {
+    margin-bottom: var(--space-2);
+  }
+
+  .chart {
+    min-height: 98px;
+  }
+}

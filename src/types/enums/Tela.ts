@@ -10,6 +10,7 @@ export type Tela =
   | 'METAS'
   | 'ORCAMENTO'
   | 'PREVISAO'
+  | 'SIMULACAO_COMPRA'
   | 'RECORRENTES'
   | 'INVESTIMENTOS'
   | 'RELATORIOS';

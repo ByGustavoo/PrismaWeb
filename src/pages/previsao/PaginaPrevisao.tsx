@@ -118,8 +118,8 @@ function MetodoDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
       <ul className={styles.methodList}>
         <li>
           <strong>Ponto de partida.</strong> O saldo de hoje, somado ao que ainda falta neste mês: lançamentos
-          agendados ou pendentes, recorrentes que ainda vão vencer, parcelas com vencimento até o dia{' '}
-          {ultimoDia(dados.restanteMesAtual.mes)} e a parte proporcional do gasto variável.
+          agendados ou pendentes, receitas e despesas recorrentes que ainda vão cair, faturas com vencimento até o
+          dia {ultimoDia(dados.restanteMesAtual.mes)} e a parte proporcional do gasto variável.
         </li>
         <li>
           <strong>Receitas e gasto variável.</strong> Médias de {rotuloBase(dados.base.meses)}: receitas de{' '}
@@ -129,8 +129,12 @@ function MetodoDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
           ), para o aluguel não contar duas vezes.
         </li>
         <li>
-          <strong>Recorrentes e parcelas.</strong> Entram no mês exato em que vencem: o seguro anual aparece no
-          mês dele, e cada parcela no mês em que a fatura vence.
+          <strong>Cartão de crédito.</strong> Tudo sai do saldo no mês em que a fatura vence: parcelas, recorrentes
+          no cartão e compras. A coluna Cartão soma as compras já feitas ou agendadas com a fatura em aberto e o que
+          você costuma gastar em cada cartão.
+        </li>
+        <li>
+          <strong>Recorrentes em conta.</strong> Entram no mês exato em que vencem: o seguro anual aparece no mês dele.
         </li>
         <li>
           <strong>Aportes.</strong> Transferências para contas que ficam fora do saldo total, como a corretora. Em

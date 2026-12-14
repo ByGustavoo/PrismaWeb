@@ -64,6 +64,9 @@ export const rotasApi = {
   previsao: {
     resumo: '/previsao',
   },
+  simulacoes: {
+    compra: '/simulacoes/compra',
+  },
   relatorios: {
     resumo: '/relatorios/resumo',
   },
