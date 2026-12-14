@@ -82,8 +82,14 @@
 }
 
 .chart {
+  position: relative;
   min-height: 240px;
   min-width: 0;
+}
+
+.chartArea {
+  position: absolute;
+  inset: 0;
 }
 
 .chart :global(.recharts-surface) {

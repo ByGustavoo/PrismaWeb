@@ -7,6 +7,7 @@ export { dashboardService } from '@/services/dashboard/dashboard.service';
 export { faturaService } from '@/services/fatura/fatura.service';
 export { investimentoService } from '@/services/investimento/investimento.service';
 export { lancamentoService } from '@/services/lancamento/lancamento.service';
+export { limiteGastoService } from '@/services/limitegasto/limiteGasto.service';
 export { metaService } from '@/services/meta/meta.service';
 export { orcamentoService } from '@/services/orcamento/orcamento.service';
 export { previsaoService } from '@/services/previsao/previsao.service';

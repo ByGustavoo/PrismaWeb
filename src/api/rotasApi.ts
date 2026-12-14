@@ -80,6 +80,9 @@ export const rotasApi = {
   telas: {
     ocultas: '/telas/ocultas',
   },
+  limiteGastos: {
+    buscar: '/limite-gastos',
+  },
   sistema: {
     versao: '/sistema/versao',
   },

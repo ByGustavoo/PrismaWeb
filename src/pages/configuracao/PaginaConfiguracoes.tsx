@@ -2,11 +2,13 @@ import { Check, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { PainelPreferenciasAvisos } from '@/components/aviso';
+import { PainelLimiteGastos } from '@/components/limitegasto';
 import { PainelTelas } from '@/components/tela';
 import { CabecalhoPagina } from '@/components/layout';
 import { Botao, Esqueleto, Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { ambiente } from '@/constants/ambiente';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
+import { useSaidaAnimada } from '@/hooks/useSaidaAnimada';
 import { useTema } from '@/providers/ProvedorTema';
 import { sistemaService } from '@/services';
 import { devolverFoco } from '@/utils/foco';
@@ -51,11 +53,12 @@ function LinhaVersao({ nome, children }: { nome: string; children: ReactNode }) 
 }
 
 export function PaginaConfiguracoes() {
+  const telaRef = useSaidaAnimada<HTMLDivElement>('dar-lugar');
   const { modo, definirModo } = useTema();
   const versaoApi = useDadosAssincronos((signal) => sistemaService.buscarVersao(signal), []);
 
   return (
-    <>
+    <div ref={telaRef}>
       <CabecalhoPagina titulo="Configurações" descricao="Preferências da aplicação e informações do ambiente" />
 
       <div className={styles.stack}>
@@ -134,10 +137,12 @@ export function PaginaConfiguracoes() {
           </Painel>
         </div>
 
+        <PainelLimiteGastos />
+
         <PainelTelas />
 
         <PainelPreferenciasAvisos />
       </div>
-    </>
+    </div>
   );
 }

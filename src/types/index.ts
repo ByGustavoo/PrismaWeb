@@ -22,6 +22,7 @@ export type { FaturaResponseDTO } from './dto/dashboard/fatura/FaturaResponseDTO
 export type { FluxoResponseDTO } from './dto/dashboard/fluxo/FluxoResponseDTO';
 export type { GastoCategoriaResponseDTO } from './dto/dashboard/gasto/categoria/GastoCategoriaResponseDTO';
 export type { GastoDiarioResponseDTO } from './dto/dashboard/gasto/diario/GastoDiarioResponseDTO';
+export type { LivreParaGastarResponseDTO } from './dto/dashboard/livre/LivreParaGastarResponseDTO';
 export type { SaldoResponseDTO } from './dto/dashboard/saldo/SaldoResponseDTO';
 export type { VariacaoResponseDTO } from './dto/dashboard/variacao/VariacaoResponseDTO';
 export type { ErrorResponseDTO } from './dto/erro/ErrorResponseDTO';
@@ -53,6 +54,8 @@ export type { LancamentoResponseDTO } from './dto/lancamento/LancamentoResponseD
 export type { PaginaLancamentosResponseDTO } from './dto/lancamento/PaginaLancamentosResponseDTO';
 export type { ParcelaLancamentoResponseDTO } from './dto/lancamento/ParcelaLancamentoResponseDTO';
 export type { RecorrenteLancamentoResponseDTO } from './dto/lancamento/RecorrenteLancamentoResponseDTO';
+export type { LimiteGastoRequestDTO } from './dto/limitegasto/LimiteGastoRequestDTO';
+export type { LimiteGastoResponseDTO } from './dto/limitegasto/LimiteGastoResponseDTO';
 export type { AcompanhamentoMetaResponseDTO } from './dto/meta/AcompanhamentoMetaResponseDTO';
 export type { AnaliseMetaResponseDTO } from './dto/meta/AnaliseMetaResponseDTO';
 export type { AtualizarMetaRequestDTO } from './dto/meta/AtualizarMetaRequestDTO';
@@ -94,6 +97,7 @@ export type { Frequencia } from './enums/Frequencia';
 export type { GrupoOrigem } from './enums/GrupoOrigem';
 export type { LeituraMeta } from './enums/LeituraMeta';
 export type { OrdenacaoLancamento } from './enums/OrdenacaoLancamento';
+export type { RegraDoLimite } from './enums/RegraDoLimite';
 export type { SeveridadeAviso } from './enums/SeveridadeAviso';
 export type { Situacao } from './enums/Situacao';
 export type { SituacaoFatura } from './enums/SituacaoFatura';

@@ -3,6 +3,7 @@ import { CreditCard, PiggyBank, RefreshCw, TrendingDown, TrendingUp } from 'luci
 import { CabecalhoPagina, SeletorPeriodo } from '@/components/layout';
 import {
   PainelSaldo,
+  LivreParaGastar,
   GraficoFluxoCaixa,
   DistribuicaoCategorias,
   UltimosLancamentos,
@@ -133,6 +134,8 @@ function ConteudoDashboard({ dados, recorte, carregando }: { dados: DashboardRes
         historico={dados.historicoSaldo}
       />
 
+      <LivreParaGastar livre={dados.livreParaGastar ?? null} />
+
       <IndicadoresDoPeriodo dados={dados} recorte={recorte} />
 
       <div className={styles.charts}>
@@ -196,7 +199,7 @@ export function PaginaDashboard() {
           />
         </Painel>
       ) : !dados ? (
-        <EsqueletoDashboard />
+        <EsqueletoDashboard mesCorrente={recorte.mesCorrente} />
       ) : (
         <ConteudoDashboard dados={dados} recorte={recorte} carregando={carregando} />
       )}
@@ -204,7 +207,7 @@ export function PaginaDashboard() {
   );
 }
 
-function EsqueletoDashboard() {
+function EsqueletoDashboard({ mesCorrente }: { mesCorrente: boolean }) {
   return (
     <div className={styles.grid} aria-busy="true">
       <Painel espacamento="none">
@@ -217,6 +220,23 @@ function EsqueletoDashboard() {
           <Esqueleto altura={200} raio="var(--radius-md)" />
         </div>
       </Painel>
+
+      {mesCorrente ? (
+        <Painel espacamento="none">
+          <div className={styles.skeletonFree}>
+            <div className={styles.skeletonFreeColumn}>
+              <Esqueleto altura={28} raio="var(--radius-xs)" />
+              <Esqueleto altura={28} raio="var(--radius-xs)" />
+              <Esqueleto altura={28} raio="var(--radius-xs)" />
+            </div>
+            <div className={styles.skeletonFreeColumn}>
+              <Esqueleto largura="60%" altura={36} raio="var(--radius-sm)" />
+              <Esqueleto altura={14} raio="var(--radius-xs)" />
+              <Esqueleto largura="80%" altura={14} />
+            </div>
+          </div>
+        </Painel>
+      ) : null}
 
       <div className={styles.tiles}>
         {Array.from({ length: 4 }).map((_, index) => (

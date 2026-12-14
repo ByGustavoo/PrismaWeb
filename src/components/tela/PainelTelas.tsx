@@ -1,8 +1,10 @@
+import type { CSSProperties } from 'react';
 import { Check, Eye, EyeOff, RotateCw } from 'lucide-react';
 import { Botao, CabecalhoPainel, CorpoPainel, EstadoVazio, Esqueleto, IndicadorGiratorio, Interruptor, Painel } from '@/components/ui';
 import { gruposTelas, rotuloTela } from '@/constants/tela/tela';
 import { useTelas } from '@/providers/ProvedorTelas';
 import type { Tela } from '@/types';
+import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './PainelTelas.module.css';
 
 const ordemDasTelas = gruposTelas.flatMap((grupo) => grupo.telas.map((opcao) => opcao.tela));
@@ -60,8 +62,13 @@ export function PainelTelas() {
         ) : (
           <div className={styles.layout}>
             <div className={styles.groups}>
-              {gruposTelas.map((grupo) => (
-                <section key={grupo.titulo} className={styles.group} aria-label={grupo.titulo}>
+              {gruposTelas.map((grupo, indice) => (
+                <section
+                  key={grupo.titulo}
+                  className={juntarClasses(styles.group, 'list-item-in')}
+                  style={{ '--i': indice } as CSSProperties}
+                  aria-label={grupo.titulo}
+                >
                   <h3 className={styles.groupTitle}>{grupo.titulo}</h3>
                   <ul className={styles.items}>
                     {grupo.telas.map((opcao) => (

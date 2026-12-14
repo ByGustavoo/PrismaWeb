@@ -1,0 +1,85 @@
+.frame {
+  container: limite / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rules {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-5);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-muted);
+}
+
+.resultText {
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+  animation: trocarSituacao var(--duration-slow) var(--ease-out);
+}
+
+.resultText strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resultValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--fs-base);
+  color: var(--text);
+}
+
+.resultValue .figure {
+  font-size: var(--fs-lg);
+}
+
+.skeletonRule {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 166px;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.skeletonEnd {
+  margin-left: auto;
+}
+
+.skeletonTrack {
+  margin-block: var(--space-2);
+}
+
+@container limite (min-width: 760px) {
+  .rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}
+
+@keyframes trocarSituacao {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
