@@ -170,6 +170,11 @@
     background-color var(--duration-fast) var(--ease-out);
 }
 
+.item:focus-visible,
+.child:focus-visible {
+  outline-offset: -2px;
+}
+
 .item:focus-visible::before,
 .collapseButton:focus-visible::before {
   opacity: 1;

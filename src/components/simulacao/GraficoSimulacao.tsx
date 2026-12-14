@@ -22,10 +22,6 @@ interface GraficoSimulacaoProps {
   className?: string | undefined;
 }
 
-interface CaixaDaReferencia {
-  viewBox?: { x?: number; y?: number; width?: number };
-}
-
 const DURACAO_LINHAS_MS = 500;
 const DURACAO_ESTREIA_MS = 1100;
 const PROPORCAO_ATRASO_MARCAS = 0.72;
@@ -83,18 +79,6 @@ function LegendaDoGrafico({ series }: { series: SerieDoGrafico[] }) {
       ))}
     </ul>
   );
-}
-
-function rotuloDoMinimo(texto: string, cor: string, contorno: string) {
-  return function RotuloDoMinimo({ viewBox }: CaixaDaReferencia) {
-    const { x = 0, y = 0, width = 0 } = viewBox ?? {};
-
-    return (
-      <text className={styles.floorLabel} x={x + width} y={y + 15} textAnchor="end" fill={cor} stroke={contorno}>
-        {texto}
-      </text>
-    );
-  };
 }
 
 function TabelaDoGrafico({ meses, parcelado }: { meses: MesSimulacaoDTO[]; parcelado: OpcaoCompraDTO | undefined }) {
@@ -228,7 +212,6 @@ export const GraficoSimulacao = memo(function GraficoSimulacao({ simulacao, clas
                   y={saldoMinimo}
                   stroke={palette.textoEixo}
                   strokeDasharray="2 4"
-                  label={rotuloDoMinimo(`Quero manter ${formatarMoeda(saldoMinimo)}`, palette.textoEixo, palette.superficie)}
                 />
               ) : null}
               <Customized
@@ -238,6 +221,7 @@ export const GraficoSimulacao = memo(function GraficoSimulacao({ simulacao, clas
                     meses={meses}
                     superficie={palette.superficie}
                     mostrarNomes={!ehMobile}
+                    minimo={mostraMinimo ? { saldo: saldoMinimo, cor: palette.textoEixo } : null}
                     atrasoMs={Math.round(duracao * PROPORCAO_ATRASO_MARCAS)}
                   />
                 }

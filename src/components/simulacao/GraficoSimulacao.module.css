@@ -69,14 +69,6 @@
   overflow: visible;
 }
 
-.floorLabel {
-  font-size: 11px;
-  font-weight: 500;
-  stroke-width: 4px;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-
 @media (max-width: 899px) {
   .hint {
     display: none;

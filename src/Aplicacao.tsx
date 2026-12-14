@@ -29,7 +29,7 @@ export default function Aplicacao() {
 
   return (
     <LimiteDeErro alternativa={(erro) => <TelaDeFalha erro={erro} />}>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <BrowserRouter>
         <ProvedoresAplicacao>
           {boasVindasVista ? <RotasAplicacao /> : <TelaBoasVindas aoComecar={marcarBoasVindasVista} />}
         </ProvedoresAplicacao>

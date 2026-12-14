@@ -57,8 +57,9 @@ manda ao servidor (`components/lancamento/consulta.test.ts`), a regra dos numero
 (`utils/paginacao.test.ts`), a leitura da falha geral (`utils/falhaDeTela.test.ts`), o recorte de
 meses que Cartoes e Faturas mandam ao servidor (`constants/fatura/fatura.test.ts`) e o limite
 comprometido e disponivel dos cartoes (`constants/cartao/cartao.test.ts`), o eixo redondo dos
-graficos de reais (`utils/eixoGrafico.test.ts`) e a frase da resposta de "Posso comprar?"
-(`components/simulacao/resposta.test.ts`). A CI ainda nao
+graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso comprar?"
+(`components/simulacao/resposta.test.ts`) e o lugar do rotulo "Quero manter" no grafico dela
+(`components/simulacao/lugarDoRotulo.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -69,13 +70,13 @@ O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma sol
 
 | Camada | Escolha |
 | --- | --- |
-| Build | Vite 5 |
+| Build | Vite 7 |
 | UI | React 18 + TypeScript 5 (`strict`) |
-| Rotas | React Router 6, com as future flags da v7 (`v7_startTransition`, `v7_relativeSplatPath`) ligadas no `BrowserRouter` |
+| Rotas | React Router 7, no modo declarativo (`BrowserRouter`) |
 | Estilos | CSS Modules + custom properties (sem framework de UI) |
 | Icones | lucide-react |
 | Graficos | Recharts |
-| Testes | Vitest 2 |
+| Testes | Vitest 4 |
 
 ## Regras de arquitetura
 
@@ -202,7 +203,8 @@ src/
 │   │              MiniCurvaPreco, GraficoHistoricoPreco, aparencia, consulta
 │   ├── previsao/  GraficoPrevisao, TabelaPrevisao, ListaPrevisao (versao compacta)
 │   ├── simulacao/ FormularioSimulacao, EsqueletoSimulacao, GraficoSimulacao (com RespostaDaSimulacao no topo e MarcasDoGrafico),
-│   │              FormasDePagamento (uma linha por forma), entrada (validacao e filtro), resposta (frase e tom)
+│   │              FormasDePagamento (uma linha por forma), entrada (validacao e filtro), resposta (frase e tom),
+│   │              lugarDoRotulo (onde cabe o rotulo do minimo)
 │   └── relatorio/ SeletorPeriodoRelatorio, DistribuicaoOrigens, GraficoEvolucaoSaldo, GraficoPatrimonio
 ├── constants/     ambiente, aplicacao, navegacao, validacao, notificacoes, cores (gerais, na raiz) e
 │                  <pacote>/<pacote>.ts: aviso, cartao, compraparcelada (compraParcelada.ts), conta,
@@ -420,7 +422,12 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
   abaixo de 900px.
 - **Grades de cartoes usam `auto-fill` com largura minima** (contas, cartoes, parcelamentos,
   investimentos, orcamento, recorrentes): o conteudo decide quando quebrar. Dashboard: 4 → 2 → 1.
-- **`BarraResumo` com numero impar de itens, abaixo de 768px**, abre com o primeiro item (o numero
+- **A `BarraResumo` se arruma pela propria largura (container query) e pela quantidade de itens
+  (`data-itens`)**, e nao pela janela, porque o menu aberto tira 264px dela. Cinco itens ficam numa linha
+  ate 1040px de barra, depois em 2 + 3; quatro ficam numa linha ate 860px, depois em 2 x 2; abaixo de
+  640px sao pares e, abaixo de 320px, um por linha. Com a janela como medida, o numero maior de
+  Investimentos ("72.016,53") invadia o item ao lado entre 768 e 1280px.
+- **`BarraResumo` com numero impar de itens, abaixo de 640px de barra**, abre com o primeiro item (o numero
   principal) na linha inteira, separado por borda, e o resto em pares — senao o ultimo sobrava ao lado
   de uma celula vazia. Vale para Contas, Cartoes, Faturas e Investimentos; a barra com variacao
   (Relatorios) fica de fora.
@@ -951,13 +958,15 @@ calculada.
   "R$ 3,1 mil" duas vezes.
 - **Rosca** (`GraficoAlocacao`): o miolo e uma caixa medida — `--donut-readout` 132px dentro do buraco
   de `--donut-size` 232px com `innerRadius` 70% (raio 81px), meia-diagonal 8px dentro do anel. Mexeu no
-  tamanho ou no raio, refaca a conta. A legenda e uma lista ao lado que quebra o nome em duas linhas, e
-  sobe para cima abaixo de 900px. **A legenda e de botoes**: hover ou Tab mostra a classe no miolo;
+  tamanho ou no raio, refaca a conta. A legenda e uma lista ao lado que quebra o nome em duas linhas, em
+  quantas colunas de 17rem couberem, e desce para baixo da rosca abaixo de 900px. **Os dois graficos so
+  dividem a linha com 1180px ou mais de conteudo** (container `.chartsFrame`, e nao a janela): de 1100 a
+  1440px de janela sobravam de 0 a 37px para o nome, e "Previdência privada" saia letra por letra. **A legenda e de botoes**: hover ou Tab mostra a classe no miolo;
   clique fixa (`aria-pressed`), e a previa tem precedencia sobre a fixada. Em `pointer: coarse` o item
   cresce ate `--tap-size`. A fatia nao tem contorno de foco nem e parada de Tab (`rootTabIndex={-1}`,
   `outline` removido em fatia, superficie e wrapper). A troca do miolo tem entrada curta
   (`entradaMiolo`, `key` pela classe).
-- **Os dois graficos da linha casam topo e base**: `.charts` sem `align-items: start`, painel da rosca
+- **Lado a lado, os dois graficos casam topo e base**: `.charts` sem `align-items: start`, painel da rosca
   sem `align-self: start`.
 
 **Acoes por quantidade** (PRM-54; ETF, FII e cripto continuam por valor ate o usuario pedir)
@@ -1041,6 +1050,9 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
 - **Aporte tem coluna propria** (transferencia para conta fora do total); no grafico empilha sobre a
   despesa em outra cor.
 - **A tela diz como foi feita**: a nota de metodo mostra as medias da base (`PrevisaoDTO.base`).
+- O eixo das barras usa `eixoRedondo` com 35% de folga acima da maior barra, para a linha do saldo passar
+  por cima; com o passo automatico do Recharts as marcas saiam 0, 4, 8 e 15 mil. A "Evolução do saldo" de
+  Relatorios usa `eixoDosValores` pelo mesmo motivo.
 - Tabela e lista mobile saem de `linhasPrevisao`; zero aparece como traco.
 - **A faixa do mes de menor saldo segue o canto do card**: o `Painel` nao corta o conteudo, entao,
   quando esse mes e a ultima linha, a primeira celula (e o item da lista) leva
@@ -1082,6 +1094,10 @@ a frase e da interface (`components/simulacao/resposta.ts`, testada).
   a compra.
 - **Tres vereditos**: com folga, apertado (algum mes fecha abaixo de "Quero manter ao menos") e nao da (mes
   negativo ou limite estourado). O valor a manter fica em `prisma:minimum-balance`.
+- **O rotulo "Quero manter" foge das linhas e dos valores** (`lugarDoRotulo`): tenta direita, esquerda e
+  meio, embaixo e em cima do tracejado, e fica no primeiro lugar com folga. Preso a direita, era riscado
+  quando o mes mais apertado e o ultimo. Por isso ele e desenhado pelo `MarcasDoGrafico`, que conhece as
+  escalas, e nao pelo `label` da `ReferenceLine`.
 - **A vista e parcelado tem precos separados**; total parcelado vazio vale o preco a vista. Sem cartao de
   credito ativo, so a compra a vista e simulada.
 - **O botao primario marca a forma recomendada**; no empate as duas ficam iguais.
@@ -1160,7 +1176,8 @@ vitrine.
   cabia em 324px); a sobra de altura vai para baixo da curva (`margin-bottom: auto` em `.spark` e
   `.sparkHint`). A 320px o `.content` leva `min-width: 0` e o rodape quebra (`flex-wrap`, acoes em
   `margin-left: auto`); a partir de 360px fica numa linha. A minicurva e SVG a mao (`MiniCurvaPreco`,
-  `currentColor`); o grafico do detalhe e Recharts com a media tracejada e eixo de marcas redondas
+  `currentColor`; o ponto final e um traco de comprimento zero com ponta redonda e `non-scaling-stroke`,
+  porque um `circle` virava elipse no SVG esticado); o grafico do detalhe e Recharts com a media tracejada e eixo de marcas redondas
   (`eixoRedondo`, em `utils/eixoGrafico.ts`).
 - **No detalhe, a situacao fica ao lado do nome, no titulo do modal** (`seloTitulo` do `Modal`); no
   celular desce para baixo do nome.
@@ -1599,8 +1616,8 @@ leva React, roteador, provedores, layout, boas-vindas, a tela de falha e o dashb
   depois de 4 s na tela custa o mesmo que antes da divisao; nos primeiros 2 s, a primeira visita a uma
   tela ainda espera o pacote.
 - **Dois `Suspense` com fallback vazio**: um no `LayoutAplicacao`, em volta do `Outlet`, para menu e
-  header ficarem na tela, e outro no `RotasAplicacao`, para a 404. Com `v7_startTransition`, trocar de
-  tela segura a anterior ate o pacote novo chegar, sem piscar.
+  header ficarem na tela, e outro no `RotasAplicacao`, para a 404. O React Router troca de tela numa
+  transicao, o que segura a anterior ate o pacote novo chegar, sem piscar.
 - **Pacote que sumiu recarrega a pagina uma vez**: depois de um deploy, uma aba antiga pede arquivos com
   hash que ja nao existem. `carregarTela` recarrega e marca `CHAVE_RECARGA_TELA` (`prisma:screen-reload`)
   no `sessionStorage`, para nao entrar em laco; a marca sai no proximo carregamento que der certo. Se

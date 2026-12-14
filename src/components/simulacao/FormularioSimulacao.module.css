@@ -62,6 +62,13 @@
   }
 }
 
+@media (min-width: 1100px) and (max-width: 1219px) {
+  .form {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.22fr) minmax(0, 1.18fr) minmax(0, 0.84fr) minmax(0, 1.18fr) minmax(0, 1.32fr);
+    gap: var(--space-2);
+  }
+}
+
 @media (min-width: 1280px) {
   .form {
     gap: var(--space-4);

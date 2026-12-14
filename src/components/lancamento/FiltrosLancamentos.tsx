@@ -14,6 +14,7 @@ import type { ConsultaLancamento } from './consulta';
 import styles from './FiltrosLancamentos.module.css';
 
 interface FiltrosLancamentosProps {
+  buscaRef: RefObject<HTMLInputElement>;
   consulta: ConsultaLancamento;
   aoAlterar: (patch: Partial<ConsultaLancamento>) => void;
   aoLimpar: () => void;
@@ -121,6 +122,7 @@ function IntervaloPersonalizado({
 }
 
 export function FiltrosLancamentos({
+  buscaRef,
   consulta,
   aoAlterar,
   aoLimpar,
@@ -141,7 +143,6 @@ export function FiltrosLancamentos({
   const isCompact = useEhCompacto();
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
-  const searchRef = useRef<HTMLInputElement>(null);
 
   const activeCount = contarFiltrosAtivos(consulta);
   const showControls = !isCompact || expanded;
@@ -150,7 +151,7 @@ export function FiltrosLancamentos({
 
   const search = (
     <CampoTexto
-      ref={searchRef}
+      ref={buscaRef}
       className={styles.search}
       icone={Search}
       placeholder={isCompact ? 'Buscar' : 'Buscar nos lançamentos'}
@@ -160,13 +161,8 @@ export function FiltrosLancamentos({
     />
   );
 
-  const clearAndFocusSearch = () => {
-    aoLimpar();
-    searchRef.current?.focus();
-  };
-
   const clear = temFiltrosAtivos(consulta) ? (
-    <Botao className={styles.clear} variante="ghost" icone={X} onClick={clearAndFocusSearch}>
+    <Botao className={styles.clear} variante="ghost" icone={X} onClick={aoLimpar}>
       Limpar
     </Botao>
   ) : null;

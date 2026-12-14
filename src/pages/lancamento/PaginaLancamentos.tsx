@@ -597,6 +597,7 @@ function FormulariosDoLancamento({
 export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentosProps) {
   const parametrosDaUrl = useSearchParams();
   const [query, setQuery] = useState<ConsultaLancamento>(() => consultaDaUrl(parametrosDaUrl[0]));
+  const buscaRef = useRef<HTMLInputElement>(null);
   const formulario = useFormularioLancamento();
   const [pendingEditId, setPendingEditId] = useState<string | null>(null);
   usePedidoDaUrl(parametrosDaUrl, formulario.abrirCriacao, setPendingEditId, setQuery);
@@ -650,7 +651,10 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
   );
 
   const patchQuery = (patch: Partial<ConsultaLancamento>) => setQuery((current) => ({ ...current, ...patch }));
-  const clearFilters = () => setQuery(semFiltros);
+  const clearFilters = () => {
+    setQuery(semFiltros);
+    buscaRef.current?.focus();
+  };
   const handleSort = (field: OrdenacaoLancamento) => setQuery((current) => ordenarPor(current, field));
 
   const ordenacao = (saindo = false, tamanho: 'sm' | 'md' = 'md') => (
@@ -674,6 +678,7 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
       <Painel espacamento="sm" className={styles.painel}>
         <div className={styles.toolbar} ref={toolbarRef}>
           <FiltrosLancamentos
+            buscaRef={buscaRef}
             consulta={query}
             aoAlterar={patchQuery}
             aoLimpar={clearFilters}

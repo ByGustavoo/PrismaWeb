@@ -1,3 +1,7 @@
+.frame {
+  container-type: inline-size;
+}
+
 .bar {
   display: grid;
   grid-auto-flow: column;
@@ -41,15 +45,73 @@
   color: var(--text-subtle);
 }
 
-@media (max-width: 767px) {
-  .bar {
+@container (max-width: 1239px) {
+  .bar[data-itens='5'] {
+    gap: var(--space-4);
+  }
+
+  .bar[data-itens='5'] .item + .item {
+    padding-left: var(--space-4);
+  }
+}
+
+@container (max-width: 959px) {
+  .bar[data-itens='4'] {
+    gap: var(--space-4);
+  }
+
+  .bar[data-itens='4'] .item + .item {
+    padding-left: var(--space-4);
+  }
+}
+
+@container (min-width: 640px) and (max-width: 1039px) {
+  .bar[data-itens='5'] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-4);
+  }
+
+  .bar[data-itens='5'] .item {
+    grid-column: span 2;
+  }
+
+  .bar[data-itens='5'] .item:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+
+  .bar[data-itens='5'] .item:is(:nth-child(1), :nth-child(3)) {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
+@container (min-width: 640px) and (max-width: 859px) {
+  .bar[data-itens='4'] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-8);
+  }
+
+  .bar[data-itens='4'] .item {
+    padding-left: var(--space-8);
+  }
+
+  .bar[data-itens='4'] .item:nth-child(odd) {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
+@container (max-width: 639px) {
+  .bar.bar {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
     padding: var(--space-4);
   }
 
-  .item + .item {
+  .bar.bar .item + .item {
     padding-left: 0;
     border-left: none;
   }
@@ -61,21 +123,14 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 1099px) {
-  .bar:has(.itemWithDelta) {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) var(--space-8);
-  }
-
-  .bar:has(.itemWithDelta) .item:nth-child(odd) {
-    padding-left: 0;
-    border-left: none;
+@container (max-width: 567px) {
+  .itemWithDelta {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 599px) {
-  .itemWithDelta {
-    grid-column: 1 / -1;
+@container (max-width: 319px) {
+  .bar.bar {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,10 +1,12 @@
+import { useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DicaGrafico } from '@/components/graficos';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
 import type { SaldoDTO } from '@/types';
-import { formatarMoedaCompacta } from '@/utils/formatacao';
+import { eixoDosValores } from '@/utils/eixoGrafico';
+import { formatadorEixoMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import styles from './GraficoRelatorio.module.css';
 
 interface GraficoEvolucaoSaldoProps {
@@ -13,7 +15,9 @@ interface GraficoEvolucaoSaldoProps {
 
 export function GraficoEvolucaoSaldo({ dados }: GraficoEvolucaoSaldoProps) {
   const palette = usePaletaGrafico();
-  const larguraEixo = useLarguraEixoMoeda(dados.map((ponto) => ponto.saldo));
+  const valores = useMemo(() => dados.map((ponto) => ponto.saldo), [dados]);
+  const larguraEixo = useLarguraEixoMoeda(valores);
+  const eixo = useMemo(() => eixoDosValores(valores), [valores]);
 
   return (
     <Painel className="card-hover-accent">
@@ -40,8 +44,9 @@ export function GraficoEvolucaoSaldo({ dados }: GraficoEvolucaoSaldoProps) {
               axisLine={false}
               tickLine={false}
               tick={{ fill: palette.textoEixo, fontSize: 12 }}
-              tickFormatter={formatarMoedaCompacta}
-              domain={['auto', 'auto']}
+              tickFormatter={eixo ? formatadorEixoMoeda(eixo.ticks) : formatarMoedaCompacta}
+              domain={eixo ? eixo.domain : ['auto', 'auto']}
+              ticks={eixo?.ticks}
               width={larguraEixo}
             />
             <Tooltip cursor={{ stroke: palette.borda }} content={<DicaGrafico />} />

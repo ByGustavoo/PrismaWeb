@@ -14,13 +14,13 @@
 
 * 🟩 Nginx
 
-* ⚡ Vite 5
+* ⚡ Vite 7
 
 * 🐳 Docker
 
 * ⚛️ React 18
 
-* 🧪 Vitest 2
+* 🧪 Vitest 4
 
 * 📊 Recharts 2
 
@@ -32,7 +32,7 @@
 
 * 🖼️ Lucide React
 
-* 🧭 React Router 6
+* 🧭 React Router 7
 
 * ⚙️ GitHub Actions
 
