@@ -14,6 +14,7 @@ const PaginaInvestimentos = carregarTela(() => import('@/pages/investimento/Pagi
 const PaginaOrcamento = carregarTela(() => import('@/pages/orcamento/PaginaOrcamento').then((modulo) => modulo.PaginaOrcamento));
 const PaginaRecorrentes = carregarTela(() => import('@/pages/recorrente/PaginaRecorrentes').then((modulo) => modulo.PaginaRecorrentes));
 const PaginaPrevisao = carregarTela(() => import('@/pages/previsao/PaginaPrevisao').then((modulo) => modulo.PaginaPrevisao));
+const PaginaSimulacaoCompra = carregarTela(() => import('@/pages/simulacao/PaginaSimulacaoCompra').then((modulo) => modulo.PaginaSimulacaoCompra));
 const PaginaMetas = carregarTela(() => import('@/pages/meta/PaginaMetas').then((modulo) => modulo.PaginaMetas));
 const PaginaRelatorios = carregarTela(() => import('@/pages/relatorio/PaginaRelatorios').then((modulo) => modulo.PaginaRelatorios));
 const PaginaConfiguracoes = carregarTela(() => import('@/pages/configuracao/PaginaConfiguracoes').then((modulo) => modulo.PaginaConfiguracoes));
@@ -32,6 +33,7 @@ const telaPorCaminho: Record<string, { precarregar: () => Promise<void> }> = {
   [caminhos.orcamento]: PaginaOrcamento,
   [caminhos.recorrentes]: PaginaRecorrentes,
   [caminhos.previsao]: PaginaPrevisao,
+  [caminhos.simulacaoCompra]: PaginaSimulacaoCompra,
   [caminhos.metas]: PaginaMetas,
   [caminhos.relatorios]: PaginaRelatorios,
   [caminhos.configuracoes]: PaginaConfiguracoes,
@@ -92,6 +94,7 @@ export function RotasAplicacao() {
           <Route path={caminhos.orcamento} element={<PaginaOrcamento />} />
           <Route path={caminhos.recorrentes} element={<PaginaRecorrentes />} />
           <Route path={caminhos.previsao} element={<PaginaPrevisao />} />
+          <Route path={caminhos.simulacaoCompra} element={<PaginaSimulacaoCompra />} />
           <Route path={caminhos.metas} element={<PaginaMetas />} />
 
           <Route path={caminhos.relatorios} element={<PaginaRelatorios />} />

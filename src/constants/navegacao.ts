@@ -61,6 +61,7 @@ export const navegacao: SecaoNavegacao[] = [
           { rotulo: 'Metas', destino: caminhos.metas },
           { rotulo: 'Orçamento', destino: caminhos.orcamento },
           { rotulo: 'Recorrentes', destino: caminhos.recorrentes },
+          { rotulo: 'Posso comprar?', destino: caminhos.simulacaoCompra },
           { rotulo: 'Previsão financeira', destino: caminhos.previsao },
         ],
       },

@@ -2,7 +2,7 @@ import type { MesPrevisaoDTO } from '@/types';
 
 type ChaveLinhaPrevisao = keyof Pick<
   MesPrevisaoDTO,
-  'receita' | 'recorrentes' | 'parcelas' | 'variavel' | 'agendados' | 'aportes'
+  'receita' | 'recorrentes' | 'parcelas' | 'comprasCartao' | 'variavel' | 'agendados' | 'aportes'
 >;
 
 interface LinhaPrevisao {
@@ -15,6 +15,7 @@ export const linhasPrevisao: LinhaPrevisao[] = [
   { chave: 'receita', rotulo: 'Receitas', entrada: true },
   { chave: 'recorrentes', rotulo: 'Recorrentes', entrada: false },
   { chave: 'parcelas', rotulo: 'Parcelas', entrada: false },
+  { chave: 'comprasCartao', rotulo: 'Cartão', entrada: false },
   { chave: 'variavel', rotulo: 'Variável', entrada: false },
   { chave: 'agendados', rotulo: 'Agendados', entrada: false },
   { chave: 'aportes', rotulo: 'Aportes', entrada: false },

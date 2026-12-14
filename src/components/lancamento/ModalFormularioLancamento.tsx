@@ -29,10 +29,16 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import { erroValor, erroTexto } from '@/utils/validacao';
 import styles from './FormularioLancamento.module.css';
 
+export interface LancamentoInicial {
+  descricao: string;
+  valor: string;
+}
+
 interface ModalFormularioLancamentoProps {
   aberto: boolean;
   tipo: 'RECEITA' | 'DESPESA';
   lancamento: LancamentoDTO | null;
+  inicial?: LancamentoInicial | null;
   categorias: CategoriaDTO[];
   origens: OrigemDTO[];
   salvando: boolean;
@@ -55,10 +61,10 @@ interface EstadoFormulario {
 
 const limites = { descricao: limitesTexto.descricao, observacoes: limitesTexto.observacoes };
 
-function estadoInicial(transaction: LancamentoDTO | null): EstadoFormulario {
+function estadoInicial(transaction: LancamentoDTO | null, inicial: LancamentoInicial | null): EstadoFormulario {
   return {
-    descricao: transaction?.descricao ?? '',
-    valor: transaction ? paraEntradaValor(transaction.valor) : '',
+    descricao: transaction?.descricao ?? inicial?.descricao ?? '',
+    valor: transaction ? paraEntradaValor(transaction.valor) : (inicial?.valor ?? ''),
     data: transaction?.data ?? hojeISO(),
     idCategoria: transaction?.categoria?.id ?? '',
     idOrigem: transaction?.idOrigem ?? '',
@@ -224,13 +230,14 @@ export function ModalFormularioLancamento({
   aberto,
   tipo,
   lancamento,
+  inicial = null,
   categorias,
   origens,
   salvando,
   aoEnviar,
   aoFechar,
 }: ModalFormularioLancamentoProps) {
-  const [form, setForm] = useState<EstadoFormulario>(() => estadoInicial(lancamento));
+  const [form, setForm] = useState<EstadoFormulario>(() => estadoInicial(lancamento, inicial));
   const isExpense = tipo === 'DESPESA';
   const { erros, refFormulario, tocar, enviar, reiniciar } = useValidacaoFormulario(
     form,
@@ -240,9 +247,9 @@ export function ModalFormularioLancamento({
 
   useEffect(() => {
     if (!aberto) return;
-    setForm(estadoInicial(lancamento));
+    setForm(estadoInicial(lancamento, inicial));
     reiniciar();
-  }, [aberto, lancamento, reiniciar]);
+  }, [aberto, lancamento, inicial, reiniciar]);
 
   const categoryOptions = useMemo(() => opcoesDeCategoria(categorias, tipo), [categorias, tipo]);
   const sourceOptions = useMemo(() => opcoesDeOrigem(origens, isExpense), [origens, isExpense]);

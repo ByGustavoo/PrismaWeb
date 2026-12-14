@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MutableRefObject, RefObject } from 'react';
-import { Check, ExternalLink, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, ExternalLink, Pencil, RotateCcw, ShoppingCart, Trash2, X } from 'lucide-react';
 import { DURACAO_VOO_MOVIMENTACAO_MS, ValorMonetario, VooMovimentacao } from '@/components/comum';
 import { Selo, Botao, SeletorData, CampoTexto, Modal, CampoValor } from '@/components/ui';
 import { LEGENDA_VARIACAO_TOTAL_META, comparacaoComPrecoInicial, textoLeituraMeta, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
@@ -8,6 +9,8 @@ import { limitesTexto } from '@/constants/validacao';
 import { useIndicadoresRolagem } from '@/hooks/useIndicadoresRolagem';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
+import { useTelas } from '@/providers/ProvedorTelas';
+import { PARAMETRO_META, caminhos } from '@/routes/caminhos';
 import type { AcompanhamentoMetaDTO, AnaliseMetaDTO, MetaDTO, MetaPrecoDTO, SalvarMetaPrecoDTO, SituacaoMeta } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { hojeISO } from '@/utils/data';
@@ -512,7 +515,9 @@ function LateralDaMeta({
   salvando: boolean;
   aoMudarSituacao: (tracking: AcompanhamentoMetaDTO, status: SituacaoMeta) => void;
 }) {
+  const { estaOculto } = useTelas();
   const goal = acompanhamento.meta;
+  const simulavel = goal.situacao === 'ACOMPANHANDO' && !estaOculto(caminhos.simulacaoCompra);
 
   return (
     <div className={styles.side}>
@@ -522,6 +527,13 @@ function LateralDaMeta({
             <ExternalLink size={16} strokeWidth={2} aria-hidden="true" />
             Abrir a página do produto
           </a>
+        ) : null}
+
+        {simulavel ? (
+          <Link className={styles.link} to={`${caminhos.simulacaoCompra}?${PARAMETRO_META}=${goal.id}`}>
+            <ShoppingCart size={16} strokeWidth={2} aria-hidden="true" />
+            Simular compra
+          </Link>
         ) : null}
 
         <span className={styles.statusActions}>

@@ -4,6 +4,7 @@ export { ListaLancamentos } from './ListaLancamentos';
 export { OrdenacaoLancamentos } from './OrdenacaoLancamentos';
 export { espacoEntreFiltros, largurasDosFiltros } from './medidaFiltros';
 export { ModalFormularioLancamento } from './ModalFormularioLancamento';
+export type { LancamentoInicial } from './ModalFormularioLancamento';
 export { AlternadorVisualizacao } from './AlternadorVisualizacao';
 export type { VisualizacaoLancamentos } from './AlternadorVisualizacao';
 export { ModalFormularioTransferencia } from './ModalFormularioTransferencia';
