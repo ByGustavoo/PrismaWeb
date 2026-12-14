@@ -45,6 +45,10 @@ const formatadorDiaEMes = new Intl.DateTimeFormat(LOCALIDADE, {
   month: 'long',
 });
 
+const formatadorDiaDaSemana = new Intl.DateTimeFormat(LOCALIDADE, {
+  weekday: 'long',
+});
+
 const formatadorMesAno = new Intl.DateTimeFormat(LOCALIDADE, {
   month: 'long',
   year: 'numeric',
@@ -147,6 +151,10 @@ export function formatarDiaEMes(isoDate: string): string {
     .formatToParts(deDataISO(isoDate))
     .map((part) => (part.type === 'month' ? capitalizar(part.value) : part.value))
     .join('');
+}
+
+export function formatarDiaDaSemana(isoDate: string): string {
+  return capitalizar(formatadorDiaDaSemana.format(deDataISO(isoDate))).replace('-feira', '');
 }
 
 export function formatarVersao(versao: string): string {

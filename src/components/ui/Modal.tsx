@@ -15,6 +15,7 @@ interface ModalProps {
   aoFechar: () => void;
   titulo: string;
   seloTitulo?: ReactNode;
+  acoes?: ReactNode;
   descricao?: string;
   tamanho?: 'sm' | 'md' | 'lg' | 'lgPlus' | 'xl';
   rodape?: ReactNode;
@@ -56,6 +57,7 @@ export function Modal({
   aoFechar,
   titulo,
   seloTitulo,
+  acoes,
   descricao,
   tamanho = 'md',
   rodape,
@@ -153,7 +155,10 @@ export function Modal({
                 </p>
               ) : null}
             </div>
-            <Botao className="botao-fechar" variante="ghost" tamanho="sm" icone={X} onClick={aoFechar} aria-label="Fechar" />
+            <div className={styles.actions}>
+              {acoes}
+              <Botao className="botao-fechar" variante="ghost" tamanho="sm" icone={X} onClick={aoFechar} aria-label="Fechar" />
+            </div>
           </header>
 
           <div className={styles.content}>{children}</div>

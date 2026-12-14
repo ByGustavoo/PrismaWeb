@@ -82,6 +82,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;

@@ -61,6 +61,9 @@ export const rotasApi = {
     porId: (id: string) => `/metas/${id}`,
     precos: (id: string) => `/metas/${id}/precos`,
   },
+  agenda: {
+    buscar: '/agenda',
+  },
   previsao: {
     resumo: '/previsao',
   },

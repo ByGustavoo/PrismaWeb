@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Plus, Target } from 'lucide-react';
-import { ValorMonetario, BarraResumo } from '@/components/comum';
-import { ModalFormularioOrcamento, LinhaOrcamento, NavegadorMes } from '@/components/orcamento';
+import { BarraResumo, NavegadorMes, ValorMonetario } from '@/components/comum';
+import { ModalFormularioOrcamento, LinhaOrcamento } from '@/components/orcamento';
 import { CabecalhoPagina } from '@/components/layout';
 import { Botao, Painel, CorpoPainel, CabecalhoPainel, DialogoConfirmacao, EstadoVazio, BlocoCarregando, BarraProgresso } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';

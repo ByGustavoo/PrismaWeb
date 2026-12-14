@@ -59,6 +59,7 @@ export const navegacao: SecaoNavegacao[] = [
         destino: caminhos.orcamento,
         filhos: [
           { rotulo: 'Metas', destino: caminhos.metas },
+          { rotulo: 'Agenda', destino: caminhos.agenda },
           { rotulo: 'Orçamento', destino: caminhos.orcamento },
           { rotulo: 'Recorrentes', destino: caminhos.recorrentes },
           { rotulo: 'Posso comprar?', destino: caminhos.simulacaoCompra },

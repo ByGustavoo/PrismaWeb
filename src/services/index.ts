@@ -1,3 +1,4 @@
+export { agendaService } from '@/services/agenda/agenda.service';
 export { avisoService } from '@/services/aviso/aviso.service';
 export { cartaoService } from '@/services/cartao/cartao.service';
 export { categoriaService } from '@/services/categoria/categoria.service';

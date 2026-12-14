@@ -18,6 +18,7 @@ export const caminhos = {
   previsao: '/planejamento/previsao',
   simulacaoCompra: '/planejamento/posso-comprar',
   metas: '/planejamento/metas',
+  agenda: '/planejamento/agenda',
 
   relatorios: '/relatorios',
   configuracoes: '/configuracoes',
@@ -43,3 +44,5 @@ export const PARAMETRO_FATURA = 'fatura';
 export const PARAMETRO_INVESTIMENTO = 'investimento';
 
 export const PARAMETRO_META = 'meta';
+
+export const PARAMETRO_DIA = 'dia';
