@@ -3,16 +3,16 @@ import { ValorMonetario } from '@/components/comum';
 import { Selo } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { DIAS_VENCIMENTO_PROXIMO, ROTULO_LANCAMENTO_AUTOMATICO, rotuloFrequencia, rotuloSituacaoRecorrente, tomSituacaoRecorrente } from '@/constants/recorrente/recorrente';
-import type { RecorrenteDTO } from '@/types';
+import type { RecorrenteResponseDTO } from '@/types';
 import { diasEntre, hojeISO } from '@/utils/data';
 import { capitalizar, formatarRotuloRecebimento, formatarRotuloVencimento, formatarDataNumerica } from '@/utils/formatacao';
 import styles from './CartaoRecorrente.module.css';
 
 interface CartaoRecorrenteProps {
-  recorrente: RecorrenteDTO;
-  aoEditar: (recurring: RecorrenteDTO) => void;
-  aoAlternar: (recurring: RecorrenteDTO) => void;
-  aoExcluir: (recurring: RecorrenteDTO) => void;
+  recorrente: RecorrenteResponseDTO;
+  aoEditar: (recurring: RecorrenteResponseDTO) => void;
+  aoAlternar: (recurring: RecorrenteResponseDTO) => void;
+  aoExcluir: (recurring: RecorrenteResponseDTO) => void;
 }
 
 export function CartaoRecorrente({ recorrente, aoEditar, aoAlternar, aoExcluir }: CartaoRecorrenteProps) {

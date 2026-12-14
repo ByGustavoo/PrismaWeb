@@ -1,9 +1,12 @@
 import {
   CASAS_DECIMAIS_MAXIMAS_VALOR,
+  DATA_MAXIMA,
   DIGITOS_INTEIROS_MAXIMOS_VALOR,
+  DIGITOS_MAXIMOS_QUANTIDADE_ACOES,
   PADRAO_CODIGO_ACAO,
   TAMANHO_MINIMO_TEXTO,
 } from '@/constants/validacao';
+import { hojeISO } from './data';
 import { interpretarEntradaValor } from './formatacao';
 
 export function tamanhoTexto(value: string): number {
@@ -50,10 +53,24 @@ export function erroValor(raw: string, { sujeito, ausente, sinal }: RegraValor):
   return undefined;
 }
 
+interface RegraData {
+  sujeito: string;
+  ausente: string;
+  aceitaFuturo: boolean;
+}
+
+export function erroData(value: string, { sujeito, ausente, aceitaFuturo }: RegraData): string | undefined {
+  if (!value) return ausente;
+  if (!aceitaFuturo && value > hojeISO()) return `${sujeito} não pode estar no futuro!`;
+  if (value > DATA_MAXIMA) return `${sujeito} precisa ser de ${DATA_MAXIMA.slice(0, 4)} ou antes!`;
+  return undefined;
+}
+
 export function erroQuantidadeInteira(raw: string, ausente: string): string | undefined {
   if (!raw) return ausente;
   if (!/^\d+$/.test(raw)) return 'A quantidade precisa ser um número inteiro, como 100!';
   if (Number(raw) <= 0) return 'A quantidade precisa ser maior que zero!';
+  if (raw.length > DIGITOS_MAXIMOS_QUANTIDADE_ACOES) return `A quantidade pode ter no máximo ${DIGITOS_MAXIMOS_QUANTIDADE_ACOES} dígitos!`;
   return undefined;
 }
 

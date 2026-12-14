@@ -1,6 +1,6 @@
 import { LOCALIDADE } from '@/constants/aplicacao';
 import { rotuloSituacaoMeta, situacoesMeta } from '@/constants/meta/meta';
-import type { AcompanhamentoMetaDTO, Opcao } from '@/types';
+import type { AcompanhamentoMetaResponseDTO, Opcao } from '@/types';
 import { normalizarBusca } from '@/utils/formatacao';
 
 const TODOS = 'all';
@@ -43,7 +43,7 @@ export function temFiltrosMetaAtivos(query: ConsultaMeta): boolean {
   return query.busca.trim() !== '' || query.situacao !== TODOS || query.ordenacao !== consultaMetaVazia.ordenacao;
 }
 
-function comparar(a: AcompanhamentoMetaDTO, b: AcompanhamentoMetaDTO, sort: OrdenacaoMeta): number {
+function comparar(a: AcompanhamentoMetaResponseDTO, b: AcompanhamentoMetaResponseDTO, sort: OrdenacaoMeta): number {
   switch (sort) {
     case 'drop':
       return a.analise.variacaoPercentual - b.analise.variacaoPercentual;
@@ -60,7 +60,7 @@ function comparar(a: AcompanhamentoMetaDTO, b: AcompanhamentoMetaDTO, sort: Orde
   }
 }
 
-export function aplicarConsultaMeta(items: AcompanhamentoMetaDTO[], query: ConsultaMeta): AcompanhamentoMetaDTO[] {
+export function aplicarConsultaMeta(items: AcompanhamentoMetaResponseDTO[], query: ConsultaMeta): AcompanhamentoMetaResponseDTO[] {
   const needle = normalizarBusca(query.busca.trim());
 
   return items

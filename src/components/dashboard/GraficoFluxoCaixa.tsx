@@ -4,12 +4,12 @@ import { DicaGrafico } from '@/components/graficos';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
 import { Painel, CorpoPainel, CabecalhoPainel, EstadoVazio } from '@/components/ui';
-import type { FluxoDTO } from '@/types';
+import type { FluxoResponseDTO } from '@/types';
 import { formatarMoedaCompacta } from '@/utils/formatacao';
 import styles from './GraficoFluxoCaixa.module.css';
 
 interface GraficoFluxoCaixaProps {
-  dados: FluxoDTO[];
+  dados: FluxoResponseDTO[];
   descricao: string;
   titulo?: string;
   larguraMaximaBarra?: number;

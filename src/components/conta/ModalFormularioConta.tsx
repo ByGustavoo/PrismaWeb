@@ -4,16 +4,16 @@ import { rotuloSituacaoConta, situacoesConta, rotuloTipoConta, tiposConta } from
 import { limitesTexto } from '@/constants/validacao';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { ContaDTO, Opcao, SalvarContaDTO, Situacao, TipoConta } from '@/types';
+import type { ContaRequestDTO, ContaResponseDTO, Opcao, Situacao, TipoConta } from '@/types';
 import { interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { erroValor, erroTexto } from '@/utils/validacao';
 import styles from './FormularioConta.module.css';
 
 interface ModalFormularioContaProps {
   aberto: boolean;
-  conta: ContaDTO | null;
+  conta: ContaResponseDTO | null;
   salvando: boolean;
-  aoEnviar: (payload: SalvarContaDTO) => void;
+  aoEnviar: (payload: ContaRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -33,7 +33,7 @@ const opcoesTipo: Opcao[] = tiposConta.map((type) => ({ valor: type, rotulo: rot
 const opcoesSituacao: Opcao[] = situacoesConta.map((status) => ({ valor: status, rotulo: rotuloSituacaoConta[status],
 }));
 
-function estadoInicial(account: ContaDTO | null): EstadoFormulario {
+function estadoInicial(account: ContaResponseDTO | null): EstadoFormulario {
   return {
     nome: account?.nome ?? '',
     instituicao: account?.instituicao ?? '',

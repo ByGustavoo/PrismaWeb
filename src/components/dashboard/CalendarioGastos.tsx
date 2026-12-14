@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ValorMonetario } from '@/components/comum';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
-import type { GastoDiarioDTO } from '@/types';
+import type { GastoDiarioResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { deDataISO, hojeISO } from '@/utils/data';
 import { formatarMoeda, formatarDataCompleta, formatarMesCurto } from '@/utils/formatacao';
 import styles from './CalendarioGastos.module.css';
 
 interface CalendarioGastosProps {
-  dias: GastoDiarioDTO[];
+  dias: GastoDiarioResponseDTO[];
   descricao: string;
 }
 
@@ -21,7 +21,7 @@ const NIVEIS = [0, 1, 2, 3, 4];
 interface BlocoMes {
   chave: string;
   deslocamento: number;
-  dias: GastoDiarioDTO[];
+  dias: GastoDiarioResponseDTO[];
 }
 
 interface EscalaCalor {
@@ -30,7 +30,7 @@ interface EscalaCalor {
   q3: number;
 }
 
-function montarEscala(days: GastoDiarioDTO[]): EscalaCalor {
+function montarEscala(days: GastoDiarioResponseDTO[]): EscalaCalor {
   const sorted = days
     .map((day) => day.valor)
     .filter((amount) => amount > 0)
@@ -49,7 +49,7 @@ function nivelDe(amount: number, scale: EscalaCalor): number {
   return 4;
 }
 
-function diaDaSemanaMaisPesado(days: GastoDiarioDTO[]): string | null {
+function diaDaSemanaMaisPesado(days: GastoDiarioResponseDTO[]): string | null {
   const totals = [0, 0, 0, 0, 0, 0, 0];
 
   for (const day of days) {
@@ -65,8 +65,8 @@ function diaDaSemanaMaisPesado(days: GastoDiarioDTO[]): string | null {
   return NOMES_DIAS_DA_SEMANA[best] ?? null;
 }
 
-function agruparPorMes(days: GastoDiarioDTO[]): BlocoMes[] {
-  const grouped = new Map<string, GastoDiarioDTO[]>();
+function agruparPorMes(days: GastoDiarioResponseDTO[]): BlocoMes[] {
+  const grouped = new Map<string, GastoDiarioResponseDTO[]>();
 
   for (const day of days) {
     const key = day.data.slice(0, 7);
@@ -87,10 +87,10 @@ interface EstatisticasDosDias {
   media: number;
   diasSemGasto: number;
   diaMaisCaro: string | null;
-  pico: GastoDiarioDTO | null;
+  pico: GastoDiarioResponseDTO | null;
 }
 
-function estatisticasDosDias(elapsed: GastoDiarioDTO[]): EstatisticasDosDias {
+function estatisticasDosDias(elapsed: GastoDiarioResponseDTO[]): EstatisticasDosDias {
   const total = elapsed.reduce((sum, day) => sum + day.valor, 0);
 
   return {
@@ -98,11 +98,11 @@ function estatisticasDosDias(elapsed: GastoDiarioDTO[]): EstatisticasDosDias {
     media: elapsed.length > 0 ? total / elapsed.length : 0,
     diasSemGasto: elapsed.filter((day) => day.valor === 0).length,
     diaMaisCaro: diaDaSemanaMaisPesado(elapsed),
-    pico: elapsed.reduce<GastoDiarioDTO | null>((best, day) => (day.valor > (best?.valor ?? 0) ? day : best), null),
+    pico: elapsed.reduce<GastoDiarioResponseDTO | null>((best, day) => (day.valor > (best?.valor ?? 0) ? day : best), null),
   };
 }
 
-function resumoParaLeitor(pico: GastoDiarioDTO | null): string {
+function resumoParaLeitor(pico: GastoDiarioResponseDTO | null): string {
   return pico
     ? `Gastos por dia. Maior gasto em ${formatarDataCompleta(pico.data)}: ${formatarMoeda(pico.valor)}.`
     : 'Gastos por dia. Nenhuma despesa no período.';
@@ -190,7 +190,7 @@ function EstatisticasDoCalendario({ estatisticas }: { estatisticas: Estatisticas
   );
 }
 
-function LeituraDoDia({ dia }: { dia: GastoDiarioDTO }) {
+function LeituraDoDia({ dia }: { dia: GastoDiarioResponseDTO }) {
   return (
     <span className={styles.readout}>
       <span className={styles.readoutLabel}>{formatarDataCompleta(dia.data)}</span>

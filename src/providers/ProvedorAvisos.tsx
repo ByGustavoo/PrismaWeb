@@ -2,15 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { avisoService } from '@/services';
-import type { AvisoDTO } from '@/types';
+import type { AvisoResponseDTO } from '@/types';
 
 interface ValorContextoAvisos {
-  avisos: AvisoDTO[] | null;
+  avisos: AvisoResponseDTO[] | null;
   carregando: boolean;
   erro: Error | null;
   atualizarAvisos: () => void;
-  substituirAviso: (aviso: AvisoDTO) => void;
-  substituirAvisos: (avisos: AvisoDTO[]) => void;
+  substituirAviso: (aviso: AvisoResponseDTO) => void;
+  substituirAvisos: (avisos: AvisoResponseDTO[]) => void;
 }
 
 const ContextoAvisos = createContext<ValorContextoAvisos | null>(null);
@@ -19,7 +19,7 @@ const buscarAvisos = (signal: AbortSignal) => avisoService.listar(signal);
 
 export function ProvedorAvisos({ children }: { children: ReactNode }) {
   const [versao, setVersao] = useState(0);
-  const [locais, setLocais] = useState<AvisoDTO[] | null>(null);
+  const [locais, setLocais] = useState<AvisoResponseDTO[] | null>(null);
   const { dados, carregando, erro } = useDadosAssincronos(buscarAvisos, [versao]);
 
   useEffect(() => {
@@ -31,12 +31,12 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
   const atualizarAvisos = useCallback(() => setVersao((valor) => valor + 1), []);
 
   const substituirAviso = useCallback(
-    (atualizado: AvisoDTO) =>
+    (atualizado: AvisoResponseDTO) =>
       setLocais((atuais) => (atuais ?? dados ?? []).map((aviso) => (aviso.id === atualizado.id ? atualizado : aviso))),
     [dados],
   );
 
-  const substituirAvisos = useCallback((lista: AvisoDTO[]) => setLocais(lista), []);
+  const substituirAvisos = useCallback((lista: AvisoResponseDTO[]) => setLocais(lista), []);
 
   const value = useMemo(
     () => ({ avisos, carregando, erro, atualizarAvisos, substituirAviso, substituirAvisos }),

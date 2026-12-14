@@ -12,16 +12,16 @@ import { dentroDosProximosMeses, dentroDosUltimosMeses, filtroFaturasDesde } fro
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { PARAMETRO_CARTAO, PARAMETRO_FATURA } from '@/routes/caminhos';
 import { cartaoService, faturaService } from '@/services';
-import type { CartaoDTO, FaturaCartaoDTO, Opcao } from '@/types';
+import type { CartaoResponseDTO, FaturaCartaoResponseDTO, Opcao } from '@/types';
 import { chaveMesPorDeslocamento, hojeISO } from '@/utils/data';
 import { capitalizar, formatarRotuloVencimento } from '@/utils/formatacao';
 import styles from './PaginaFaturas.module.css';
 
 interface GruposDeFaturas {
-  toPay: FaturaCartaoDTO[];
-  current: FaturaCartaoDTO[];
-  upcoming: FaturaCartaoDTO[];
-  past: FaturaCartaoDTO[];
+  toPay: FaturaCartaoResponseDTO[];
+  current: FaturaCartaoResponseDTO[];
+  upcoming: FaturaCartaoResponseDTO[];
+  past: FaturaCartaoResponseDTO[];
 }
 
 interface ResumoFaturas {
@@ -34,13 +34,13 @@ interface ResumoFaturas {
 
 interface SecaoDeLinhasProps {
   titulo: string;
-  faturas: FaturaCartaoDTO[];
+  faturas: FaturaCartaoResponseDTO[];
   opcoes: Opcao[];
   janela: string;
   rotuloJanela: string;
   vazio: ReactNode;
   aoMudarJanela: (janela: string) => void;
-  aoAbrir: (fatura: FaturaCartaoDTO) => void;
+  aoAbrir: (fatura: FaturaCartaoResponseDTO) => void;
 }
 
 const TODOS_MESES = 'all';
@@ -65,15 +65,15 @@ function rotuloQuantidade(count: number): string {
   return `${count} ${count === 1 ? 'fatura' : 'faturas'}`;
 }
 
-function somarTotal(list: FaturaCartaoDTO[]): number {
+function somarTotal(list: FaturaCartaoResponseDTO[]): number {
   return list.reduce((total, item) => total + item.total, 0);
 }
 
-function somarRestante(list: FaturaCartaoDTO[]): number {
+function somarRestante(list: FaturaCartaoResponseDTO[]): number {
   return list.reduce((total, item) => total + item.valorRestante, 0);
 }
 
-function gruposDeFaturas(invoices: FaturaCartaoDTO[], today: string): GruposDeFaturas {
+function gruposDeFaturas(invoices: FaturaCartaoResponseDTO[], today: string): GruposDeFaturas {
   return {
     toPay: invoices.filter((item) => item.situacao === 'FECHADA' || ehVencidaRecente(item, today)),
     current: invoices.filter((item) => item.situacao === 'ABERTA'),
@@ -95,7 +95,7 @@ function resumoDasFaturas(groups: GruposDeFaturas): ResumoFaturas {
   };
 }
 
-function opcoesDeCartao(creditCards: CartaoDTO[]): Opcao[] {
+function opcoesDeCartao(creditCards: CartaoResponseDTO[]): Opcao[] {
   return [{ valor: TODOS_CARTOES, rotulo: 'Todos' }, ...creditCards.map((card) => ({ valor: card.id, rotulo: card.nome }))];
 }
 
@@ -127,7 +127,7 @@ function useFaturasECartoes(pastRange: string) {
   };
 }
 
-function useFaturaPedida(faturas: FaturaCartaoDTO[] | null, setCardId: (id: string) => void, abrir: (fatura: FaturaCartaoDTO | null) => void) {
+function useFaturaPedida(faturas: FaturaCartaoResponseDTO[] | null, setCardId: (id: string) => void, abrir: (fatura: FaturaCartaoResponseDTO | null) => void) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [requestedInvoiceId, setRequestedInvoiceId] = useState<string | null>(null);
 
@@ -192,8 +192,8 @@ function SecaoDeDestaques({
 }: {
   titulo: string;
   descricao: string;
-  faturas: FaturaCartaoDTO[];
-  aoAbrir: (fatura: FaturaCartaoDTO) => void;
+  faturas: FaturaCartaoResponseDTO[];
+  aoAbrir: (fatura: FaturaCartaoResponseDTO) => void;
 }) {
   if (faturas.length === 0) return null;
 
@@ -254,7 +254,7 @@ export function PaginaFaturas() {
   const [cardId, setCardId] = useState<string>(TODOS_CARTOES);
   const [upcomingRange, setUpcomingRange] = useState('3');
   const [pastRange, setPastRange] = useState('3');
-  const [openInvoice, setOpenInvoice] = useState<FaturaCartaoDTO | null>(null);
+  const [openInvoice, setOpenInvoice] = useState<FaturaCartaoResponseDTO | null>(null);
 
   const { faturas, cartoes, carregou, carregando, erro, recarregar, recarregarFaturas } = useFaturasECartoes(pastRange);
   useFaturaPedida(faturas, setCardId, setOpenInvoice);

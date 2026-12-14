@@ -1,22 +1,22 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { PeriodoDashboard } from '@/types';
+import type { DashboardRequestDTO } from '@/types';
 import { chaveMesPorDeslocamento } from '@/utils/data';
 
 interface ValorContextoPeriodo {
-  periodo: PeriodoDashboard;
-  definirPeriodo: (period: PeriodoDashboard) => void;
+  periodo: DashboardRequestDTO;
+  definirPeriodo: (period: DashboardRequestDTO) => void;
 }
 
 const ContextoPeriodo = createContext<ValorContextoPeriodo | null>(null);
 
-function periodoMesAtual(): PeriodoDashboard {
+function periodoMesAtual(): DashboardRequestDTO {
   const month = chaveMesPorDeslocamento(0);
   return { dataInicial: month, dataFinal: month };
 }
 
 export function ProvedorPeriodo({ children }: { children: ReactNode }) {
-  const [period, setPeriod] = useState<PeriodoDashboard>(periodoMesAtual);
+  const [period, setPeriod] = useState<DashboardRequestDTO>(periodoMesAtual);
 
   const value = useMemo(() => ({ periodo: period, definirPeriodo: setPeriod }), [period]);
 

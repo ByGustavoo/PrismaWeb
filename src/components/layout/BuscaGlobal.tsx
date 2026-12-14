@@ -12,7 +12,7 @@ import { useCatalogo } from '@/hooks/useCatalogo';
 import { useCliqueFora } from '@/hooks/useCliqueFora';
 import { lancamentoService } from '@/services';
 import { PARAMETRO_CONTA, PARAMETRO_CATEGORIA, PARAMETRO_EDITAR_LANCAMENTO, PARAMETRO_BUSCA, caminhos } from '@/routes/caminhos';
-import type { CategoriaDTO, LancamentoDTO, OrigemDTO } from '@/types';
+import type { CategoriaResponseDTO, LancamentoResponseDTO, OrigemResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { normalizarBusca, formatarDataCurta } from '@/utils/formatacao';
 import styles from './BuscaGlobal.module.css';
@@ -28,13 +28,13 @@ interface ResultadoBusca {
   dica: string;
   destino: string;
   icone: LucideIcon;
-  lancamento?: LancamentoDTO;
+  lancamento?: LancamentoResponseDTO;
 }
 
 interface Catalogo {
-  lancamentos: LancamentoDTO[];
-  categorias: CategoriaDTO[];
-  origens: OrigemDTO[];
+  lancamentos: LancamentoResponseDTO[];
+  categorias: CategoriaResponseDTO[];
+  origens: OrigemResponseDTO[];
 }
 
 interface BuscaGlobalProps {
@@ -64,7 +64,7 @@ function criarCorrespondencia(term: string): Corresponde {
   return (...fields) => fields.some((field) => (field ? normalizarBusca(field).includes(needle) : false));
 }
 
-function resultadosDeLancamentos(lancamentos: LancamentoDTO[], corresponde: Corresponde): ResultadoBusca[] {
+function resultadosDeLancamentos(lancamentos: LancamentoResponseDTO[], corresponde: Corresponde): ResultadoBusca[] {
   return lancamentos
     .filter((item) => corresponde(item.descricao, item.observacoes, item.categoria?.nome, item.nomeOrigem, item.nomeContaDestino))
     .sort((a, b) => b.data.localeCompare(a.data))
@@ -80,7 +80,7 @@ function resultadosDeLancamentos(lancamentos: LancamentoDTO[], corresponde: Corr
     }));
 }
 
-function resultadosDeCategorias(categorias: CategoriaDTO[], corresponde: Corresponde): ResultadoBusca[] {
+function resultadosDeCategorias(categorias: CategoriaResponseDTO[], corresponde: Corresponde): ResultadoBusca[] {
   return categorias
     .filter((item) => corresponde(item.nome))
     .slice(0, LIMITES.category)
@@ -94,7 +94,7 @@ function resultadosDeCategorias(categorias: CategoriaDTO[], corresponde: Corresp
     }));
 }
 
-function resultadosDeOrigens(origens: OrigemDTO[], corresponde: Corresponde): ResultadoBusca[] {
+function resultadosDeOrigens(origens: OrigemResponseDTO[], corresponde: Corresponde): ResultadoBusca[] {
   return origens
     .filter((item) => corresponde(item.nome))
     .slice(0, LIMITES.account)
@@ -136,7 +136,7 @@ function grupoQueAbre(items: ResultadoBusca[], index: number): GrupoResultado | 
 }
 
 function useLancamentosDaBusca(focused: boolean, trimmed: string) {
-  const [transactions, setTransactions] = useState<LancamentoDTO[]>([]);
+  const [transactions, setTransactions] = useState<LancamentoResponseDTO[]>([]);
   const [searching, setSearching] = useState(false);
 
   useEffect(() => {

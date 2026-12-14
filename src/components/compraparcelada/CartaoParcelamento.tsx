@@ -6,16 +6,16 @@ import { Selo, Botao, BarraProgresso } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { ehCompraAVista } from '@/constants/compraparcelada/compraParcelada';
 import { useQuitacaoRecente } from '@/hooks/compraparcelada/useQuitacaoRecente';
-import type { CompraParceladaDTO, ParcelaDTO, PlanoCompraParceladaDTO } from '@/types';
+import type { CompraParceladaResponseDTO, ParcelaResponseDTO, PlanoCompraParceladaResponseDTO } from '@/types';
 import { formatarDataCompleta, formatarMesCurto } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './CartaoParcelamento.module.css';
 
 interface CartaoParcelamentoProps {
-  plano: PlanoCompraParceladaDTO;
-  aoEditar: (purchase: CompraParceladaDTO) => void;
-  aoExcluir: (purchase: CompraParceladaDTO) => void;
-  aoAbrirParcelas: (plan: PlanoCompraParceladaDTO) => void;
+  plano: PlanoCompraParceladaResponseDTO;
+  aoEditar: (purchase: CompraParceladaResponseDTO) => void;
+  aoExcluir: (purchase: CompraParceladaResponseDTO) => void;
+  aoAbrirParcelas: (plan: PlanoCompraParceladaResponseDTO) => void;
 }
 
 const ESPERA_ROLAGEM_ATE_A_QUITACAO_MS = 650;
@@ -45,7 +45,7 @@ function useRevelarQuitacao(cardRef: RefObject<HTMLLIElement>, recente: boolean)
   }, [cardRef, recente]);
 }
 
-function IdentificacaoDaCompra({ plano, acabouDeQuitar }: { plano: PlanoCompraParceladaDTO; acabouDeQuitar: boolean }) {
+function IdentificacaoDaCompra({ plano, acabouDeQuitar }: { plano: PlanoCompraParceladaResponseDTO; acabouDeQuitar: boolean }) {
   const { compra: purchase } = plano;
 
   return (
@@ -85,7 +85,7 @@ function IdentificacaoDaCompra({ plano, acabouDeQuitar }: { plano: PlanoCompraPa
   );
 }
 
-function ProgressoQuitado({ plano, ultima }: { plano: PlanoCompraParceladaDTO; ultima: ParcelaDTO | undefined }) {
+function ProgressoQuitado({ plano, ultima }: { plano: PlanoCompraParceladaResponseDTO; ultima: ParcelaResponseDTO | undefined }) {
   const parcelas = plano.compra.parcelas;
 
   return (
@@ -111,7 +111,7 @@ function ProgressoQuitado({ plano, ultima }: { plano: PlanoCompraParceladaDTO; u
   );
 }
 
-function ProgressoEmAndamento({ plano, ultima }: { plano: PlanoCompraParceladaDTO; ultima: ParcelaDTO | undefined }) {
+function ProgressoEmAndamento({ plano, ultima }: { plano: PlanoCompraParceladaResponseDTO; ultima: ParcelaResponseDTO | undefined }) {
   return (
     <>
       <p className={styles.progressMain}>
@@ -138,7 +138,7 @@ function ProgressoEmAndamento({ plano, ultima }: { plano: PlanoCompraParceladaDT
   );
 }
 
-function FatosDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
+function FatosDaCompra({ plano }: { plano: PlanoCompraParceladaResponseDTO }) {
   const current = plano.parcelaAtual;
 
   return (

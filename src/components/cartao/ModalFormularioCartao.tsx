@@ -4,7 +4,7 @@ import { rotuloSituacaoCartao, situacoesCartao, rotuloTipoCartao, tiposCartao } 
 import { limitesTexto } from '@/constants/validacao';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { CartaoDTO, ContaDTO, Opcao, SalvarCartaoDTO, Situacao, TipoCartao } from '@/types';
+import type { CartaoRequestDTO, CartaoResponseDTO, ContaResponseDTO, Opcao, Situacao, TipoCartao } from '@/types';
 import { interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { apenasDigitos } from '@/utils/mascaraValor';
 import { erroValor, erroTexto } from '@/utils/validacao';
@@ -12,10 +12,10 @@ import styles from './FormularioCartao.module.css';
 
 interface ModalFormularioCartaoProps {
   aberto: boolean;
-  cartao: CartaoDTO | null;
-  contas: ContaDTO[];
+  cartao: CartaoResponseDTO | null;
+  contas: ContaResponseDTO[];
   salvando: boolean;
-  aoEnviar: (payload: SalvarCartaoDTO) => void;
+  aoEnviar: (payload: CartaoRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -44,7 +44,7 @@ const opcoesTipo: Opcao[] = tiposCartao.map((type) => ({ valor: type, rotulo: ro
 const opcoesSituacao: Opcao[] = situacoesCartao.map((status) => ({ valor: status, rotulo: rotuloSituacaoCartao[status],
 }));
 
-function estadoInicial(card: CartaoDTO | null): EstadoFormulario {
+function estadoInicial(card: CartaoResponseDTO | null): EstadoFormulario {
   return {
     nome: card?.nome ?? '',
     instituicao: card?.instituicao ?? '',
@@ -140,7 +140,7 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   return { ...errosDosDadosGerais(form), ...errosDoTipo(form) };
 }
 
-function camposDoTipo(form: EstadoFormulario): Partial<SalvarCartaoDTO> {
+function camposDoTipo(form: EstadoFormulario): Partial<CartaoRequestDTO> {
   if (form.tipo === 'CREDITO') {
     return {
       limiteCredito: interpretarEntradaValor(form.limite),
@@ -154,7 +154,7 @@ function camposDoTipo(form: EstadoFormulario): Partial<SalvarCartaoDTO> {
   return {};
 }
 
-function paraPayload(form: EstadoFormulario): SalvarCartaoDTO {
+function paraPayload(form: EstadoFormulario): CartaoRequestDTO {
   return {
     nome: form.nome,
     instituicao: form.instituicao,
@@ -166,7 +166,7 @@ function paraPayload(form: EstadoFormulario): SalvarCartaoDTO {
   };
 }
 
-function opcoesDeConta(contas: ContaDTO[], idContaAtual: string | undefined): Opcao[] {
+function opcoesDeConta(contas: ContaResponseDTO[], idContaAtual: string | undefined): Opcao[] {
   return contas
     .filter((account) => account.situacao === 'ATIVO' || account.id === idContaAtual)
     .map((account) => ({ valor: account.id, rotulo: `${account.nome} — ${account.instituicao}` }));

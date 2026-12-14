@@ -1,20 +1,20 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { ID, OrcamentoDTO, SalvarOrcamentoDTO, VisaoGeralOrcamentoDTO } from '@/types';
+import type { ID, OrcamentoRequestDTO, OrcamentoResponseDTO, VisaoGeralOrcamentoResponseDTO } from '@/types';
 
 export const orcamentoService = {
-  buscarVisaoGeral(month?: string, signal?: AbortSignal): Promise<VisaoGeralOrcamentoDTO> {
-    return clienteHttp.get<VisaoGeralOrcamentoDTO>(rotasApi.orcamentos.visaoGeral, {
+  buscarVisaoGeral(month?: string, signal?: AbortSignal): Promise<VisaoGeralOrcamentoResponseDTO> {
+    return clienteHttp.get<VisaoGeralOrcamentoResponseDTO>(rotasApi.orcamentos.visaoGeral, {
       consulta: { mes: month },
       signal,
     });
   },
 
-  criar(payload: SalvarOrcamentoDTO, signal?: AbortSignal): Promise<OrcamentoDTO> {
-    return clienteHttp.post<OrcamentoDTO>(rotasApi.orcamentos.criar, payload, { signal });
+  criar(payload: OrcamentoRequestDTO, signal?: AbortSignal): Promise<OrcamentoResponseDTO> {
+    return clienteHttp.post<OrcamentoResponseDTO>(rotasApi.orcamentos.criar, payload, { signal });
   },
 
-  atualizar(id: ID, payload: SalvarOrcamentoDTO, signal?: AbortSignal): Promise<OrcamentoDTO> {
-    return clienteHttp.put<OrcamentoDTO>(rotasApi.orcamentos.porId(id), payload, { signal });
+  atualizar(id: ID, payload: OrcamentoRequestDTO, signal?: AbortSignal): Promise<OrcamentoResponseDTO> {
+    return clienteHttp.put<OrcamentoResponseDTO>(rotasApi.orcamentos.porId(id), payload, { signal });
   },
 
   excluir(id: ID, signal?: AbortSignal): Promise<void> {

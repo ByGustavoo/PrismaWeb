@@ -1,36 +1,36 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { AdiarAvisoDTO, AvisoDTO, PreferenciasAvisosDTO } from '@/types';
+import type { AdiarAvisoRequestDTO, AvisoResponseDTO, PreferenciasAvisosRequestDTO, PreferenciasAvisosResponseDTO } from '@/types';
 
 export const avisoService = {
-  listar(signal?: AbortSignal): Promise<AvisoDTO[]> {
-    return clienteHttp.get<AvisoDTO[]>(rotasApi.avisos.listar, { signal });
+  listar(signal?: AbortSignal): Promise<AvisoResponseDTO[]> {
+    return clienteHttp.get<AvisoResponseDTO[]>(rotasApi.avisos.listar, { signal });
   },
 
-  marcarComoLido(id: string): Promise<AvisoDTO> {
-    return clienteHttp.post<AvisoDTO>(rotasApi.avisos.leitura(id));
+  marcarComoLido(id: string): Promise<AvisoResponseDTO> {
+    return clienteHttp.post<AvisoResponseDTO>(rotasApi.avisos.leitura(id));
   },
 
-  adiar(id: string, dados: AdiarAvisoDTO): Promise<AvisoDTO> {
-    return clienteHttp.post<AvisoDTO>(rotasApi.avisos.adiamento(id), dados);
+  adiar(id: string, dados: AdiarAvisoRequestDTO): Promise<AvisoResponseDTO> {
+    return clienteHttp.post<AvisoResponseDTO>(rotasApi.avisos.adiamento(id), dados);
   },
 
   devolverAosNovos(id: string): Promise<void> {
     return clienteHttp.delete<void>(rotasApi.avisos.leitura(id));
   },
 
-  marcarTodosComoLidos(): Promise<AvisoDTO[]> {
-    return clienteHttp.post<AvisoDTO[]>(rotasApi.avisos.leituraDeTodos);
+  marcarTodosComoLidos(): Promise<AvisoResponseDTO[]> {
+    return clienteHttp.post<AvisoResponseDTO[]>(rotasApi.avisos.leituraDeTodos);
   },
 
   devolverTodosAosNovos(): Promise<void> {
     return clienteHttp.delete<void>(rotasApi.avisos.leituraDeTodos);
   },
 
-  buscarPreferencias(signal?: AbortSignal): Promise<PreferenciasAvisosDTO> {
-    return clienteHttp.get<PreferenciasAvisosDTO>(rotasApi.avisos.preferencias, { signal });
+  buscarPreferencias(signal?: AbortSignal): Promise<PreferenciasAvisosResponseDTO> {
+    return clienteHttp.get<PreferenciasAvisosResponseDTO>(rotasApi.avisos.preferencias, { signal });
   },
 
-  atualizarPreferencias(dados: PreferenciasAvisosDTO): Promise<PreferenciasAvisosDTO> {
-    return clienteHttp.put<PreferenciasAvisosDTO>(rotasApi.avisos.preferencias, dados);
+  atualizarPreferencias(dados: PreferenciasAvisosRequestDTO): Promise<PreferenciasAvisosResponseDTO> {
+    return clienteHttp.put<PreferenciasAvisosResponseDTO>(rotasApi.avisos.preferencias, dados);
   },
 };

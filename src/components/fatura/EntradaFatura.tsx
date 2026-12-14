@@ -2,13 +2,13 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronRight } from 'l
 import { ValorMonetario } from '@/components/comum';
 import { Selo, Botao } from '@/components/ui';
 import { rotuloDaFatura, tomDaFatura } from './aparencia';
-import type { FaturaCartaoDTO } from '@/types';
+import type { FaturaCartaoResponseDTO } from '@/types';
 import { capitalizar, formatarRotuloVencimento, formatarDataCompleta, formatarRotuloMes } from '@/utils/formatacao';
 import styles from './EntradaFatura.module.css';
 
 interface EntradaFaturaProps {
-  fatura: FaturaCartaoDTO;
-  aoAbrir: (invoice: FaturaCartaoDTO) => void;
+  fatura: FaturaCartaoResponseDTO;
+  aoAbrir: (invoice: FaturaCartaoResponseDTO) => void;
 }
 
 function rotuloItens(count: number): string {

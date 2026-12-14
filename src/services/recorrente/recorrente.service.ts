@@ -1,17 +1,17 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { RecorrenteDTO, ID, ResumoRecorrentesDTO, SalvarRecorrenteDTO } from '@/types';
+import type { RecorrenteResponseDTO, ID, ResumoRecorrentesResponseDTO, RecorrenteRequestDTO } from '@/types';
 
 export const recorrenteService = {
-  buscarResumo(signal?: AbortSignal): Promise<ResumoRecorrentesDTO> {
-    return clienteHttp.get<ResumoRecorrentesDTO>(rotasApi.recorrentes.listar, { signal });
+  buscarResumo(signal?: AbortSignal): Promise<ResumoRecorrentesResponseDTO> {
+    return clienteHttp.get<ResumoRecorrentesResponseDTO>(rotasApi.recorrentes.listar, { signal });
   },
 
-  criar(payload: SalvarRecorrenteDTO, signal?: AbortSignal): Promise<RecorrenteDTO> {
-    return clienteHttp.post<RecorrenteDTO>(rotasApi.recorrentes.criar, payload, { signal });
+  criar(payload: RecorrenteRequestDTO, signal?: AbortSignal): Promise<RecorrenteResponseDTO> {
+    return clienteHttp.post<RecorrenteResponseDTO>(rotasApi.recorrentes.criar, payload, { signal });
   },
 
-  atualizar(id: ID, payload: SalvarRecorrenteDTO, signal?: AbortSignal): Promise<RecorrenteDTO> {
-    return clienteHttp.put<RecorrenteDTO>(rotasApi.recorrentes.porId(id), payload, { signal });
+  atualizar(id: ID, payload: RecorrenteRequestDTO, signal?: AbortSignal): Promise<RecorrenteResponseDTO> {
+    return clienteHttp.put<RecorrenteResponseDTO>(rotasApi.recorrentes.porId(id), payload, { signal });
   },
 
   excluir(id: ID, signal?: AbortSignal): Promise<void> {

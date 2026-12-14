@@ -13,14 +13,14 @@ import {
   Selo,
 } from '@/components/ui';
 import { linhasPrevisao } from '@/constants/previsao/previsao';
-import type { MesPrevisaoDTO } from '@/types';
+import type { MesPrevisaoResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { capitalizar, formatarRotuloMes } from '@/utils/formatacao';
 import styles from './TabelaPrevisao.module.css';
 
 interface TabelaPrevisaoProps {
-  restante: MesPrevisaoDTO;
-  meses: MesPrevisaoDTO[];
+  restante: MesPrevisaoResponseDTO;
+  meses: MesPrevisaoResponseDTO[];
   mesMaisBaixo: string;
 }
 

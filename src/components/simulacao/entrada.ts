@@ -1,6 +1,6 @@
 import { limitesTexto } from '@/constants/validacao';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { FiltroSimulacaoCompraDTO } from '@/types';
+import type { SimulacaoRequestDTO } from '@/types';
 import { interpretarEntradaValor } from '@/utils/formatacao';
 import { erroTexto, erroValor } from '@/utils/validacao';
 
@@ -42,7 +42,7 @@ export function errosDaEntrada(entrada: EntradaSimulacao): ErrosCampos<EntradaSi
   };
 }
 
-export function paraFiltro(entrada: EntradaSimulacao): FiltroSimulacaoCompraDTO | null {
+export function paraFiltro(entrada: EntradaSimulacao): SimulacaoRequestDTO | null {
   if (!entrada.idCartao) return null;
 
   const erros = errosDaEntrada(entrada);

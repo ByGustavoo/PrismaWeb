@@ -1,18 +1,18 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
-import type { Tendencia, VariacaoDTO } from '@/types';
+import type { Tendencia, VariacaoResponseDTO } from '@/types';
 import { PercentualComSinal, ValorMonetario } from './ValorMonetario';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './IndicadorVariacao.module.css';
 
 interface IndicadorVariacaoProps {
-  variacao: VariacaoDTO;
+  variacao: VariacaoResponseDTO;
   legenda?: string;
   sentidoFavoravel?: Exclude<Tendencia, 'ESTAVEL'>;
 }
 
 type TomVariacao = 'good' | 'bad' | 'flat';
 
-export function tomDaVariacao(variacao: VariacaoDTO, sentidoFavoravel: Exclude<Tendencia, 'ESTAVEL'> = 'ALTA'): TomVariacao {
+export function tomDaVariacao(variacao: VariacaoResponseDTO, sentidoFavoravel: Exclude<Tendencia, 'ESTAVEL'> = 'ALTA'): TomVariacao {
   if (variacao.tendencia === 'ESTAVEL') return 'flat';
   return variacao.tendencia === sentidoFavoravel ? 'good' : 'bad';
 }

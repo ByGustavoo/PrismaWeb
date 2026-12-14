@@ -4,14 +4,14 @@ import { ValorMonetario } from '@/components/comum';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { corClasseAtivo, rotuloClasseAtivo } from '@/constants/investimento/investimento';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
-import type { AlocacaoDTO, ClasseAtivo } from '@/types';
+import type { AlocacaoResponseDTO, ClasseAtivo } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { formatarPercentual } from '@/utils/formatacao';
 import { corDaClasse } from './aparencia';
 import styles from './GraficoAlocacao.module.css';
 
 interface GraficoAlocacaoProps {
-  dados: AlocacaoDTO[];
+  dados: AlocacaoResponseDTO[];
   total: number;
 }
 

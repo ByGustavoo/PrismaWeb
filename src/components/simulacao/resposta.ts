@@ -1,4 +1,4 @@
-import type { OpcaoCompraDTO, SimulacaoCompraDTO, VereditoCompra } from '@/types';
+import type { OpcaoCompraResponseDTO, SimulacaoResponseDTO, VereditoCompra } from '@/types';
 import { capitalizar, formatarRotuloMes } from '@/utils/formatacao';
 
 export type TomResposta = 'positive' | 'warning' | 'negative' | 'neutral';
@@ -27,11 +27,11 @@ export function nomeDoMes(mes: string): string {
   return capitalizar(formatarRotuloMes(mes));
 }
 
-export function semPreco(opcao: OpcaoCompraDTO): boolean {
+export function semPreco(opcao: OpcaoCompraResponseDTO): boolean {
   return opcao.valorTotal === 0;
 }
 
-export function nomeDaForma(opcao: OpcaoCompraDTO): string {
+export function nomeDaForma(opcao: OpcaoCompraResponseDTO): string {
   if (opcao.forma === 'A_VISTA') return 'à vista';
   return opcao.parcelas === 1 ? 'em 1x no cartão' : `em ${opcao.parcelas}x`;
 }
@@ -40,7 +40,7 @@ function emReais(valor: number): number {
   return Math.round(valor * 100) / 100;
 }
 
-function explicacao(opcao: OpcaoCompraDTO, saldoMinimo: number): TrechoResposta[] {
+function explicacao(opcao: OpcaoCompraResponseDTO, saldoMinimo: number): TrechoResposta[] {
   const nome = capitalizar(nomeDaForma(opcao));
   const { limite, menorSaldo } = opcao;
 
@@ -62,7 +62,7 @@ function explicacao(opcao: OpcaoCompraDTO, saldoMinimo: number): TrechoResposta[
   return [`${nome}, o mês mais apertado é ${nomeDoMes(menorSaldo.mes)}, e ainda fecha com `, menorSaldo.saldo, '.'];
 }
 
-function textoDosDoisJeitos(aVista: OpcaoCompraDTO, parcelado: OpcaoCompraDTO): TrechoResposta[] {
+function textoDosDoisJeitos(aVista: OpcaoCompraResponseDTO, parcelado: OpcaoCompraResponseDTO): TrechoResposta[] {
   const diferenca = emReais(parcelado.valorTotal - aVista.valorTotal);
   if (diferenca === 0) {
     return [`O preço é o mesmo. ${capitalizar(nomeDaForma(parcelado))}, o dinheiro fica mais tempo na conta.`];
@@ -78,7 +78,7 @@ function textoDosDoisJeitos(aVista: OpcaoCompraDTO, parcelado: OpcaoCompraDTO): 
   ];
 }
 
-function semFolga({ saldoMinimo, menorSaldoSemCompra }: SimulacaoCompraDTO): RespostaCompra {
+function semFolga({ saldoMinimo, menorSaldoSemCompra }: SimulacaoResponseDTO): RespostaCompra {
   const mes = nomeDoMes(menorSaldoSemCompra.mes);
   const negativo = menorSaldoSemCompra.saldo < 0;
 
@@ -91,7 +91,7 @@ function semFolga({ saldoMinimo, menorSaldoSemCompra }: SimulacaoCompraDTO): Res
   };
 }
 
-function quantoDaParaGastar(simulacao: SimulacaoCompraDTO): RespostaCompra {
+function quantoDaParaGastar(simulacao: SimulacaoResponseDTO): RespostaCompra {
   const { aVista, parcelado } = simulacao;
   if (aVista.valorMaximo === 0 && (parcelado?.valorMaximo ?? 0) === 0) return semFolga(simulacao);
 
@@ -107,13 +107,13 @@ function quantoDaParaGastar(simulacao: SimulacaoCompraDTO): RespostaCompra {
   };
 }
 
-function menosApertada(opcoes: OpcaoCompraDTO[]): OpcaoCompraDTO | undefined {
+function menosApertada(opcoes: OpcaoCompraResponseDTO[]): OpcaoCompraResponseDTO | undefined {
   return opcoes
     .filter((opcao) => opcao.veredito === 'APERTADO')
     .sort((a, b) => b.menorSaldo.saldo - a.menorSaldo.saldo)[0];
 }
 
-export function respostaDaCompra(simulacao: SimulacaoCompraDTO): RespostaCompra {
+export function respostaDaCompra(simulacao: SimulacaoResponseDTO): RespostaCompra {
   const { saldoMinimo, menorSaldoSemCompra, aVista, parcelado } = simulacao;
   if (semPreco(aVista)) return quantoDaParaGastar(simulacao);
 

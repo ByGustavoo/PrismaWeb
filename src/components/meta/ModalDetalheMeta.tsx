@@ -11,11 +11,11 @@ import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
 import { useTelas } from '@/providers/ProvedorTelas';
 import { PARAMETRO_META, caminhos } from '@/routes/caminhos';
-import type { AcompanhamentoMetaDTO, AnaliseMetaDTO, MetaDTO, MetaPrecoDTO, SalvarMetaPrecoDTO, SituacaoMeta } from '@/types';
+import type { AcompanhamentoMetaResponseDTO, AnaliseMetaResponseDTO, MetaPrecoRequestDTO, MetaPrecoResponseDTO, MetaResponseDTO, SituacaoMeta } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { hojeISO } from '@/utils/data';
 import { formatarDataNumerica, interpretarEntradaValor } from '@/utils/formatacao';
-import { erroValor, erroTexto } from '@/utils/validacao';
+import { erroData, erroTexto, erroValor } from '@/utils/validacao';
 import { revelarTopo } from '@/utils/rolagem';
 import { VariacaoPreco } from './VariacaoPreco';
 import { GraficoHistoricoPreco } from './GraficoHistoricoPreco';
@@ -23,15 +23,15 @@ import { classeTendenciaPreco, tomLeitura, tomPreco } from './aparencia';
 import styles from './ModalDetalheMeta.module.css';
 
 interface ModalDetalheMetaProps {
-  acompanhamento: AcompanhamentoMetaDTO | null;
+  acompanhamento: AcompanhamentoMetaResponseDTO | null;
   origem?: DOMRect | null;
   salvando: boolean;
   focarFormularioPreco: boolean;
   aoFechar: () => void;
-  aoEditar: (tracking: AcompanhamentoMetaDTO) => void;
-  aoExcluir: (tracking: AcompanhamentoMetaDTO) => void;
-  aoMudarSituacao: (tracking: AcompanhamentoMetaDTO, status: SituacaoMeta) => void;
-  aoAdicionarPreco: (tracking: AcompanhamentoMetaDTO, payload: SalvarMetaPrecoDTO) => Promise<boolean>;
+  aoEditar: (tracking: AcompanhamentoMetaResponseDTO) => void;
+  aoExcluir: (tracking: AcompanhamentoMetaResponseDTO) => void;
+  aoMudarSituacao: (tracking: AcompanhamentoMetaResponseDTO, status: SituacaoMeta) => void;
+  aoAdicionarPreco: (tracking: AcompanhamentoMetaResponseDTO, payload: MetaPrecoRequestDTO) => Promise<boolean>;
 }
 
 interface FormularioPreco {
@@ -41,7 +41,7 @@ interface FormularioPreco {
 }
 
 interface EntradaHistorico {
-  entry: MetaPrecoDTO;
+  entry: MetaPrecoResponseDTO;
   change: number;
   percentage: number;
   first: boolean;
@@ -55,7 +55,7 @@ interface ChegadaPreco {
 
 interface ChegadaPendente {
   ids: Set<string>;
-  acompanhamento: AcompanhamentoMetaDTO;
+  acompanhamento: AcompanhamentoMetaResponseDTO;
 }
 
 interface VooDoPreco {
@@ -66,7 +66,7 @@ interface VooDoPreco {
 
 interface OpcoesChegada {
   goalId: string | null;
-  acompanhamento: AcompanhamentoMetaDTO | null;
+  acompanhamento: AcompanhamentoMetaResponseDTO | null;
   historyRef: RefObject<HTMLDivElement>;
   origemDoVoo: () => HTMLElement | null;
   aoChegar: () => void;
@@ -110,21 +110,22 @@ function formularioPrecoVazio(): FormularioPreco {
   return { preco: '', data: hojeISO(), observacao: '' };
 }
 
-function erroDaDataDaConsulta(data: string, goal: MetaDTO): string | undefined {
-  if (!data) return 'Informe a data da consulta!';
-  if (data > hojeISO()) return 'A data da consulta não pode estar no futuro!';
+function erroDaDataDaConsulta(data: string, goal: MetaResponseDTO): string | undefined {
+  const erro = erroData(data, { sujeito: 'A data da consulta', ausente: 'Informe a data da consulta!', aceitaFuturo: false });
+
+  if (erro) return erro;
   if (data < goal.dataCriacao) {
     return `A data da consulta não pode ser anterior ao primeiro preço, de ${formatarDataNumerica(goal.dataCriacao)}!`;
   }
   return undefined;
 }
 
-function precoJaRegistrado(goal: MetaDTO, form: FormularioPreco): boolean {
+function precoJaRegistrado(goal: MetaResponseDTO, form: FormularioPreco): boolean {
   const price = interpretarEntradaValor(form.preco);
   return goal.historico.some((entry) => entry.data === form.data && entry.preco === price);
 }
 
-function validarPreco(form: FormularioPreco, goal: MetaDTO): ErrosCampos<FormularioPreco> {
+function validarPreco(form: FormularioPreco, goal: MetaResponseDTO): ErrosCampos<FormularioPreco> {
   const errors: ErrosCampos<FormularioPreco> = {
     preco: erroValor(form.preco, {
       sujeito: 'O preço',
@@ -144,7 +145,7 @@ function validarPreco(form: FormularioPreco, goal: MetaDTO): ErrosCampos<Formula
   return errors;
 }
 
-function entradasDoHistorico(historico: MetaPrecoDTO[]): EntradaHistorico[] {
+function entradasDoHistorico(historico: MetaPrecoResponseDTO[]): EntradaHistorico[] {
   return historico
     .map((entry, index) => {
       const previous = index > 0 ? historico[index - 1] : undefined;
@@ -171,12 +172,12 @@ function vooPlanejado(arrival: ChegadaPreco | null, arrivingEntry: EntradaHistor
   return { entrada: arrivingEntry, origem: arrival.origem, chave: arrival.chave };
 }
 
-function descricaoDaMeta(analysis: AnaliseMetaDTO): string {
+function descricaoDaMeta(analysis: AnaliseMetaResponseDTO): string {
   const registros = analysis.quantidadeRegistros === 1 ? 'registro' : 'registros';
   return `${analysis.quantidadeRegistros} ${registros} — Atualizado em ${formatarDataNumerica(analysis.ultimaAtualizacao)}`;
 }
 
-function useFormularioPreco(acompanhamento: AcompanhamentoMetaDTO | null) {
+function useFormularioPreco(acompanhamento: AcompanhamentoMetaResponseDTO | null) {
   const [form, setForm] = useState<FormularioPreco>(formularioPrecoVazio);
   const validacao = useValidacaoFormulario(
     form,
@@ -237,7 +238,7 @@ function useChegadaDoPreco({ goalId, acompanhamento, historyRef, origemDoVoo, ao
     setChegada((current) => ({ chave: (current?.chave ?? 0) + 1, ids, origem }));
   }, [acompanhamento, historyRef, aoChegar]);
 
-  const aguardar = (atual: AcompanhamentoMetaDTO) => {
+  const aguardar = (atual: AcompanhamentoMetaResponseDTO) => {
     pendingArrivalRef.current = { ids: new Set(atual.meta.historico.map((entry) => entry.id)), acompanhamento: atual };
     setAguardando(true);
   };
@@ -250,7 +251,7 @@ function useChegadaDoPreco({ goalId, acompanhamento, historyRef, origemDoVoo, ao
   return { aguardando, chegada, idsQueChegaram: arrivedIdsRef, aguardar, desistir };
 }
 
-function CabecalhoDoPreco({ analysis }: { analysis: AnaliseMetaDTO }) {
+function CabecalhoDoPreco({ analysis }: { analysis: AnaliseMetaResponseDTO }) {
   return (
     <header className={styles.head}>
       <div className={styles.headMain}>
@@ -271,7 +272,7 @@ function CabecalhoDoPreco({ analysis }: { analysis: AnaliseMetaDTO }) {
   );
 }
 
-function AnaliseDaMeta({ analysis }: { analysis: AnaliseMetaDTO }) {
+function AnaliseDaMeta({ analysis }: { analysis: AnaliseMetaResponseDTO }) {
   return (
     <dl className={styles.analysis}>
       <div>
@@ -321,7 +322,7 @@ function AnaliseDaMeta({ analysis }: { analysis: AnaliseMetaDTO }) {
   );
 }
 
-function GraficoDaMeta({ goal, analysis, pulso }: { goal: MetaDTO; analysis: AnaliseMetaDTO; pulso: number | undefined }) {
+function GraficoDaMeta({ goal, analysis, pulso }: { goal: MetaResponseDTO; analysis: AnaliseMetaResponseDTO; pulso: number | undefined }) {
   return (
     <div className={styles.chart}>
       {analysis.quantidadeRegistros > 1 ? (
@@ -349,7 +350,7 @@ function RegistroDePreco({
   registerButtonRef,
   aoEnviar,
 }: {
-  goal: MetaDTO;
+  goal: MetaResponseDTO;
   formulario: FormularioDoPreco;
   busy: boolean;
   priceRef: RefObject<HTMLInputElement>;
@@ -482,9 +483,9 @@ function AcoesDaSituacao({
   salvando,
   aoMudarSituacao,
 }: {
-  acompanhamento: AcompanhamentoMetaDTO;
+  acompanhamento: AcompanhamentoMetaResponseDTO;
   salvando: boolean;
-  aoMudarSituacao: (tracking: AcompanhamentoMetaDTO, status: SituacaoMeta) => void;
+  aoMudarSituacao: (tracking: AcompanhamentoMetaResponseDTO, status: SituacaoMeta) => void;
 }) {
   if (acompanhamento.meta.situacao !== 'ACOMPANHANDO') {
     return (
@@ -511,9 +512,9 @@ function LateralDaMeta({
   salvando,
   aoMudarSituacao,
 }: {
-  acompanhamento: AcompanhamentoMetaDTO;
+  acompanhamento: AcompanhamentoMetaResponseDTO;
   salvando: boolean;
-  aoMudarSituacao: (tracking: AcompanhamentoMetaDTO, status: SituacaoMeta) => void;
+  aoMudarSituacao: (tracking: AcompanhamentoMetaResponseDTO, status: SituacaoMeta) => void;
 }) {
   const { estaOculto } = useTelas();
   const goal = acompanhamento.meta;
@@ -558,11 +559,11 @@ function RodapeDaMeta({
   aoEditar,
   aoExcluir,
 }: {
-  acompanhamento: AcompanhamentoMetaDTO;
+  acompanhamento: AcompanhamentoMetaResponseDTO;
   salvando: boolean;
   aoFechar: () => void;
-  aoEditar: (tracking: AcompanhamentoMetaDTO) => void;
-  aoExcluir: (tracking: AcompanhamentoMetaDTO) => void;
+  aoEditar: (tracking: AcompanhamentoMetaResponseDTO) => void;
+  aoExcluir: (tracking: AcompanhamentoMetaResponseDTO) => void;
 }) {
   return (
     <>

@@ -15,29 +15,29 @@ import { limitesTexto } from '@/constants/validacao';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
 import type {
-  CategoriaDTO,
-  RecorrenteDTO,
+  CategoriaResponseDTO,
+  RecorrenteResponseDTO,
   Frequencia,
   Opcao,
-  OrigemDTO,
-  SalvarRecorrenteDTO,
+  OrigemResponseDTO,
+  RecorrenteRequestDTO,
   SituacaoRecorrente,
   TipoRecorrente,
 } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
-import { erroValor, erroTexto } from '@/utils/validacao';
+import { erroData, erroTexto, erroValor } from '@/utils/validacao';
 import { dicaLancamentoAutomatico, origemEhCartaoCredito, origemEhCartaoVale, ExplicacaoLancamentoAutomatico } from './lancamentoAutomatico';
 import styles from './FormularioRecorrente.module.css';
 
 interface ModalFormularioRecorrenteProps {
   aberto: boolean;
-  recorrente: RecorrenteDTO | null;
-  categorias: CategoriaDTO[];
-  origens: OrigemDTO[];
+  recorrente: RecorrenteResponseDTO | null;
+  categorias: CategoriaResponseDTO[];
+  origens: OrigemResponseDTO[];
   salvando: boolean;
-  aoEnviar: (payload: SalvarRecorrenteDTO) => void;
+  aoEnviar: (payload: RecorrenteRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -58,7 +58,7 @@ const limites = { descricao: limitesTexto.descricao, observacoes: limitesTexto.o
 
 const opcoesSituacao: Opcao[] = situacoesRecorrente.map((status) => ({ valor: status, rotulo: rotuloSituacaoRecorrente[status] }));
 
-function estadoInicial(recorrente: RecorrenteDTO | null): EstadoFormulario {
+function estadoInicial(recorrente: RecorrenteResponseDTO | null): EstadoFormulario {
   return {
     tipo: recorrente?.tipo ?? 'DESPESA',
     descricao: recorrente?.descricao ?? '',
@@ -73,7 +73,7 @@ function estadoInicial(recorrente: RecorrenteDTO | null): EstadoFormulario {
   };
 }
 
-function aceitaOrigem(tipo: TipoRecorrente, origem: OrigemDTO): boolean {
+function aceitaOrigem(tipo: TipoRecorrente, origem: OrigemResponseDTO): boolean {
   if (tipo === 'DESPESA') return true;
   return origem.grupo === 'CONTA' || origemEhCartaoVale(origem);
 }
@@ -99,11 +99,15 @@ function errosDosValores(form: EstadoFormulario, nome: string): ErrosCampos<Esta
 }
 
 function errosDasEscolhas(form: EstadoFormulario, nome: string): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {};
+  const evento = form.tipo === 'RECEITA' ? 'recebimento' : 'vencimento';
+  const errors: ErrosCampos<EstadoFormulario> = {
+    proximoVencimento: erroData(form.proximoVencimento, {
+      sujeito: `A data do próximo ${evento}`,
+      ausente: `Informe a data do próximo ${evento}!`,
+      aceitaFuturo: true,
+    }),
+  };
 
-  if (!form.proximoVencimento) {
-    errors.proximoVencimento = form.tipo === 'RECEITA' ? 'Informe a data do próximo recebimento!' : 'Informe a data do próximo vencimento!';
-  }
   if (!form.idOrigem) {
     errors.idOrigem = form.tipo === 'RECEITA' ? 'Escolha a conta ou o vale em que a receita entra!' : 'Escolha a conta ou o cartão que paga esta despesa!';
   }
@@ -119,21 +123,21 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   return { ...errosDosValores(form, nome), ...errosDasEscolhas(form, nome) };
 }
 
-function automaticoPadrao(tipo: TipoRecorrente, source: OrigemDTO | undefined): boolean {
+function automaticoPadrao(tipo: TipoRecorrente, source: OrigemResponseDTO | undefined): boolean {
   return tipo === 'RECEITA' ? Boolean(source) : origemEhCartaoCredito(source);
 }
 
-function opcoesDeCategoria(categorias: CategoriaDTO[], tipo: TipoRecorrente): Opcao[] {
+function opcoesDeCategoria(categorias: CategoriaResponseDTO[], tipo: TipoRecorrente): Opcao[] {
   return categorias.filter((item) => item.tipo === tipo).map((item) => ({ valor: item.id, rotulo: item.nome }));
 }
 
-function opcoesDeOrigem(origens: OrigemDTO[], tipo: TipoRecorrente): Opcao[] {
+function opcoesDeOrigem(origens: OrigemResponseDTO[], tipo: TipoRecorrente): Opcao[] {
   return origens
     .filter((source) => aceitaOrigem(tipo, source))
     .map((source) => ({ valor: source.id, rotulo: source.grupo === 'CARTAO' ? `${source.nome} (cartão)` : source.nome }));
 }
 
-function comNovoTipo(current: EstadoFormulario, tipo: TipoRecorrente, origens: OrigemDTO[], manterAutomatico: boolean): EstadoFormulario {
+function comNovoTipo(current: EstadoFormulario, tipo: TipoRecorrente, origens: OrigemResponseDTO[], manterAutomatico: boolean): EstadoFormulario {
   const source = origens.find((item) => item.id === current.idOrigem);
   const keepSource = source ? aceitaOrigem(tipo, source) : false;
 
@@ -146,7 +150,7 @@ function comNovoTipo(current: EstadoFormulario, tipo: TipoRecorrente, origens: O
   };
 }
 
-function paraPayload(form: EstadoFormulario): SalvarRecorrenteDTO {
+function paraPayload(form: EstadoFormulario): RecorrenteRequestDTO {
   return {
     tipo: form.tipo,
     descricao: form.descricao,

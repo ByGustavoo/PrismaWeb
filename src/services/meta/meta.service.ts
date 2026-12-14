@@ -1,32 +1,32 @@
 import { rotasApi, clienteHttp } from '@/api';
 import type {
-  AtualizarMetaDTO,
-  FiltroMeta,
+  AtualizarMetaRequestDTO,
+  FiltroMetaRequestDTO,
   ID,
-  MetaDTO,
-  ResumoMetasDTO,
-  SalvarMetaDTO,
-  SalvarMetaPrecoDTO,
+  MetaPrecoRequestDTO,
+  MetaRequestDTO,
+  MetaResponseDTO,
+  ResumoMetasResponseDTO,
 } from '@/types';
 
 export const metaService = {
-  listar(filters: FiltroMeta = {}, signal?: AbortSignal): Promise<ResumoMetasDTO> {
-    return clienteHttp.get<ResumoMetasDTO>(rotasApi.metas.listar, {
+  listar(filters: FiltroMetaRequestDTO = {}, signal?: AbortSignal): Promise<ResumoMetasResponseDTO> {
+    return clienteHttp.get<ResumoMetasResponseDTO>(rotasApi.metas.listar, {
       consulta: { situacao: filters.situacao, busca: filters.busca },
       signal,
     });
   },
 
-  criar(payload: SalvarMetaDTO, signal?: AbortSignal): Promise<MetaDTO> {
-    return clienteHttp.post<MetaDTO>(rotasApi.metas.criar, payload, { signal });
+  criar(payload: MetaRequestDTO, signal?: AbortSignal): Promise<MetaResponseDTO> {
+    return clienteHttp.post<MetaResponseDTO>(rotasApi.metas.criar, payload, { signal });
   },
 
-  atualizar(id: ID, payload: AtualizarMetaDTO, signal?: AbortSignal): Promise<MetaDTO> {
-    return clienteHttp.put<MetaDTO>(rotasApi.metas.porId(id), payload, { signal });
+  atualizar(id: ID, payload: AtualizarMetaRequestDTO, signal?: AbortSignal): Promise<MetaResponseDTO> {
+    return clienteHttp.put<MetaResponseDTO>(rotasApi.metas.porId(id), payload, { signal });
   },
 
-  adicionarPreco(id: ID, payload: SalvarMetaPrecoDTO, signal?: AbortSignal): Promise<MetaDTO> {
-    return clienteHttp.post<MetaDTO>(rotasApi.metas.precos(id), payload, { signal });
+  adicionarPreco(id: ID, payload: MetaPrecoRequestDTO, signal?: AbortSignal): Promise<MetaResponseDTO> {
+    return clienteHttp.post<MetaResponseDTO>(rotasApi.metas.precos(id), payload, { signal });
   },
 
   excluir(id: ID, signal?: AbortSignal): Promise<void> {

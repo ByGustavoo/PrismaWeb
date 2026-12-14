@@ -3,12 +3,12 @@ import { ValorMonetario } from '@/components/comum';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { chaveDaOrigem, coresDasOrigens } from '@/constants/relatorio/relatorio';
-import type { GastoOrigemDTO } from '@/types';
+import type { GastoOrigemResponseDTO } from '@/types';
 import { formatarPercentual } from '@/utils/formatacao';
 import styles from './DistribuicaoOrigens.module.css';
 
 interface DistribuicaoOrigensProps {
-  dados: GastoOrigemDTO[];
+  dados: GastoOrigemResponseDTO[];
 }
 
 export function DistribuicaoOrigens({ dados }: DistribuicaoOrigensProps) {

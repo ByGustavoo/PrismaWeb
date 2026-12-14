@@ -8,7 +8,7 @@ import { rotuloTipoConta } from '@/constants/conta/conta';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { contaService } from '@/services';
-import type { ContaDTO, SalvarContaDTO } from '@/types';
+import type { ContaRequestDTO, ContaResponseDTO } from '@/types';
 import styles from './PaginaContas.module.css';
 
 interface ResumoContas {
@@ -18,11 +18,11 @@ interface ResumoContas {
   inactiveCount: number;
 }
 
-function somarSaldos(accounts: ContaDTO[]): number {
+function somarSaldos(accounts: ContaResponseDTO[]): number {
   return accounts.reduce((sum, item) => sum + item.saldo, 0);
 }
 
-function resumoDasContas(accounts: ContaDTO[]): ResumoContas {
+function resumoDasContas(accounts: ContaResponseDTO[]): ResumoContas {
   const active = accounts.filter((account) => account.situacao === 'ATIVO');
   return {
     total: somarSaldos(active.filter((account) => account.incluirNoTotal)),
@@ -37,18 +37,18 @@ function dicaDasInativas(inactiveCount: number): string {
   return `${inactiveCount} ${inactiveCount === 1 ? 'inativa' : 'inativas'}`;
 }
 
-function participacaoDe(account: ContaDTO, total: number): number | undefined {
+function participacaoDe(account: ContaResponseDTO, total: number): number | undefined {
   if (total <= 0 || account.situacao !== 'ATIVO' || !account.incluirNoTotal) return undefined;
   if (account.saldo <= 0) return undefined;
   return account.saldo / total;
 }
 
-function useGravacaoConta(editing: ContaDTO | null, aoSalvar: () => void, recarregar: () => void) {
+function useGravacaoConta(editing: ContaResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
   const toast = useNotificacoes();
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<ContaDTO | null>(null);
+  const [removing, setRemoving] = useState<ContaResponseDTO | null>(null);
 
-  const handleSubmit = async (payload: SalvarContaDTO) => {
+  const handleSubmit = async (payload: ContaRequestDTO) => {
     setSaving(true);
 
     try {
@@ -124,7 +124,7 @@ function ResumoDasContas({ summary }: { summary: ResumoContas }) {
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: ContaDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: ContaResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{removing.nome}</strong>
@@ -137,7 +137,7 @@ function ConteudoDaExclusao({ removing }: { removing: ContaDTO }) {
 }
 
 export function PaginaContas() {
-  const [editing, setEditing] = useState<ContaDTO | null>(null);
+  const [editing, setEditing] = useState<ContaResponseDTO | null>(null);
   const [creating, setCreating] = useState(false);
 
   const fetchAccounts = useCallback((signal: AbortSignal) => contaService.listar(signal), []);

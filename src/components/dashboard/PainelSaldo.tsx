@@ -2,7 +2,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import { DicaGrafico } from '@/components/graficos';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { ValorMonetario, IndicadorVariacao } from '@/components/comum';
-import type { SaldoDTO, VariacaoDTO } from '@/types';
+import type { SaldoResponseDTO, VariacaoResponseDTO } from '@/types';
 import styles from './PainelSaldo.module.css';
 
 interface RotuloMesNaBordaProps {
@@ -27,13 +27,13 @@ function RotuloMesNaBorda({ cor, total, x = 0, y = 0, index = 0, payload }: Rotu
 interface PainelSaldoProps {
   rotulo: string;
   saldo: number;
-  variacao: VariacaoDTO;
+  variacao: VariacaoResponseDTO;
   patrimonio: number;
-  variacaoPatrimonio: VariacaoDTO;
+  variacaoPatrimonio: VariacaoResponseDTO;
   entradas: number;
   saidas: number;
   substantivoPeriodo: string;
-  historico: SaldoDTO[];
+  historico: SaldoResponseDTO[];
 }
 
 export function PainelSaldo({

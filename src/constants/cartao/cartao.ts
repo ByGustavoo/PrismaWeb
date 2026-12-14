@@ -1,4 +1,4 @@
-import type { CartaoDTO, Situacao, TipoCartao } from '@/types';
+import type { CartaoResponseDTO, Situacao, TipoCartao } from '@/types';
 
 export const rotuloTipoCartao: Record<TipoCartao, string> = {
   CREDITO: 'Cartão de crédito',
@@ -23,14 +23,14 @@ export const rotuloSituacaoCartao: Record<Situacao, string> = {
 
 export const situacoesCartao: Situacao[] = ['ATIVO', 'INATIVO'];
 
-export type CartaoCredito = CartaoDTO & {
+export type CartaoCredito = CartaoResponseDTO & {
   tipo: 'CREDITO';
   limiteCredito: number;
   diaFechamento: number;
   diaVencimento: number;
 };
 
-export function ehCartaoCredito(card: CartaoDTO): card is CartaoCredito {
+export function ehCartaoCredito(card: CartaoResponseDTO): card is CartaoCredito {
   return (
     card.tipo === 'CREDITO' &&
     typeof card.limiteCredito === 'number' &&
@@ -39,7 +39,7 @@ export function ehCartaoCredito(card: CartaoDTO): card is CartaoCredito {
   );
 }
 
-export function ehCartaoVale(card: CartaoDTO): boolean {
+export function ehCartaoVale(card: CartaoResponseDTO): boolean {
   return card.tipo === 'VALE_ALIMENTACAO' || card.tipo === 'VALE_REFEICAO';
 }
 

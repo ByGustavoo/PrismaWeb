@@ -306,7 +306,7 @@ Do lado do cliente:
 O backend precisa liberar **CORS** para a origem do dev server (`http://localhost:5173`; o perfil `dev`
 do PrismaAPI aceita qualquer porta de `localhost` e de `127.0.0.1`) nos métodos `GET`, `POST`, `PUT` e
 `DELETE`, e responder erro no formato `ErrorResponseDTO` (`status`, `title`, `instance`, `type`,
-`detail`, `errors`, `timestamp`) — o `detail` é o texto que aparece no toast da tela. O PrismaAPI já
+`detail`, `timestamp`) — o `detail` é o texto que aparece no toast da tela. O PrismaAPI já
 faz as duas coisas.
 
 <br>
@@ -318,8 +318,8 @@ o `clienteHttp`, com a URL vinda de `rotasApi`:
 
 ```ts
 export const dashboardService = {
-  buscarResumo(period?: PeriodoDashboard, signal?: AbortSignal): Promise<DashboardDTO> {
-    return clienteHttp.get<DashboardDTO>(rotasApi.dashboard.resumo, {
+  buscarResumo(period?: DashboardRequestDTO, signal?: AbortSignal): Promise<DashboardResponseDTO> {
+    return clienteHttp.get<DashboardResponseDTO>(rotasApi.dashboard.resumo, {
       consulta: { dataInicial: period?.dataInicial, dataFinal: period?.dataFinal },
       signal,
     });
@@ -390,7 +390,7 @@ src
 ├── routes              # RotasAplicacao, caminhos (única fonte de rotas) e carregarTela
 ├── services            # Um service por controller do backend, uma pasta por pacote
 ├── styles              # tokens.css (design tokens) e global.css
-├── types               # dto/<pacote>/<Nome>DTO.ts, enums/ e comum/, reexportados por @/types
+├── types               # dto/<pacote>/<Nome>(Request|Response)DTO.ts, enums/ e comum/, reexportados por @/types
 └── utils               # formatacao, data, validacao, foco, mascaraValor, paginacao e falhaDeTela
 ```
 

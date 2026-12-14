@@ -9,12 +9,12 @@ import { rotuloSituacaoLancamento } from '@/constants/lancamento/lancamento';
 import { useEhCompacto } from '@/hooks/useConsultaMidia';
 import { useTelas } from '@/providers/ProvedorTelas';
 import { caminhos } from '@/routes/caminhos';
-import type { LancamentoDTO } from '@/types';
+import type { LancamentoResponseDTO } from '@/types';
 import { formatarDataCurta } from '@/utils/formatacao';
 import styles from './UltimosLancamentos.module.css';
 
 interface UltimosLancamentosProps {
-  lancamentos: LancamentoDTO[];
+  lancamentos: LancamentoResponseDTO[];
   descricao: string;
 }
 
@@ -72,7 +72,7 @@ export function UltimosLancamentos({ lancamentos, descricao }: UltimosLancamento
   );
 }
 
-function rotaDoLancamento(lancamento: LancamentoDTO): string {
+function rotaDoLancamento(lancamento: LancamentoResponseDTO): string {
   return lancamento.nomeContaDestino ? `${lancamento.nomeOrigem} → ${lancamento.nomeContaDestino}` : lancamento.nomeOrigem;
 }
 
@@ -121,7 +121,7 @@ function ItemLancamentoCompacto({ lancamento, indice = 0 }: LinhaLancamentoProps
 }
 
 interface LinhaLancamentoProps {
-  lancamento: LancamentoDTO;
+  lancamento: LancamentoResponseDTO;
   indice?: number;
 }
 

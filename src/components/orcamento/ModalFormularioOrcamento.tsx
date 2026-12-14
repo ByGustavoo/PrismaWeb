@@ -2,18 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { Botao, Modal, CampoSelecao, CampoValor } from '@/components/ui';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { CategoriaDTO, Opcao, OrcamentoDTO, SalvarOrcamentoDTO } from '@/types';
+import type { CategoriaResponseDTO, Opcao, OrcamentoRequestDTO, OrcamentoResponseDTO } from '@/types';
 import { interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { erroValor } from '@/utils/validacao';
 import styles from './FormularioOrcamento.module.css';
 
 interface ModalFormularioOrcamentoProps {
   aberto: boolean;
-  orcamento: OrcamentoDTO | null;
-  categorias: CategoriaDTO[];
+  orcamento: OrcamentoResponseDTO | null;
+  categorias: CategoriaResponseDTO[];
   idsCategoriasUsadas: string[];
   salvando: boolean;
-  aoEnviar: (payload: SalvarOrcamentoDTO) => void;
+  aoEnviar: (payload: OrcamentoRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -22,7 +22,7 @@ interface EstadoFormulario {
   limite: string;
 }
 
-function estadoInicial(budget: OrcamentoDTO | null): EstadoFormulario {
+function estadoInicial(budget: OrcamentoResponseDTO | null): EstadoFormulario {
   return {
     idCategoria: budget?.categoria.id ?? '',
     limite: budget ? paraEntradaValor(budget.limiteMensal) : '',

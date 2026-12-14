@@ -35,7 +35,7 @@ import { avisoService } from '@/services';
 import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { useTelas } from '@/providers/ProvedorTelas';
-import type { AvisoDTO, SeveridadeAviso, TipoAviso } from '@/types';
+import type { AvisoResponseDTO, SeveridadeAviso, TipoAviso } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { formatarDataCurta } from '@/utils/formatacao';
 import styles from './PainelAvisos.module.css';
@@ -63,7 +63,7 @@ interface GrupoDeAvisos {
   severidade: SeveridadeAviso;
   titulo: string;
   resumo: string;
-  avisos: AvisoDTO[];
+  avisos: AvisoResponseDTO[];
   inicio: number;
 }
 
@@ -74,7 +74,7 @@ interface PainelAvisosProps {
 }
 
 interface LinhaAvisoProps {
-  aviso: AvisoDTO;
+  aviso: AvisoResponseDTO;
   indice: number;
   ocupado: boolean;
   aoNavegar: () => void;
@@ -84,7 +84,7 @@ interface LinhaAvisoProps {
 }
 
 interface AcoesDoAvisoProps {
-  aviso: AvisoDTO;
+  aviso: AvisoResponseDTO;
   ocupado: boolean;
   escolhendoAdiamento: boolean;
   gatilhoAdiamentoRef: RefObject<HTMLButtonElement>;
@@ -95,7 +95,7 @@ interface AcoesDoAvisoProps {
 }
 
 interface OpcoesFoco {
-  fresh: AvisoDTO[];
+  fresh: AvisoResponseDTO[];
   panelRef: RefObject<HTMLDivElement>;
   titleRef: RefObject<HTMLHeadingElement>;
 }
@@ -105,12 +105,12 @@ function rotuloDosNovos(quantidade: number): string {
   return quantidade === 1 ? '1 novo' : `${quantidade} novos`;
 }
 
-function rotuloDoEstado(aviso: AvisoDTO): string | null {
+function rotuloDoEstado(aviso: AvisoResponseDTO): string | null {
   if (aviso.estado === 'ADIADO' && aviso.adiadoAte) return `Adiado até ${formatarDataCurta(aviso.adiadoAte)}`;
   return aviso.estado === 'LIDO' ? 'Lido' : null;
 }
 
-function agruparPorSeveridade(avisos: AvisoDTO[]): GrupoDeAvisos[] {
+function agruparPorSeveridade(avisos: AvisoResponseDTO[]): GrupoDeAvisos[] {
   let inicio = 0;
   return gruposSeveridadeAviso.flatMap((grupo) => {
     const doGrupo = avisos.filter((aviso) => aviso.severidade === grupo.severidade);
@@ -182,11 +182,11 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
     (target ?? titleRef.current)?.focus();
   }, [fresh.length, panelRef, titleRef]);
 
-  const focarNoSeguinte = (alert: AvisoDTO) => {
+  const focarNoSeguinte = (alert: AvisoResponseDTO) => {
     pendingFocus.current = fresh.findIndex((item) => item.id === alert.id);
   };
 
-  const comAviso = async (alert: AvisoDTO, acao: () => Promise<void>, falha: string) => {
+  const comAviso = async (alert: AvisoResponseDTO, acao: () => Promise<void>, falha: string) => {
     setBusyId(alert.id);
     try {
       await acao();
@@ -197,7 +197,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
     }
   };
 
-  const markAsRead = (alert: AvisoDTO) =>
+  const markAsRead = (alert: AvisoResponseDTO) =>
     comAviso(
       alert,
       async () => {
@@ -208,7 +208,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
       'Não foi possível marcar o aviso como lido!',
     );
 
-  const snooze = (alert: AvisoDTO, dias: number) =>
+  const snooze = (alert: AvisoResponseDTO, dias: number) =>
     comAviso(
       alert,
       async () => {
@@ -223,7 +223,7 @@ function useAcoesDosAvisos({ fresh, panelRef, titleRef }: OpcoesFoco) {
       'Não foi possível adiar o aviso!',
     );
 
-  const restore = (alert: AvisoDTO) =>
+  const restore = (alert: AvisoResponseDTO) =>
     comAviso(
       alert,
       async () => {
@@ -313,8 +313,8 @@ function GrupoNovos({
   grupo: GrupoDeAvisos;
   busyId: string | null;
   aoNavegar: () => void;
-  aoMarcarComoLido: (alert: AvisoDTO) => void;
-  aoAdiar: (alert: AvisoDTO, dias: number) => void;
+  aoMarcarComoLido: (alert: AvisoResponseDTO) => void;
+  aoAdiar: (alert: AvisoResponseDTO, dias: number) => void;
 }) {
   const tituloId = useId();
 
@@ -355,13 +355,13 @@ function GrupoLidos({
   aoNavegar,
   aoDevolver,
 }: {
-  read: AvisoDTO[];
+  read: AvisoResponseDTO[];
   busyId: string | null;
   showRead: boolean;
   readListId: string;
   aoAlternar: () => void;
   aoNavegar: () => void;
-  aoDevolver: (alert: AvisoDTO) => void;
+  aoDevolver: (alert: AvisoResponseDTO) => void;
 }) {
   return (
     <section className={styles.readSection}>
@@ -511,7 +511,7 @@ export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvis
   );
 }
 
-function ConteudoDoAviso({ aviso }: { aviso: AvisoDTO }) {
+function ConteudoDoAviso({ aviso }: { aviso: AvisoResponseDTO }) {
   const Icon = iconePorTipo[aviso.tipo];
   const stateLabel = rotuloDoEstado(aviso);
 

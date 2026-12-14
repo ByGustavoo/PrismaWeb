@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, CircleX, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
-import type { SimulacaoCompraDTO } from '@/types';
+import type { SimulacaoResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { respostaDaCompra } from './resposta';
 import type { RespostaCompra, TomResposta } from './resposta';
@@ -46,7 +46,7 @@ function ConteudoDaResposta({ resposta, saindo = false }: { resposta: RespostaCo
   );
 }
 
-export function RespostaDaSimulacao({ simulacao }: { simulacao: SimulacaoCompraDTO }) {
+export function RespostaDaSimulacao({ simulacao }: { simulacao: SimulacaoResponseDTO }) {
   const resposta = useMemo(() => respostaDaCompra(simulacao), [simulacao]);
   const [troca, setTroca] = useState<TrocaDeResposta>({ atual: resposta, saindo: null });
 

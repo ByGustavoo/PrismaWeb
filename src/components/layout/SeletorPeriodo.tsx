@@ -3,7 +3,7 @@ import { CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lu
 import { CampoSelecao } from '@/components/ui';
 import { useCliqueFora } from '@/hooks/useCliqueFora';
 import { usePeriodo } from '@/providers/ProvedorPeriodo';
-import type { PeriodoDashboard } from '@/types';
+import type { DashboardRequestDTO } from '@/types';
 import type { Opcao } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { chaveMesPorDeslocamento, deslocarChaveMes, mesesEntre } from '@/utils/data';
@@ -15,7 +15,7 @@ const MESES_PERIODO_PERSONALIZADO = 12;
 interface Atalho {
   id: string;
   rotulo: string;
-  resolver: (thisMonth: string) => PeriodoDashboard;
+  resolver: (thisMonth: string) => DashboardRequestDTO;
 }
 
 const atalhos: Atalho[] = [
@@ -37,7 +37,7 @@ function opcoesMeses(thisMonth: string): Opcao[] {
   }).reverse();
 }
 
-function atalhoAtivo(periodo: PeriodoDashboard, thisMonth: string): Atalho | undefined {
+function atalhoAtivo(periodo: DashboardRequestDTO, thisMonth: string): Atalho | undefined {
   return atalhos.find((preset) => {
     const resolved = preset.resolver(thisMonth);
     return resolved.dataInicial === periodo.dataInicial && resolved.dataFinal === periodo.dataFinal;
@@ -45,11 +45,11 @@ function atalhoAtivo(periodo: PeriodoDashboard, thisMonth: string): Atalho | und
 }
 
 function periodoDeslocado(
-  periodo: PeriodoDashboard,
+  periodo: DashboardRequestDTO,
   direction: -1 | 1,
   oldestMonth: string,
   thisMonth: string,
-): PeriodoDashboard | null {
+): DashboardRequestDTO | null {
   const size = mesesEntre(periodo.dataInicial, periodo.dataFinal);
   const room =
     direction < 0 ? mesesEntre(oldestMonth, periodo.dataInicial) - 1 : mesesEntre(periodo.dataFinal, thisMonth) - 1;
@@ -123,9 +123,9 @@ function PeriodoPersonalizado({
   options,
   aoMudar,
 }: {
-  periodo: PeriodoDashboard;
+  periodo: DashboardRequestDTO;
   options: Opcao[];
-  aoMudar: (periodo: PeriodoDashboard) => void;
+  aoMudar: (periodo: DashboardRequestDTO) => void;
 }) {
   return (
     <div className={styles.custom}>

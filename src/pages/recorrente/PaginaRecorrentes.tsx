@@ -9,19 +9,19 @@ import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useCatalogo } from '@/hooks/useCatalogo';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { recorrenteService } from '@/services';
-import type { RecorrenteDTO, ResumoRecorrentesDTO, SalvarRecorrenteDTO, TipoRecorrente } from '@/types';
+import type { RecorrenteRequestDTO, RecorrenteResponseDTO, ResumoRecorrentesResponseDTO, TipoRecorrente } from '@/types';
 import { capitalizar, formatarRotuloVencimento } from '@/utils/formatacao';
 import styles from './PaginaRecorrentes.module.css';
 
 interface AcoesDoCartao {
-  aoEditar: (recurring: RecorrenteDTO) => void;
-  aoAlternar: (recurring: RecorrenteDTO) => void;
-  aoExcluir: (recurring: RecorrenteDTO) => void;
+  aoEditar: (recurring: RecorrenteResponseDTO) => void;
+  aoAlternar: (recurring: RecorrenteResponseDTO) => void;
+  aoExcluir: (recurring: RecorrenteResponseDTO) => void;
 }
 
 const nomeDoTipo: Record<TipoRecorrente, string> = { RECEITA: 'Receita', DESPESA: 'Despesa' };
 
-function paraPayload(recurring: RecorrenteDTO): SalvarRecorrenteDTO {
+function paraPayload(recurring: RecorrenteResponseDTO): RecorrenteRequestDTO {
   return {
     tipo: recurring.tipo,
     descricao: recurring.descricao,
@@ -36,11 +36,11 @@ function paraPayload(recurring: RecorrenteDTO): SalvarRecorrenteDTO {
   };
 }
 
-function ativas(lista: RecorrenteDTO[]): RecorrenteDTO[] {
+function ativas(lista: RecorrenteResponseDTO[]): RecorrenteResponseDTO[] {
   return lista.filter((item) => item.situacao === 'ATIVO');
 }
 
-function vencimentoPorExtenso(item: RecorrenteDTO): string {
+function vencimentoPorExtenso(item: RecorrenteResponseDTO): string {
   return capitalizar(formatarRotuloVencimento(item.proximoVencimento));
 }
 
@@ -49,12 +49,12 @@ function dicaDasEntradas(receitasAtivas: number): string {
   return `${receitasAtivas} ${receitasAtivas === 1 ? 'receita ativa' : 'receitas ativas'}, convertidas para o mês`;
 }
 
-function useGravacaoRecorrente(editing: RecorrenteDTO | null, aoSalvar: () => void, recarregar: () => void) {
+function useGravacaoRecorrente(editing: RecorrenteResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
   const toast = useNotificacoes();
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<RecorrenteDTO | null>(null);
+  const [removing, setRemoving] = useState<RecorrenteResponseDTO | null>(null);
 
-  const handleSubmit = async (payload: SalvarRecorrenteDTO) => {
+  const handleSubmit = async (payload: RecorrenteRequestDTO) => {
     const nome = nomeDoTipo[payload.tipo];
     setSaving(true);
 
@@ -74,7 +74,7 @@ function useGravacaoRecorrente(editing: RecorrenteDTO | null, aoSalvar: () => vo
     }
   };
 
-  const handleToggle = async (recurring: RecorrenteDTO) => {
+  const handleToggle = async (recurring: RecorrenteResponseDTO) => {
     const status = recurring.situacao === 'ATIVO' ? 'PAUSADO' : 'ATIVO';
     const nome = nomeDoTipo[recurring.tipo];
     setSaving(true);
@@ -124,7 +124,7 @@ function EsqueletoRecorrentes() {
   );
 }
 
-function ResumoDasRecorrentes({ summary }: { summary: ResumoRecorrentesDTO }) {
+function ResumoDasRecorrentes({ summary }: { summary: ResumoRecorrentesResponseDTO }) {
   const items = summary.itens;
   const nextDue = ativas(items.filter((item) => item.tipo === 'DESPESA'))[0];
   const receitasAtivas = ativas(items.filter((item) => item.tipo === 'RECEITA')).length;
@@ -157,7 +157,7 @@ function ResumoDasRecorrentes({ summary }: { summary: ResumoRecorrentesDTO }) {
   );
 }
 
-function VencendoEmBreve({ vencendo }: { vencendo: RecorrenteDTO[] }) {
+function VencendoEmBreve({ vencendo }: { vencendo: RecorrenteResponseDTO[] }) {
   if (vencendo.length === 0) return null;
 
   return (
@@ -181,7 +181,7 @@ function SecaoDeRecorrentes({
 }: {
   titulo: string;
   descricao: string;
-  lista: RecorrenteDTO[];
+  lista: RecorrenteResponseDTO[];
   acoes: AcoesDoCartao;
 }) {
   if (lista.length === 0) return null;
@@ -207,7 +207,7 @@ function SecaoDeRecorrentes({
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: RecorrenteDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: RecorrenteResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{removing.descricao}</strong>
@@ -220,7 +220,7 @@ function ConteudoDaExclusao({ removing }: { removing: RecorrenteDTO }) {
 }
 
 export function PaginaRecorrentes() {
-  const [editing, setEditing] = useState<RecorrenteDTO | null>(null);
+  const [editing, setEditing] = useState<RecorrenteResponseDTO | null>(null);
   const [creating, setCreating] = useState(false);
 
   const fetchData = useCallback((signal: AbortSignal) => recorrenteService.buscarResumo(signal), []);

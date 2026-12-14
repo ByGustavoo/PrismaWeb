@@ -24,7 +24,7 @@ import { useFiltrosEmpilhados } from '@/hooks/useConsultaMidia';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { PARAMETRO_CARTAO, PARAMETRO_COMPRA } from '@/routes/caminhos';
 import { cartaoService, compraParceladaService } from '@/services';
-import type { CompraParceladaDTO, ID, Opcao, ParcelaDTO, PlanoCompraParceladaDTO, SalvarCompraParceladaDTO } from '@/types';
+import type { CompraParceladaRequestDTO, CompraParceladaResponseDTO, ID, Opcao, ParcelaResponseDTO, PlanoCompraParceladaResponseDTO } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { capitalizar, formatarMesCurto, formatarRotuloMes } from '@/utils/formatacao';
 import styles from './PaginaParcelamentos.module.css';
@@ -47,14 +47,14 @@ interface ProximaFatura {
 
 interface ListaDeComprasProps {
   query: ConsultaCompra;
-  visiblePlans: PlanoCompraParceladaDTO[];
+  visiblePlans: PlanoCompraParceladaResponseDTO[];
   aoLimparFiltros: () => void;
-  aoEditar: (purchase: CompraParceladaDTO) => void;
-  aoExcluir: (purchase: CompraParceladaDTO) => void;
-  aoAbrirParcelas: (plan: PlanoCompraParceladaDTO) => void;
+  aoEditar: (purchase: CompraParceladaResponseDTO) => void;
+  aoExcluir: (purchase: CompraParceladaResponseDTO) => void;
+  aoAbrirParcelas: (plan: PlanoCompraParceladaResponseDTO) => void;
 }
 
-function ultimoMesEmAberto(active: PlanoCompraParceladaDTO[]): string | undefined {
+function ultimoMesEmAberto(active: PlanoCompraParceladaResponseDTO[]): string | undefined {
   return active
     .map((plan) => plan.cronograma[plan.cronograma.length - 1]?.mes ?? '')
     .filter(Boolean)
@@ -62,7 +62,7 @@ function ultimoMesEmAberto(active: PlanoCompraParceladaDTO[]): string | undefine
     .at(-1);
 }
 
-function proximaFatura(active: PlanoCompraParceladaDTO[]): ProximaFatura {
+function proximaFatura(active: PlanoCompraParceladaResponseDTO[]): ProximaFatura {
   const unpaidInstallments = active.flatMap((plan) => plan.cronograma.filter((installment) => installment.situacao !== 'PAGA'));
   const mes = unpaidInstallments
     .map((installment) => installment.mes)
@@ -74,7 +74,7 @@ function proximaFatura(active: PlanoCompraParceladaDTO[]): ProximaFatura {
   return { mes, total: Math.round(total * 100) / 100, quantidade: installments.length };
 }
 
-function resumoDasCompras(plans: PlanoCompraParceladaDTO[]): ResumoCompras {
+function resumoDasCompras(plans: PlanoCompraParceladaResponseDTO[]): ResumoCompras {
   const active = plans.filter((plan) => plan.parcelasRestantes > 0);
   const fatura = proximaFatura(active);
 
@@ -105,12 +105,12 @@ function opcoesDeCartao(creditCards: Array<{ id: string; nome: string }>): Opcao
   return [{ valor: TODOS_CARTOES, rotulo: 'Todos' }, ...creditCards.map((card) => ({ valor: card.id, rotulo: card.nome }))];
 }
 
-function useGravacaoCompra(editing: CompraParceladaDTO | null, aoSalvar: () => void, recarregar: () => void) {
+function useGravacaoCompra(editing: CompraParceladaResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
   const toast = useNotificacoes();
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<CompraParceladaDTO | null>(null);
+  const [removing, setRemoving] = useState<CompraParceladaResponseDTO | null>(null);
 
-  const handleSubmit = async (payload: SalvarCompraParceladaDTO) => {
+  const handleSubmit = async (payload: CompraParceladaRequestDTO) => {
     setSaving(true);
     const noun = payload.parcelas === 1 ? 'Compra à vista' : 'Compra parcelada';
 
@@ -258,7 +258,7 @@ function ListaDeCompras({ query, visiblePlans, aoLimparFiltros, aoEditar, aoExcl
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: CompraParceladaDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: CompraParceladaResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{removing.descricao}</strong>
@@ -273,7 +273,7 @@ function ConteudoDaExclusao({ removing }: { removing: CompraParceladaDTO }) {
 export function PaginaParcelamentos() {
   const [cardId, setCardId] = useState<string>(TODOS_CARTOES);
   const [query, setQuery] = useState<ConsultaCompra>(consultaCompraPadrao);
-  const [editing, setEditing] = useState<CompraParceladaDTO | null>(null);
+  const [editing, setEditing] = useState<CompraParceladaResponseDTO | null>(null);
   const [creating, setCreating] = useState(false);
   const [scheduleId, setScheduleId] = useState<ID | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -330,7 +330,7 @@ export function PaginaParcelamentos() {
     recarregar,
   );
 
-  const handleTogglePayment = (plan: PlanoCompraParceladaDTO, installment: ParcelaDTO) =>
+  const handleTogglePayment = (plan: PlanoCompraParceladaResponseDTO, installment: ParcelaResponseDTO) =>
     pagamento.alternar({
       idCompra: plan.compra.id,
       descricao: plan.compra.descricao,

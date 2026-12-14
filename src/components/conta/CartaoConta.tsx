@@ -2,15 +2,15 @@ import { Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { Selo, BarraProgresso } from '@/components/ui';
 import { rotuloSituacaoConta, rotuloTipoConta } from '@/constants/conta/conta';
-import type { ContaDTO } from '@/types';
+import type { ContaResponseDTO } from '@/types';
 import { tomSituacaoConta, iconeTipoConta } from './aparencia';
 import styles from './CartaoConta.module.css';
 
 interface CartaoContaProps {
-  conta: ContaDTO;
+  conta: ContaResponseDTO;
   participacao?: number;
-  aoEditar: (account: ContaDTO) => void;
-  aoExcluir: (account: ContaDTO) => void;
+  aoEditar: (account: ContaResponseDTO) => void;
+  aoExcluir: (account: ContaResponseDTO) => void;
 }
 
 export function CartaoConta({ conta, participacao, aoEditar, aoExcluir }: CartaoContaProps) {

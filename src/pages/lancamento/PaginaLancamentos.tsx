@@ -52,7 +52,7 @@ import {
   valoresNovoLancamento,
 } from '@/routes/caminhos';
 import { lancamentoService } from '@/services';
-import type { CategoriaDTO, LancamentoDTO, OrdenacaoLancamento, OrigemDTO, PaginaLancamentosDTO, SalvarLancamentoDTO, TipoLancamento } from '@/types';
+import type { CategoriaResponseDTO, LancamentoRequestDTO, LancamentoResponseDTO, OrdenacaoLancamento, OrigemResponseDTO, PaginaLancamentosResponseDTO, TipoLancamento } from '@/types';
 import { formatarDataCompleta, formatarInteiro } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './PaginaLancamentos.module.css';
@@ -73,9 +73,9 @@ interface PedidoDaUrl {
 
 interface EstadoFormulario {
   formMode: ModoFormulario | null;
-  editing: LancamentoDTO | null;
+  editing: LancamentoResponseDTO | null;
   abrirCriacao: (mode: ModoFormulario) => void;
-  abrirEdicao: (transaction: LancamentoDTO) => void;
+  abrirEdicao: (transaction: LancamentoResponseDTO) => void;
   fechar: () => void;
 }
 
@@ -97,7 +97,7 @@ interface OpcoesOrdenacao {
 }
 
 interface ListaDeLancamentosProps {
-  transactions: LancamentoDTO[];
+  transactions: LancamentoResponseDTO[];
   view: VisualizacaoLancamentos;
   isCompact: boolean;
   tipo?: TipoLancamento;
@@ -105,8 +105,8 @@ interface ListaDeLancamentosProps {
   tableRef: RefObject<HTMLDivElement>;
   ordenacao: ReactNode;
   aoOrdenar: (field: OrdenacaoLancamento) => void;
-  aoEditar: (transaction: LancamentoDTO) => void;
-  aoExcluir: (transaction: LancamentoDTO) => void;
+  aoEditar: (transaction: LancamentoResponseDTO) => void;
+  aoExcluir: (transaction: LancamentoResponseDTO) => void;
 }
 
 function consultaDaUrl(parametros: URLSearchParams): ConsultaLancamento {
@@ -150,7 +150,7 @@ function ordenarPor(current: ConsultaLancamento, field: OrdenacaoLancamento): Co
     : { ...current, campoOrdenacao: field, direcaoOrdenacao: direcaoInicialOrdenacao[field] };
 }
 
-function destinoDoLancamentoGerado(transaction: LancamentoDTO): string | null {
+function destinoDoLancamentoGerado(transaction: LancamentoResponseDTO): string | null {
   if (transaction.parcela) return `${caminhos.parcelamentos}?${PARAMETRO_COMPRA}=${transaction.parcela.idCompra}`;
   if (transaction.investimento) {
     return `${caminhos.investimentos}?${PARAMETRO_INVESTIMENTO}=${transaction.investimento.idInvestimento}`;
@@ -158,12 +158,12 @@ function destinoDoLancamentoGerado(transaction: LancamentoDTO): string | null {
   return null;
 }
 
-function detalheDoLancamento(payload: SalvarLancamentoDTO): string {
+function detalheDoLancamento(payload: LancamentoRequestDTO): string {
   return payload.repeticao ? `${rotuloFrequencia[payload.repeticao]} — ${payload.descricao}` : payload.descricao;
 }
 
 function visualizacaoDosDados(
-  dados: PaginaLancamentosDTO | null,
+  dados: PaginaLancamentosResponseDTO | null,
   ehTablet: boolean,
   preferredView: VisualizacaoLancamentos,
 ): VisualizacaoLancamentos {
@@ -184,14 +184,14 @@ function ordenacaoCabeNosFiltros(area: HTMLElement, larguraGuardada: { current: 
 
 function useFormularioLancamento(): EstadoFormulario {
   const [formMode, setFormMode] = useState<ModoFormulario | null>(null);
-  const [editing, setEditing] = useState<LancamentoDTO | null>(null);
+  const [editing, setEditing] = useState<LancamentoResponseDTO | null>(null);
 
   const abrirCriacao = useCallback((mode: ModoFormulario) => {
     setEditing(null);
     setFormMode(mode);
   }, []);
 
-  const abrirEdicao = useCallback((transaction: LancamentoDTO) => {
+  const abrirEdicao = useCallback((transaction: LancamentoResponseDTO) => {
     setEditing(transaction);
     setFormMode(transaction.tipo);
   }, []);
@@ -271,8 +271,8 @@ function usePaginaDeLancamentos(
 }
 
 function useAberturaDoLancamento(
-  abrirEdicao: (transaction: LancamentoDTO) => void,
-  dados: PaginaLancamentosDTO | null,
+  abrirEdicao: (transaction: LancamentoResponseDTO) => void,
+  dados: PaginaLancamentosResponseDTO | null,
   pendingEditId: string | null,
   setPendingEditId: Dispatch<SetStateAction<string | null>>,
 ) {
@@ -281,7 +281,7 @@ function useAberturaDoLancamento(
   const { estaOculto } = useTelas();
 
   const openEdit = useCallback(
-    (transaction: LancamentoDTO) => {
+    (transaction: LancamentoResponseDTO) => {
       const destino = destinoDoLancamentoGerado(transaction);
       if (destino === null) {
         abrirEdicao(transaction);
@@ -387,12 +387,12 @@ function useLugarDaOrdenacao({ toolbarRef, mostrarOrdenacao, isCompact, moviment
   return { ordenacaoMontada, ordenacaoNosFiltros };
 }
 
-function useGravacaoLancamento(editing: LancamentoDTO | null, aoSalvar: () => void, aoExcluir: () => void) {
+function useGravacaoLancamento(editing: LancamentoResponseDTO | null, aoSalvar: () => void, aoExcluir: () => void) {
   const toast = useNotificacoes();
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<LancamentoDTO | null>(null);
+  const [removing, setRemoving] = useState<LancamentoResponseDTO | null>(null);
 
-  const handleSubmit = async (payload: SalvarLancamentoDTO) => {
+  const handleSubmit = async (payload: LancamentoRequestDTO) => {
     setSaving(true);
     const noun = rotuloTipoLancamento[payload.tipo];
 
@@ -542,7 +542,7 @@ function ListaDeLancamentos({
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: LancamentoDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: LancamentoResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{removing.descricao}</strong>
@@ -562,10 +562,10 @@ function FormulariosDoLancamento({
   aoEnviar,
 }: {
   formulario: EstadoFormulario;
-  categories: CategoriaDTO[];
-  sources: OrigemDTO[];
+  categories: CategoriaResponseDTO[];
+  sources: OrigemResponseDTO[];
   saving: boolean;
-  aoEnviar: (payload: SalvarLancamentoDTO) => Promise<void>;
+  aoEnviar: (payload: LancamentoRequestDTO) => Promise<void>;
 }) {
   const { formMode, editing, fechar } = formulario;
 

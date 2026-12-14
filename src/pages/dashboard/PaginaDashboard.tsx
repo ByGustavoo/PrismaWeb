@@ -19,7 +19,7 @@ import { legendaVariacaoGasto, legendaVariacaoReceita } from '@/constants/lancam
 import { dashboardService } from '@/services';
 import { chaveMesPorDeslocamento } from '@/utils/data';
 import { capitalizar, formatarRotuloMes, formatarRotuloPeriodo, formatarHora } from '@/utils/formatacao';
-import type { DashboardDTO } from '@/types';
+import type { DashboardResponseDTO } from '@/types';
 import styles from './PaginaDashboard.module.css';
 
 interface RecorteExibido {
@@ -34,7 +34,7 @@ function mesPorExtenso(mes: string): string {
   return capitalizar(formatarRotuloMes(mes));
 }
 
-function recorteExibido(dados: DashboardDTO | null, from: string, to: string, thisMonth: string): RecorteExibido {
+function recorteExibido(dados: DashboardResponseDTO | null, from: string, to: string, thisMonth: string): RecorteExibido {
   const dataInicial = dados?.dataInicial ?? from;
   const dataFinal = dados?.dataFinal ?? to;
 
@@ -79,7 +79,7 @@ function useAtualizacaoComAviso(carregando: boolean, erro: Error | null, recarre
   };
 }
 
-function IndicadoresDoPeriodo({ dados, recorte }: { dados: DashboardDTO; recorte: RecorteExibido }) {
+function IndicadoresDoPeriodo({ dados, recorte }: { dados: DashboardResponseDTO; recorte: RecorteExibido }) {
   const fatura = dados.faturaAtual ?? null;
 
   return (
@@ -118,7 +118,7 @@ function IndicadoresDoPeriodo({ dados, recorte }: { dados: DashboardDTO; recorte
   );
 }
 
-function ConteudoDashboard({ dados, recorte, carregando }: { dados: DashboardDTO; recorte: RecorteExibido; carregando: boolean }) {
+function ConteudoDashboard({ dados, recorte, carregando }: { dados: DashboardResponseDTO; recorte: RecorteExibido; carregando: boolean }) {
   return (
     <div className={`${styles.grid} refreshing`} aria-busy={carregando}>
       <PainelSaldo

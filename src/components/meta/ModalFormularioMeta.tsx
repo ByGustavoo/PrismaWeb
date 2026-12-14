@@ -4,19 +4,19 @@ import { opcoesSituacaoMeta } from '@/constants/meta/meta';
 import { limitesTexto } from '@/constants/validacao';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { AtualizarMetaDTO, MetaDTO, SalvarMetaDTO, SituacaoMeta } from '@/types';
+import type { AtualizarMetaRequestDTO, MetaRequestDTO, MetaResponseDTO, SituacaoMeta } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { interpretarEntradaValor } from '@/utils/formatacao';
-import { erroValor, erroTexto } from '@/utils/validacao';
+import { erroData, erroTexto, erroValor } from '@/utils/validacao';
 import styles from './FormularioMeta.module.css';
 
 export type ResultadoFormularioMeta =
-  | { modo: 'create'; dados: SalvarMetaDTO }
-  | { modo: 'update'; dados: AtualizarMetaDTO };
+  | { modo: 'create'; dados: MetaRequestDTO }
+  | { modo: 'update'; dados: AtualizarMetaRequestDTO };
 
 interface ModalFormularioMetaProps {
   aberto: boolean;
-  meta: MetaDTO | null;
+  meta: MetaResponseDTO | null;
   salvando: boolean;
   aoEnviar: (result: ResultadoFormularioMeta) => void;
   aoFechar: () => void;
@@ -39,7 +39,7 @@ const limites = {
   observacoes: limitesTexto.observacoes,
 };
 
-function estadoInicial(goal: MetaDTO | null): EstadoFormulario {
+function estadoInicial(goal: MetaResponseDTO | null): EstadoFormulario {
   return {
     nome: goal?.nome ?? '',
     url: goal?.url ?? '',
@@ -75,9 +75,7 @@ function errosDosDados(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
 }
 
 function erroDaDataDoRegistro(data: string): string | undefined {
-  if (!data) return 'Informe a data do registro!';
-  if (data > hojeISO()) return 'A data do registro não pode estar no futuro!';
-  return undefined;
+  return erroData(data, { sujeito: 'A data do registro', ausente: 'Informe a data do registro!', aceitaFuturo: false });
 }
 
 function errosDoPrimeiroPreco(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {

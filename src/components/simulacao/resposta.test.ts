@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { OpcaoCompraDTO, SimulacaoCompraDTO } from '@/types';
+import type { OpcaoCompraResponseDTO, SimulacaoResponseDTO } from '@/types';
 import { respostaDaCompra } from './resposta';
 
-const aVista: OpcaoCompraDTO = {
+const aVista: OpcaoCompraResponseDTO = {
   forma: 'A_VISTA',
   veredito: 'CABE',
   valorTotal: 3600,
@@ -12,7 +12,7 @@ const aVista: OpcaoCompraDTO = {
   valorMaximo: 4700,
 };
 
-const parcelado: OpcaoCompraDTO = {
+const parcelado: OpcaoCompraResponseDTO = {
   forma: 'PARCELADO',
   veredito: 'CABE',
   valorTotal: 4000,
@@ -25,7 +25,7 @@ const parcelado: OpcaoCompraDTO = {
   limite: { limiteCredito: 8000, comprometidoAntes: 2500, comprometidoDepois: 6500, cabe: true },
 };
 
-const simulacaoBase: SimulacaoCompraDTO = {
+const simulacaoBase: SimulacaoResponseDTO = {
   saldoAtual: 5200,
   saldoMinimo: 1000,
   menorSaldoSemCompra: { mes: '2027-03', saldo: 4300 },
@@ -33,7 +33,7 @@ const simulacaoBase: SimulacaoCompraDTO = {
   meses: [],
 };
 
-function simulacao(mudancas: Partial<SimulacaoCompraDTO>): SimulacaoCompraDTO {
+function simulacao(mudancas: Partial<SimulacaoResponseDTO>): SimulacaoResponseDTO {
   return { ...simulacaoBase, parcelado, ...mudancas };
 }
 
@@ -50,14 +50,14 @@ describe('respostaDaCompra', () => {
   });
 
   it('aponta a única forma com folga e explica por que a outra não serve', () => {
-    const apertada: OpcaoCompraDTO = { ...aVista, veredito: 'APERTADO', menorSaldo: { mes: '2027-03', saldo: 700 } };
+    const apertada: OpcaoCompraResponseDTO = { ...aVista, veredito: 'APERTADO', menorSaldo: { mes: '2027-03', saldo: 700 } };
     const resposta = respostaDaCompra(simulacao({ aVista: apertada }));
     expect(resposta.titulo).toBe('Pode comprar em 10x');
     expect(resposta.texto.join('')).toBe('À vista, Março de 2027 fecharia com 700, abaixo de 1000, que é o que você quer manter.');
   });
 
   it('explica o limite estourado antes do saldo', () => {
-    const semLimite: OpcaoCompraDTO = {
+    const semLimite: OpcaoCompraResponseDTO = {
       ...parcelado,
       veredito: 'NAO_CABE',
       limite: { limiteCredito: 5000, comprometidoAntes: 2978.9, comprometidoDepois: 6978.9, cabe: false },
@@ -103,7 +103,7 @@ describe('respostaDaCompra', () => {
   });
 
   it('responde só com a compra à vista quando não há cartão', () => {
-    const negativa: OpcaoCompraDTO = { ...aVista, veredito: 'NAO_CABE', menorSaldo: { mes: '2027-03', saldo: -50 } };
+    const negativa: OpcaoCompraResponseDTO = { ...aVista, veredito: 'NAO_CABE', menorSaldo: { mes: '2027-03', saldo: -50 } };
     const resposta = respostaDaCompra({ ...simulacaoBase, aVista: negativa });
     expect(resposta.titulo).toBe('Melhor não comprar agora');
     expect(resposta.texto).toEqual(['À vista, Março de 2027 fecharia em ', -50, '.']);
