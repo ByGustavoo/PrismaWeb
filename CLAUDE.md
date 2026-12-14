@@ -51,7 +51,8 @@ npm run estudio --prefix video   # Remotion Studio
 Nao ha linter nem formatter. **Antes de dar uma tarefa por concluida: `npm run typecheck`** depois de
 mexer em `.ts`/`.tsx`, **e `npm test`** quando a mudanca toca regra coberta por teste. Os testes sao
 Vitest, ao lado do arquivo testado (`utils/mascaraValor.test.ts`), e rodam sobre o `vite.config.ts`,
-entao o alias `@/` vale neles. Hoje tem teste a mascara de valor — ela concentra a edicao em funcoes
+entao o alias `@/` vale neles. Hoje tem teste as regras de campo (`utils/validacao.test.ts`), o
+filtro da simulacao (`components/simulacao/entrada.test.ts`), a mascara de valor — ela concentra a edicao em funcoes
 puras justamente para digitacao, cursor e exclusao serem testaveis sem DOM —, o filtro que Lancamentos
 manda ao servidor (`components/lancamento/consulta.test.ts`), a regra dos numeros da paginacao
 (`utils/paginacao.test.ts`), a leitura da falha geral (`utils/falhaDeTela.test.ts`), o recorte de
@@ -94,8 +95,8 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
 
    ```ts
    export const dashboardService = {
-     buscarResumo(period?: PeriodoDashboard, signal?: AbortSignal): Promise<DashboardDTO> {
-       return clienteHttp.get<DashboardDTO>(rotasApi.dashboard.resumo, {
+     buscarResumo(period?: DashboardRequestDTO, signal?: AbortSignal): Promise<DashboardResponseDTO> {
+       return clienteHttp.get<DashboardResponseDTO>(rotasApi.dashboard.resumo, {
          consulta: { dataInicial: period?.dataInicial, dataFinal: period?.dataFinal },
          signal,
        });
@@ -116,15 +117,17 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
 6. **Contratos de dominio em `src/types/`** — sao o contrato do PrismaAPI, e mudar um tipo e
    decisao de API. Um arquivo por DTO em `dto/<pacote>/` (com os mesmos subpacotes do backend, como
    `dto/dashboard/gasto/categoria/`), um por enum em `enums/`, `ErrorResponseDTO` em `dto/erro/` e o que
-   so o frontend usa (`ID`, `TokenCor`, `Opcao`) em `comum/`. Todos sao reexportados por `@/types`, que e
+   so o frontend usa (`ID`, `TokenCor`, `Opcao`) em `comum/`. Como no PrismaAPI, **o que entra na API e
+   `<Nome>RequestDTO` e o que ela responde e `<Nome>ResponseDTO`**, inclusive os aninhados e os filtros de
+   consulta (`FiltroLancamentoRequestDTO`, `SimulacaoRequestDTO`); nenhum tipo serve aos dois lados. Todos sao reexportados por `@/types`, que e
    de onde se importa; DTO novo entra no barril. **Todo campo e em portugues**, como os DTOs do backend: query param e campo JSON em
    camelCase sem acento (`dataInicial`, `idCartao`, `saldoAtual`, `limiteComprometido`), enum em
    MAIUSCULAS (`RECEITA`, `CARTAO_CREDITO`), inicio e fim de recorte sempre `dataInicial`/`dataFinal`,
    rotas em kebab-case sem acento (`/contas/origens`, `/metas/{id}/precos`) e tipos com o nome do DTO
-   (`ContaDTO`, `SalvarContaDTO`, `TipoConta`, `Situacao`). O banco e snake_case e a traducao acontece
+   (`ContaResponseDTO`, `ContaRequestDTO`, `TipoConta`, `Situacao`). O banco e snake_case e a traducao acontece
    so no mapeamento JPA. Ao renomear campo, lembre que `dataKey` do Recharts e chaves de `query` nos
    services sao string e nao passam pelo compilador. So Lancamentos e paginado, com DTO proprio
-   (`PaginaLancamentosDTO`, ver "Lancamentos e saldo"); nao introduza `Page<T>` generico nem pagine
+   (`PaginaLancamentosResponseDTO`, ver "Lancamentos e saldo"); nao introduza `Page<T>` generico nem pagine
    outra listagem sem o usuario pedir.
 
 7. **Nada de `<select>` nem `<input type="date">` nativos** — o navegador os desenha com as cores do
@@ -155,7 +158,7 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
    Duas familias que nao se misturam: as **series** (`--chart-1` a `--chart-8`) sao semanticas
    (receita, despesa, saldo, aporte); a **paleta categorica** (`--palette-1` a `--palette-16`, em
    `paleta`) da identidade a categoria ou classe de ativo, com token fixo por item
-   (`CategoriaDTO.tokenCor`, `corClasseAtivo`). Fora do Recharts, `corDaPaleta(token)`
+   (`CategoriaResponseDTO.tokenCor`, `corClasseAtivo`). Fora do Recharts, `corDaPaleta(token)`
    (`constants/cores.ts`) devolve o `var()`. As dezesseis cores sairam de script: todas passam de 4:1
    sobre a superficie nos dois temas, e a menor distancia OKLab entre duas despesas e 0,076 no claro e
    0,084 no escuro. Ao mexer numa cor, refaca a conta.
@@ -225,7 +228,7 @@ src/
 │                  origensAlteradas), dashboard, fatura, investimento, lancamento, meta, orcamento, previsao,
 │                  recorrente, relatorio, simulacao, sistema, tela
 ├── styles/        tokens.css, global.css
-├── types/         comum/ (ID, TokenCor, Opcao), dto/<pacote>/<Nome>DTO.ts, enums/<Nome>.ts, index.ts
+├── types/         comum/ (ID, TokenCor, Opcao), dto/<pacote>/<Nome>(Request|Response)DTO.ts, enums/<Nome>.ts, index.ts
 └── utils/         juntarClasses, data, formatacao, validacao, foco, mascaraValor, falhaDeTela, paginacao,
                    rolagem, eixoGrafico
 ```
@@ -350,7 +353,7 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
 - **O percentual e a legenda dividem a linha de base**: o container usa `align-items: baseline` e so o
   `svg` leva `align-self: center`. Archivo e Instrument Sans tem ascendentes diferentes, e centrados
   cada um pela propria caixa o "0,0%" ficava 1px acima da legenda.
-- **Sem base de comparacao, a variacao e em reais.** `VariacaoDTO` sempre traz `diferenca` e so traz
+- **Sem base de comparacao, a variacao e em reais.** `VariacaoResponseDTO` sempre traz `diferenca` e so traz
   `percentual` quando ele diz algo (o PrismaAPI o omite com janela anterior zero ou acima de 999%).
   Sem `percentual`, o `IndicadorVariacao` desenha "R$ +4.802,05" pelo `ValorMonetario`, com a mesma
   cor, seta e legenda. Escolha do usuario depois de ver "+175257,3%" e "0,0%" com base zerada.
@@ -507,7 +510,7 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
 - **Registro embutido, nunca segundo modal**: dois paineis empilhados disputariam a trava de Tab e o
   Escape. Pelo mesmo motivo "Editar" e "Excluir" fecham o detalhe antes de abrir o painel seguinte.
 - **Modal de detalhe le pelo id, nao por retrato** (`detailId` em Metas, `scheduleId` em Parcelamentos,
-  cabecalho do `DetalheFaturaDTO` em Faturas): guardar o objeto deixaria o modal com os dados de antes
+  cabecalho do `DetalheFaturaResponseDTO` em Faturas): guardar o objeto deixaria o modal com os dados de antes
   da ultima acao.
 - **Lista com rolagem propria e valores a direita** (cronograma do `ModalParcelasCompra`, historicos
   dos detalhes de investimento e de meta, categorias do dashboard expandidas): esmaecimento so do lado
@@ -574,11 +577,20 @@ tecla. Virgula, ponto e letra sao ignorados; teclado `inputMode="numeric"`, exce
   para `CampoTexto`, `CampoValor` e `AreaTexto`. Campo com lista propria (`BuscaGlobal`) leva
   `autoComplete="off"`, senao abria um segundo menu por cima do nosso.
 
+**O frontend e o unico lugar que valida campo e filtro** (decisao do usuario, PRM-72). O PrismaAPI so
+aplica regra de negocio: nao confere nulo, formato, tamanho, faixa nem periodo invertido, e o que chega
+errado vira "Conflito de Dados!" do banco ou `500`. Todo campo obrigatorio e cobrado no formulario antes do
+envio, e todo campo novo leva a regra aqui no mesmo trabalho, com teste em `utils/validacao.test.ts`. Filtro
+se garante por construcao: opcoes fixas no seletor, `min`/`max` no `SeletorData` (o inicio nunca passa do
+fim) e campo invalido fora do pedido (`paraFiltro` da simulacao). Toda data passa por `erroData`, que cobra o
+preenchimento, recusa o futuro onde ele nao cabe e para em `DATA_MAXIMA` (2100, tambem o `max` padrao do
+`SeletorData`): uma data de cinco digitos no ano ja derrubou o `GET /faturas`.
+
 **Validacao: `useValidacaoFormulario`**, com as regras de `utils/validacao.ts` (`erroTexto`,
 `erroValor`) e os limites de `constants/validacao.ts`.
 
 - Os limites sao os do banco: `limitesTexto` repete os VARCHAR, e `DIGITOS_INTEIROS_MAXIMOS_VALOR` e
-  `CASAS_DECIMAIS_MAXIMAS_VALOR`, o `NUMERIC(14,2)`. Campo novo com limite entra nas tres camadas no
+  `CASAS_DECIMAIS_MAXIMAS_VALOR`, o `NUMERIC(14,2)`. Campo novo com limite entra aqui e no banco no
   mesmo trabalho. Excecao: `limitesTexto.observacoes` (500) e regra de produto sobre coluna `TEXT`.
 - Quando o erro aparece: nada durante a primeira digitacao; ao sair de um campo preenchido e invalido,
   aparece; dali em diante acompanha cada tecla. Obrigatorio vazio so e cobrado no envio. Passar do
@@ -637,13 +649,13 @@ tecla. Virgula, ponto e letra sao ignorados; teclado `inputMode="numeric"`, exce
 ## Dashboard
 
 - **O card de fatura passa para a seguinte quando a do mes ja esta paga.** No mes corrente, com a
-  fatura que fecha no mes `PAGA`, o servidor devolve a do mes seguinte (`FaturaDTO.mes`), e o rotulo
+  fatura que fecha no mes `PAGA`, o servidor devolve a do mes seguinte (`FaturaResponseDTO.mes`), e o rotulo
   vira "Fatura de Dezembro de 2026" em vez de "Fatura do mês". Mes passado e fatura aberta quitada
   ("Paga até agora") continuam no proprio mes. Pedido do usuario depois de ver "R$ 0,00 — Vence em 5
   de Dezembro" com a fatura de novembro paga.
 - **A janela dos graficos nao e sempre o periodo**: mes unico desenha os cinco anteriores como contexto;
   periodo de varios meses e a propria janela. Vale tambem para o `CalendarioGastos`.
-- **O patrimonio fica no painel de saldo, abaixo da variacao** (`DashboardDTO.patrimonio`, saldo do
+- **O patrimonio fica no painel de saldo, abaixo da variacao** (`DashboardResponseDTO.patrimonio`, saldo do
   total mais a carteira, com `variacaoPatrimonio`). E estoque, nao fluxo: faixa propria em
   `--surface-muted`, "Saldo somado aos investimentos", variacao sem legenda, rotulo e valor na mesma
   linha (`flex-shrink: 0` no valor).
@@ -666,16 +678,16 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
   pagamento da fatura ou da parcela, que debita a conta de pagamento do cartao; depois de hoje a
   projecao desconta a compra na data dela e a parcela no vencimento. Dashboard, relatorios e previsao
   contam igual.
-- **Gravar um lancamento mexe no saldo da conta**: `ContaDTO.saldo` e o de hoje, e o servidor aplica,
+- **Gravar um lancamento mexe no saldo da conta**: `ContaResponseDTO.saldo` e o de hoje, e o servidor aplica,
   desfaz e reaplica o efeito de todo lancamento `PAGO` ao criar, editar e excluir. `PENDENTE` e
   `AGENDADO` nao mexem.
 - **Variacao e saldo passado**: o resumo compara com a janela anterior de mesmo tamanho, e o saldo de
   um mes passado e reconstruido a partir do de hoje.
-- O contrato de escrita e `SalvarLancamentoDTO`: o cliente manda ids (`idOrigem`, `idCategoria`,
+- O contrato de escrita e `LancamentoRequestDTO`: o cliente manda ids (`idOrigem`, `idCategoria`,
   `idContaDestino`) e o servidor resolve nomes. Erro de regra chega como `ErroApi`, com a mensagem do
   servidor no toast.
 - **Transferencia nao e receita nem despesa**: `categoria: null`, `idContaDestino`, fora do
-  `resultado` da `PaginaLancamentosDTO` e de `gastoPorCategoria`. A tela de Transferencias esconde coluna e filtro de categoria.
+  `resultado` da `PaginaLancamentosResponseDTO` e de `gastoPorCategoria`. A tela de Transferencias esconde coluna e filtro de categoria.
 - **A forma de pagamento sai da origem**: origem em cartao esconde "Forma de pagamento" e envia
   `CARTAO_CREDITO`; origem em conta nao oferece cartao. O PrismaAPI recusa com `422` essa combinacao,
   categoria do lado errado, origem em cartao de debito e `PAGO` com data futura. Data futura com
@@ -689,7 +701,7 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
   cartoes sao a escolha do alternador; abaixo disso a lista rola e a pagina e de 8. Por isso o numero de
   paginas muda ao trocar de visualizacao (Receitas: 4 na tabela, 7 nos cartoes). `GET
   /lancamentos` recebe `pagina` (a partir de 0), `tamanho` (1 a 100), `ordenacao` (`DATA`, `DESCRICAO`,
-  `VALOR`) e `direcao` (`ASC`, `DESC`), alem dos filtros, e devolve `PaginaLancamentosDTO`: `itens`,
+  `VALOR`) e `direcao` (`ASC`, `DESC`), alem dos filtros, e devolve `PaginaLancamentosResponseDTO`: `itens`,
   `pagina`, `tamanho`, `quantidadeTotal`, `quantidadePaginas` e `resultado` (receitas menos despesas do
   filtro inteiro). O contador "279 lançamentos" e o "Resultado do período" saem dai, e nao da pagina.
 - **Busca, periodo, tipo, categoria, conta, situacao e ordenacao vao para o servidor.**
@@ -768,16 +780,16 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
 - **`?editar=<id>` busca pelo id** (`GET /lancamentos/{id}`, `lancamentoService.buscar`) quando o
   lancamento nao esta na pagina carregada.
 - **Lancamento gerado nao se edita nem exclui** (`ehLancamentoGerado`; `PUT`/`DELETE` respondem `409`):
-  - despesa de pagamento de parcela traz `LancamentoDTO.parcela` (`idCompra`, `numero`, `total`), nota
+  - despesa de pagamento de parcela traz `LancamentoResponseDTO.parcela` (`idCompra`, `numero`, `total`), nota
     "Gerada pelo pagamento da parcela" (`NOTA_PAGAMENTO_PARCELA`) e leva a
     `/parcelamentos?compra=<id>`, onde o pagamento se desfaz;
-  - transferencia de aporte ou resgate traz `LancamentoDTO.investimento` (`idInvestimento`, `tipo`),
+  - transferencia de aporte ou resgate traz `LancamentoResponseDTO.investimento` (`idInvestimento`, `tipo`),
     nota "Gerada pelo aporte no investimento"/"Gerada pelo resgate do investimento"
     (`notaLancamentoGerado`) e leva a `/investimentos?investimento=<id>`. No resgate o `idOrigem` e o
     id do investimento.
   - Lapis e lixeira dao lugar ao botao que abre a origem; `?editar=<id>` da busca cai no mesmo
     `openEdit`.
-  - Ja o lancamento de recorrente (`LancamentoDTO.recorrente`, nota "Recorrente — Mensal") continua
+  - Ja o lancamento de recorrente (`LancamentoResponseDTO.recorrente`, nota "Recorrente — Mensal") continua
     editavel e excluivel (ver Recorrentes).
 
 ## Contas, cartoes, faturas e parcelamentos
@@ -789,7 +801,7 @@ cartoes sao cadastro; faturas e parcelamentos sao leitura calculada, exceto o ca
 
 - Contas so tem dinheiro do dia a dia (`CORRENTE`, `SALARIO`, `OUTRA`), sem secoes. Dinheiro guardado e
   investimento (ver Investimentos).
-- **Um cadastro so para os quatro tipos de cartao.** `CartaoDTO` tem campos especificos opcionais:
+- **Um cadastro so para os quatro tipos de cartao.** `CartaoResponseDTO` tem campos especificos opcionais:
   credito tem limite e datas de fatura, debito aponta a conta, vales tem saldo proprio. Campos de
   credito passam por `ehCartaoCredito` (`constants/cartao/cartao.ts`), que estreita o tipo — nunca
   `card.limiteCredito!`. O formulario so envia os campos do tipo escolhido.
@@ -881,7 +893,7 @@ cartoes sao cadastro; faturas e parcelamentos sao leitura calculada, exceto o ca
   /compras-parceladas/{id}/parcelas/{numero}/pagamento`, sem corpo, data de hoje, em `parcelas_pagas`).
   Ela continua na fatura do mes, mas sai de `valorRestante`, do limite comprometido, do aviso e da
   previsao; no saldo pesa na data do pagamento. Parcela vencida ja e paga pela data (`409`).
-  `pagamentoAntecipado` (em `ParcelaDTO` e `ParcelaItemFaturaDTO`) diz o que pode ser desfeito: so a
+  `pagamentoAntecipado` (em `ParcelaResponseDTO` e `ParcelaItemFaturaResponseDTO`) diz o que pode ser desfeito: so a
   paga a mao que nao venceu mostra "Desfazer". Reduzir parcelas ao editar apaga as marcas excedentes.
 - **`ControlePagamentoParcela` e `usePagamentoParcela`** servem o modal de parcelas (versao discreta em
   texto de acento) e o modal da fatura (botao com borda). **O cartao da compra nao tem botao de
@@ -893,8 +905,8 @@ cartoes sao cadastro; faturas e parcelamentos sao leitura calculada, exceto o ca
   momento** — parcelas em aberto em `parcelas_pagas`, compras comuns numa data no lancamento. Compra que
   entrar depois volta a contar. Por isso pagar a fatura aparece nas Compras parceladas sem regra extra.
 - **"Desfazer pagamento" limpa a fatura toda**, inclusive parcelas marcadas uma a uma. Aparece com a
-  fatura quitada ou com compra comum paga (`ItemFaturaDTO.paga`, sem "Desfazer" proprio).
-- **Pagar debita a conta de pagamento do cartao** (`CartaoDTO.idConta`, "Conta de pagamento", o mesmo
+  fatura quitada ou com compra comum paga (`ItemFaturaResponseDTO.paga`, sem "Desfazer" proprio).
+- **Pagar debita a conta de pagamento do cartao** (`CartaoResponseDTO.idConta`, "Conta de pagamento", o mesmo
   campo da conta vinculada no debito, mostrado no `BlocoCartao`). Sem ela o servidor responde `409`.
   Cada parcela paga gera uma despesa `PAGO` nessa conta, com a categoria da compra e a descricao seguida
   de `(n/total)` — a que aparece em Lancamentos, no dashboard e no orcamento. Compra lancada direto no
@@ -911,7 +923,7 @@ calculada.
   tipo de conta para dinheiro guardado.
 - **A reserva de emergencia e uma marca, nao uma classe** (`reservaEmergencia`, "Faz parte da reserva de
   emergência"): e finalidade, nao produto. "Reserva de emergência" na `BarraResumo` soma os marcados
-  (`CarteiraDTO.reserva`), e o cartao leva o selo "Reserva".
+  (`CarteiraResponseDTO.reserva`), e o cartao leva o selo "Reserva".
 - **Aqui nao se diz "patrimônio"** (esse e o do dashboard, contas mais investimentos): "Valor atual",
   "Evolução da carteira", "Carteira" no miolo, "na carteira" no cartao.
 - **Aporte, resgate e rendimento nao se misturam.** `APORTE` soma saldo e aportado; `RESGATE` tira dos
@@ -924,7 +936,7 @@ calculada.
   cadastro o padrao e "Nenhuma — Já estava investido". Opcoes de `opcoesContaMovimentacao` (contas
   ativas, "nome — instituição"), carregadas uma vez pela `PaginaInvestimentos`. Excluir o investimento
   apaga as transferencias e devolve o saldo, e o dialogo diz isso.
-- **Editar nao mexe em valor** (`AtualizarInvestimentoDTO`). O cadastro grava aplicacao inicial e saldo
+- **Editar nao mexe em valor** (`AtualizarInvestimentoRequestDTO`). O cadastro grava aplicacao inicial e saldo
   de hoje; dali em diante valor so muda pelo detalhe.
 - **Formulario horizontal a partir de 1100px**: `Modal` em `lgPlus` (1080px), grade de quatro colunas —
   nome em duas, quarta em `1.25fr` (para "Nenhuma — Já estava investido" nao cortar), reserva comecando
@@ -972,7 +984,7 @@ calculada.
 **Acoes por quantidade** (PRM-54; ETF, FII e cripto continuam por valor ate o usuario pedir)
 
 - Uma acao tem `codigo` (obrigatorio, maiusculas), `quantidade` inteira, `precoMedio` e `cotacao`; o
-  saldo e quantidade x cotacao. Cadastro por `POST /investimentos/acoes` (`SalvarAcaoDTO`: quantidade,
+  saldo e quantidade x cotacao. Cadastro por `POST /investimentos/acoes` (`AcaoRequestDTO`: quantidade,
   preco, taxas e cotacao opcionais); `POST /investimentos` recusa acao com `422`. O modo e decidido por
   `ehAcaoPorQuantidade`, que estreita o tipo.
 - O seletor do detalhe vira "Comprar | Vender | Atualizar cotação" (`/compras`, `/vendas`,
@@ -994,7 +1006,7 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
 
 **Orcamento**
 
-- **E recorrente e nao tem mes**: `OrcamentoDTO` guarda categoria e limite, valido ate ser alterado; o
+- **E recorrente e nao tem mes**: `OrcamentoResponseDTO` guarda categoria e limite, valido ate ser alterado; o
   consumo e por mes. Uma categoria tem no maximo um limite (`409`), e o formulario nem oferece as ja
   orcadas.
 - **"Gasto fora do orçamento"** existe para a soma dos limites nao ser lida como o gasto do mes.
@@ -1004,9 +1016,9 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
 
 **Recorrentes**
 
-- **Um cadastro so, de receita ou despesa** (`RecorrenteDTO.tipo`, `TipoRecorrente`, rota
+- **Um cadastro so, de receita ou despesa** (`RecorrenteResponseDTO.tipo`, `TipoRecorrente`, rota
   `/recorrentes`). A tela se chama "Recorrentes", com secoes "Receitas" e "Despesas"; a `BarraResumo`
-  traz "Entradas por mês" (`ResumoRecorrentesDTO.receitaMensal`). "Custo mensal", "Próximo vencimento",
+  traz "Entradas por mês" (`ResumoRecorrentesResponseDTO.receitaMensal`). "Custo mensal", "Próximo vencimento",
   vencimentos proximos, aviso e previsao sao so de despesas (a previsao projeta receita pela media). No
   formulario novo, seletor Despesa/Receita no topo (`radiogroup`); ao editar, o tipo vai no titulo.
   Receita so entra em conta ou vale; o servidor recusa o lado errado com `422`. O cartao da receita
@@ -1017,16 +1029,16 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
   do dia 31 cai em 28/02 e volta a 31/03.
 - **"Lançar automaticamente"** (`lancarAutomaticamente`) faz o servidor gravar em cada data uma receita
   ou despesa `PAGO` real na origem. No cartao de credito ela entra na fatura como qualquer compra, com a
-  marca "Recorrente" (`ItemFaturaDTO.idRecorrente`), e nao vai para Compras parceladas. Todo lancamento
-  de recorrente traz `LancamentoDTO.recorrente` (`id`, `frequencia`), nota "Recorrente — Mensal" e
+  marca "Recorrente" (`ItemFaturaResponseDTO.idRecorrente`), e nao vai para Compras parceladas. Todo lancamento
+  de recorrente traz `LancamentoResponseDTO.recorrente` (`id`, `frequencia`), nota "Recorrente — Mensal" e
   continua editavel. No cadastro novo o interruptor liga sozinho na despesa no cartao de credito e na
   receita com destino, e desliga na despesa em conta, ate o usuario mexer; ligado, a categoria e
   obrigatoria (`422`). O cartao mostra o selo "Lança sozinha".
 - **"Repetir" no formulario de lancamento cria a recorrente**: o interruptor abre "Periodicidade"
-  (mensal) e manda `SalvarLancamentoDTO.repeticao`; o lancamento vira o primeiro da serie. A dica diz o
+  (mensal) e manda `LancamentoRequestDTO.repeticao`; o lancamento vira o primeiro da serie. A dica diz o
   proximo (`proximaOcorrenciaAPartirDeHoje`). Num lancamento que ja e de serie, o interruptor da lugar a
   "Esta receita se repete — Mensal" com link para Recorrentes.
-- **Receita pode cair no vale**: receita e despesa `PAGO` num vale movem `CartaoDTO.saldo`. O vale
+- **Receita pode cair no vale**: receita e despesa `PAGO` num vale movem `CartaoResponseDTO.saldo`. O vale
   continua fora do saldo total, mas entra em receitas e despesas do mes. Lancamentos de vale antigos nao
   foram recalculados. Vale e auxilio usam a categoria "Benefícios" (`--palette-4`, `V2.6` do PrismaAPI).
 - **O "Como funciona?" do `Interruptor`** (`explicacao`) e um bloco que abre no lugar, em
@@ -1049,7 +1061,7 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
   recorrente que ainda vai cair.
 - **Aporte tem coluna propria** (transferencia para conta fora do total); no grafico empilha sobre a
   despesa em outra cor.
-- **A tela diz como foi feita**: a nota de metodo mostra as medias da base (`PrevisaoDTO.base`).
+- **A tela diz como foi feita**: a nota de metodo mostra as medias da base (`PrevisaoResponseDTO.base`).
 - O eixo das barras usa `eixoRedondo` com 35% de folga acima da maior barra, para a linha do saldo passar
   por cima; com o passo automatico do Recharts as marcas saiam 0, 4, 8 e 15 mil. A "Evolução do saldo" de
   Relatorios usa `eixoDosValores` pelo mesmo motivo.
@@ -1140,9 +1152,9 @@ Tela `/planejamento/metas`, "Metas" na sidebar e "Metas e desejos" no titulo —
 vitrine.
 
 - **O historico e a tela; o preco atual e so a ultima linha.** Registrar preco nunca sobrescreve
-  (`metaService.adicionarPreco`, `POST /metas/{id}/precos`); `AtualizarMetaDTO` mexe em nome, link, imagem,
+  (`metaService.adicionarPreco`, `POST /metas/{id}/precos`); `AtualizarMetaRequestDTO` mexe em nome, link, imagem,
   situacao e observacao, nunca em preco.
-- **A analise e do servidor; a frase e da interface**: `AnaliseMetaDTO.leitura` e um `LeituraMeta`
+- **A analise e do servidor; a frase e da interface**: `AnaliseMetaResponseDTO.leitura` e um `LeituraMeta`
   (`PRIMEIRO`, `MENOR`, `ABAIXO_DA_MEDIA`, `ACIMA_DA_MEDIA`, `MAIOR`, `ESTAVEL`), com os textos em
   `constants/meta/meta.ts`. O servidor olha primeiro a posicao na faixa (5% de folga nos extremos,
   `FOLGA_DOS_EXTREMOS` do `MetaService`) e so depois a media. Um registro so e "Primeiro registro", nunca "Preço estável"; no lugar da curva entra o
@@ -1233,7 +1245,7 @@ vitrine.
 
 Tela `/relatorios`, recorte em `SeletorPeriodoRelatorio`.
 
-- **Relatorio se pede por dia** (`PeriodoRelatorio`, duas datas ISO), e todo atalho termina hoje.
+- **Relatorio se pede por dia** (`RelatorioRequestDTO`, duas datas ISO), e todo atalho termina hoje.
 - **Os seis recortes ficam a vista como botoes**; abaixo de 900px viram `CampoSelecao`. As datas
   proprias so aparecem com "Personalizado".
 - **O agrupamento segue a duracao** (`constants/relatorio/relatorio.ts`): por dia ate dez dias, por semana ate
@@ -1262,7 +1274,7 @@ Tela `/relatorios`, recorte em `SeletorPeriodoRelatorio`.
 O card "Telas" de Configuracoes (`PainelTelas`) liga e desliga cada tela do menu (as quatro de
 Lancamentos, as quatro de Contas e cartoes, as cinco de Planejamento, Investimentos e Relatorios;
 Dashboard e Configuracoes nao). A escolha mora no PrismaAPI (`GET`/`PUT /telas/ocultas`,
-`TelasOcultasDTO`, enum `Tela`). Interruptor ligado e tela no menu.
+`TelasOcultasRequestDTO` e `TelasOcultasResponseDTO`, enum `Tela`). Interruptor ligado e tela no menu.
 
 - **`ProvedorTelas`/`useTelas`** carrega uma vez, grava cada mudanca em fila e desfaz com toast se o
   `PUT` falhar.
@@ -1369,7 +1381,7 @@ dias).
   cortava a saida em 37% de opacidade, porque a animacao comeca um quadro depois. O sino fica marcado
   (`aria-expanded`) enquanto o painel esta aberto. As linhas entram em cascata ate a oitava
   (`ENTRADAS_ESCALONADAS_PAINEL_AVISOS`), para a lista longa nao chegar aos poucos.
-- **Ler e adiar marcam a situacao, nao o aviso.** `AvisoDTO.estado` e `NOVO`, `LIDO` ou `ADIADO`
+- **Ler e adiar marcam a situacao, nao o aviso.** `AvisoResponseDTO.estado` e `NOVO`, `LIDO` ou `ADIADO`
   (`adiadoAte`). O servidor grava em `leituras_avisos` uma assinatura — severidade, data e valor (sem a
   data nos avisos datados de hoje, limite e orcamento) — e o aviso volta a `NOVO` quando ela muda: a
   fatura lida volta se o valor mudar ou a sete e a dois dias do vencimento; o adiado volta em
@@ -1591,8 +1603,7 @@ no Docker Hub ao mergear). Nomes e arranjo seguem os do PrismaAPI.
 `VITE_API_URL` aponta para `http://localhost:9017/PrismaAPI/v1` no perfil `dev`. O `clienteHttp` tem
 timeout de 15 s, um ponto unico (`obterTokenAutenticacao`) para o token quando entrar o Spring Security
 e normalizacao de erros em `ErroApi`: o corpo de erro e o `ErrorResponseDTO` (`types/dto/erro/ErrorResponseDTO.ts`), e
-`interpretarErro` usa `errors` (validacao) ou `detail` como mensagem, `type` como codigo e `errors` como
-detalhe. Cancelamento pelo `AbortSignal` sai como o proprio `AbortError`; so o estouro dos 15 s vira
+`interpretarErro` usa `detail` como mensagem e `type` como codigo. Cancelamento pelo `AbortSignal` sai como o proprio `AbortError`; so o estouro dos 15 s vira
 `ErroApi` de `timeout`.
 
 ## Carregamento por tela

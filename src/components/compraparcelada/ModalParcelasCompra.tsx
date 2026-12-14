@@ -7,30 +7,30 @@ import { useQuitacaoRecente } from '@/hooks/compraparcelada/useQuitacaoRecente';
 import { tomSituacaoParcela } from './aparencia';
 import { Selo, Botao, BarraProgresso, Modal } from '@/components/ui';
 import { ehCompraAVista, rotuloQuantidadeParcelas, rotuloSituacaoParcela } from '@/constants/compraparcelada/compraParcelada';
-import type { ParcelaDTO, PlanoCompraParceladaDTO } from '@/types';
+import type { ParcelaResponseDTO, PlanoCompraParceladaResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { formatarDataCompleta, formatarMesCurto } from '@/utils/formatacao';
 import { ControlePagamentoParcela } from './ControlePagamentoParcela';
 import styles from './ModalParcelasCompra.module.css';
 
 interface ModalParcelasCompraProps {
-  plano: PlanoCompraParceladaDTO | null;
+  plano: PlanoCompraParceladaResponseDTO | null;
   atualizando: boolean;
   parcelaEmEspera: number | null;
   pagamentoBloqueado: boolean;
-  aoAlternarPagamento: (plan: PlanoCompraParceladaDTO, installment: ParcelaDTO) => Promise<boolean>;
+  aoAlternarPagamento: (plan: PlanoCompraParceladaResponseDTO, installment: ParcelaResponseDTO) => Promise<boolean>;
   aoFechar: () => void;
 }
 
 interface LinhaDaParcelaProps {
-  plano: PlanoCompraParceladaDTO;
-  installment: ParcelaDTO;
+  plano: PlanoCompraParceladaResponseDTO;
+  installment: ParcelaResponseDTO;
   emEspera: boolean;
   bloqueado: boolean;
-  aoAlternar: (installment: ParcelaDTO) => void;
+  aoAlternar: (installment: ParcelaResponseDTO) => void;
 }
 
-function alvoDaParcela(plano: PlanoCompraParceladaDTO, installment: ParcelaDTO): string {
+function alvoDaParcela(plano: PlanoCompraParceladaResponseDTO, installment: ParcelaResponseDTO): string {
   const { compra: purchase } = plano;
   return ehCompraAVista(purchase.parcelas)
     ? `compra ${purchase.descricao}`
@@ -62,7 +62,7 @@ function SeloQuitada({ quitada }: { quitada: boolean }) {
   );
 }
 
-function ResumoDaCompra({ plano }: { plano: PlanoCompraParceladaDTO }) {
+function ResumoDaCompra({ plano }: { plano: PlanoCompraParceladaResponseDTO }) {
   const { compra: purchase } = plano;
   const settled = plano.parcelasRestantes === 0;
 
@@ -188,7 +188,7 @@ export function ModalParcelasCompra({
   const { compra: purchase } = plano;
   const singlePayment = ehCompraAVista(purchase.parcelas);
 
-  const togglePayment = async (installment: ParcelaDTO) => {
+  const togglePayment = async (installment: ParcelaResponseDTO) => {
     focusAfterPayment.current = installment.numero;
     const done = await aoAlternarPagamento(plano, installment);
     if (!done) focusAfterPayment.current = null;

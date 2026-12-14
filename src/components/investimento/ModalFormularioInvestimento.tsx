@@ -6,33 +6,33 @@ import { DIGITOS_MAXIMOS_QUANTIDADE_ACOES, limitesTexto } from '@/constants/vali
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
 import type {
-  AtualizarInvestimentoDTO,
+  AcaoRequestDTO,
+  AtualizarInvestimentoRequestDTO,
   ClasseAtivo,
-  ContaDTO,
-  InvestimentoDTO,
+  ContaResponseDTO,
+  InvestimentoRequestDTO,
+  InvestimentoResponseDTO,
   Opcao,
-  SalvarAcaoDTO,
-  SalvarInvestimentoDTO,
 } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { interpretarEntradaValor } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { apenasDigitos } from '@/utils/mascaraValor';
-import { erroCodigoAcao, erroQuantidadeInteira, erroValor, erroTexto } from '@/utils/validacao';
+import { erroCodigoAcao, erroData, erroQuantidadeInteira, erroTexto, erroValor } from '@/utils/validacao';
 import { custoDaCompra, precoMedio } from './calculoAcoes';
 import { tomRendimento } from './aparencia';
 import { OPCAO_SEM_CONTA, opcoesContaMovimentacao } from './contaMovimentacao';
 import styles from './FormularioInvestimento.module.css';
 
 export type ResultadoFormularioInvestimento =
-  | { modo: 'create'; dados: SalvarInvestimentoDTO }
-  | { modo: 'createAcao'; dados: SalvarAcaoDTO }
-  | { modo: 'update'; dados: AtualizarInvestimentoDTO };
+  | { modo: 'create'; dados: InvestimentoRequestDTO }
+  | { modo: 'createAcao'; dados: AcaoRequestDTO }
+  | { modo: 'update'; dados: AtualizarInvestimentoRequestDTO };
 
 interface ModalFormularioInvestimentoProps {
   aberto: boolean;
-  investimento: InvestimentoDTO | null;
-  contas: ContaDTO[];
+  investimento: InvestimentoResponseDTO | null;
+  contas: ContaResponseDTO[];
   salvando: boolean;
   aoEnviar: (resultado: ResultadoFormularioInvestimento) => void;
   aoFechar: () => void;
@@ -87,7 +87,7 @@ interface CamposDoCadastroProps {
   tocar: (field: keyof EstadoFormulario) => void;
   set: MudarCampo;
   accountOptions: Opcao[];
-  chosenAccount: ContaDTO | undefined;
+  chosenAccount: ContaResponseDTO | undefined;
 }
 
 const limites = {
@@ -104,7 +104,7 @@ const opcoesClasse: Opcao[] = classesAtivo.map(opcaoDaClasse);
 const opcoesClasseSemAcoes: Opcao[] = classesAtivo.filter((assetClass) => assetClass !== 'ACOES').map(opcaoDaClasse);
 const opcoesSoAcoes: Opcao[] = [opcaoDaClasse('ACOES')];
 
-function estadoInicial(investment: InvestimentoDTO | null): EstadoFormulario {
+function estadoInicial(investment: InvestimentoResponseDTO | null): EstadoFormulario {
   return {
     nome: investment?.nome ?? '',
     codigo: investment?.codigo ?? '',
@@ -173,9 +173,11 @@ function errosDaAplicacaoInicial(form: EstadoFormulario): ErrosCampos<EstadoForm
 }
 
 function erroDaDataInicial(dataInicio: string, acao: boolean): string | undefined {
-  if (!dataInicio) return acao ? 'Informe a data da compra!' : 'Informe a data da aplicação inicial!';
-  if (dataInicio > hojeISO()) return acao ? 'A compra não pode estar no futuro!' : 'A aplicação inicial não pode estar no futuro!';
-  return undefined;
+  return erroData(dataInicio, {
+    sujeito: acao ? 'A compra' : 'A aplicação inicial',
+    ausente: acao ? 'Informe a data da compra!' : 'Informe a data da aplicação inicial!',
+    aceitaFuturo: false,
+  });
 }
 
 function validar(form: EstadoFormulario, { editando, semQuantidade }: Contexto): ErrosCampos<EstadoFormulario> {
@@ -202,13 +204,13 @@ function descricaoDoModal(editando: boolean, acao: boolean, semQuantidade: boole
   return 'Informe quanto você aplicou no começo e quanto o investimento vale hoje.';
 }
 
-function dicaDaClasse(investimento: InvestimentoDTO | null, form: EstadoFormulario): string | undefined {
+function dicaDaClasse(investimento: InvestimentoResponseDTO | null, form: EstadoFormulario): string | undefined {
   if (investimento?.classeAtivo === 'ACOES') return 'Ações não trocam de classe depois do cadastro.';
   if (!investimento && form.classeAtivo === 'ACOES') return 'Acompanhada pela quantidade e cotação.';
   return dicaClasseAtivo[form.classeAtivo];
 }
 
-function opcoesDeClasse(investimento: InvestimentoDTO | null): Opcao[] {
+function opcoesDeClasse(investimento: InvestimentoResponseDTO | null): Opcao[] {
   if (!investimento) return opcoesClasse;
   return investimento.classeAtivo === 'ACOES' ? opcoesSoAcoes : opcoesClasseSemAcoes;
 }
@@ -234,7 +236,7 @@ function previaDaCompraInicial(form: EstadoFormulario): PreviaCompraInicial | nu
   return { quantity, price, fees, total, averagePrice: precoMedio(total, quantity), today };
 }
 
-function previaDaConversao(investimento: InvestimentoDTO, quantidade: string): PreviaConversao | null {
+function previaDaConversao(investimento: InvestimentoResponseDTO, quantidade: string): PreviaConversao | null {
   const quantity = Number(quantidade);
   if (!quantidade || quantity <= 0) return null;
 
@@ -259,7 +261,7 @@ function resultadoDaEdicao(form: EstadoFormulario, semQuantidade: boolean): Resu
   };
 }
 
-function resultadoDoCadastroDeAcao(form: EstadoFormulario, conta: ContaDTO | undefined): ResultadoFormularioInvestimento {
+function resultadoDoCadastroDeAcao(form: EstadoFormulario, conta: ContaResponseDTO | undefined): ResultadoFormularioInvestimento {
   const fees = interpretarEntradaValor(form.taxas);
   const quote = interpretarEntradaValor(form.cotacao);
 
@@ -281,7 +283,7 @@ function resultadoDoCadastroDeAcao(form: EstadoFormulario, conta: ContaDTO | und
   };
 }
 
-function resultadoDoCadastroPorValor(form: EstadoFormulario, conta: ContaDTO | undefined): ResultadoFormularioInvestimento {
+function resultadoDoCadastroPorValor(form: EstadoFormulario, conta: ContaResponseDTO | undefined): ResultadoFormularioInvestimento {
   return {
     modo: 'create',
     dados: {
@@ -300,8 +302,8 @@ function resultadoDoCadastroPorValor(form: EstadoFormulario, conta: ContaDTO | u
 
 function montarResultado(
   form: EstadoFormulario,
-  investimento: InvestimentoDTO | null,
-  conta: ContaDTO | undefined,
+  investimento: InvestimentoResponseDTO | null,
+  conta: ContaResponseDTO | undefined,
 ): ResultadoFormularioInvestimento {
   if (investimento) return resultadoDaEdicao(form, ehAcaoSemQuantidade(investimento));
   if (form.classeAtivo === 'ACOES') return resultadoDoCadastroDeAcao(form, conta);

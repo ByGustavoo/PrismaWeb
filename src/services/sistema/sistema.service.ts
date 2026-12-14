@@ -1,8 +1,8 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { VersaoSistemaDTO } from '@/types';
+import type { VersaoSistemaResponseDTO } from '@/types';
 
 export const sistemaService = {
-  buscarVersao(signal?: AbortSignal): Promise<VersaoSistemaDTO> {
-    return clienteHttp.get<VersaoSistemaDTO>(rotasApi.sistema.versao, { signal });
+  buscarVersao(signal?: AbortSignal): Promise<VersaoSistemaResponseDTO> {
+    return clienteHttp.get<VersaoSistemaResponseDTO>(rotasApi.sistema.versao, { signal });
   },
 };

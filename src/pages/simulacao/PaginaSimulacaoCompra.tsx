@@ -33,28 +33,28 @@ import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { PARAMETRO_META } from '@/routes/caminhos';
 import { cartaoService, compraParceladaService, lancamentoService, metaService, simulacaoService } from '@/services';
 import type {
-  CartaoDTO,
-  FiltroSimulacaoCompraDTO,
+  CartaoResponseDTO,
+  CompraParceladaRequestDTO,
   FormaCompra,
-  OpcaoCompraDTO,
-  SalvarCompraParceladaDTO,
-  SalvarLancamentoDTO,
-  SimulacaoCompraDTO,
+  LancamentoRequestDTO,
+  OpcaoCompraResponseDTO,
+  SimulacaoRequestDTO,
+  SimulacaoResponseDTO,
 } from '@/types';
 import { paraEntradaValor } from '@/utils/formatacao';
 import styles from './PaginaSimulacaoCompra.module.css';
 
 interface ResultadoDaSimulacaoProps {
-  simulacao: SimulacaoCompraDTO;
+  simulacao: SimulacaoResponseDTO;
   carregando: boolean;
   nomeCartao: string | undefined;
-  aoCadastrar: (opcao: OpcaoCompraDTO) => void;
+  aoCadastrar: (opcao: OpcaoCompraResponseDTO) => void;
 }
 
 const limites = { descricao: limitesTexto.descricao };
 const TEMPO_MINIMO_DO_ESQUELETO_MS = 650;
 
-function cartoesParaParcelar(cartoes: CartaoDTO[]): CartaoCredito[] {
+function cartoesParaParcelar(cartoes: CartaoResponseDTO[]): CartaoCredito[] {
   return cartoes.filter(ehCartaoCredito).filter((cartao) => cartao.situacao === 'ATIVO');
 }
 
@@ -116,13 +116,13 @@ function useEntradaDaSimulacao(cartoes: CartaoCredito[], cartoesProntos: boolean
   return { entrada, precoDaMeta, alterar, limpar };
 }
 
-function useSimulacao(filtro: FiltroSimulacaoCompraDTO | null) {
+function useSimulacao(filtro: SimulacaoRequestDTO | null) {
   const chave = JSON.stringify(filtro);
   const chavePedida = useValorComAtraso(chave, ESPERA_ENTRE_TECLAS_MS);
 
-  const resultado = useDadosAssincronos<SimulacaoCompraDTO | null>(
+  const resultado = useDadosAssincronos<SimulacaoResponseDTO | null>(
     (signal) => {
-      const pedido = JSON.parse(chavePedida) as FiltroSimulacaoCompraDTO | null;
+      const pedido = JSON.parse(chavePedida) as SimulacaoRequestDTO | null;
       return pedido ? simulacaoService.simularCompra(pedido, signal) : Promise.resolve(null);
     },
     [chavePedida],
@@ -162,10 +162,10 @@ function useCadastroDaCompra(aoSalvar: () => void) {
     }
   };
 
-  const cadastrarAVista = (payload: SalvarLancamentoDTO) =>
+  const cadastrarAVista = (payload: LancamentoRequestDTO) =>
     gravar(() => lancamentoService.criar(payload), 'Despesa cadastrada com sucesso!', payload.descricao);
 
-  const cadastrarNoCartao = (payload: SalvarCompraParceladaDTO) =>
+  const cadastrarNoCartao = (payload: CompraParceladaRequestDTO) =>
     gravar(
       () => compraParceladaService.criar(payload),
       payload.parcelas === 1 ? 'Compra à vista cadastrada com sucesso!' : 'Compra parcelada cadastrada com sucesso!',
@@ -213,7 +213,7 @@ export function PaginaSimulacaoCompra() {
     reiniciar();
   });
 
-  const abrirCadastro = (opcao: OpcaoCompraDTO) => {
+  const abrirCadastro = (opcao: OpcaoCompraResponseDTO) => {
     const descricao = entrada.descricao.trim();
     const valor = paraEntradaValor(opcao.valorTotal);
 

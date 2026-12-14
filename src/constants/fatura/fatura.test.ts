@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FaturaDTO } from '@/types';
+import type { FaturaResponseDTO } from '@/types';
 import {
   dentroDosProximosMeses,
   dentroDosUltimosMeses,
@@ -64,7 +64,7 @@ describe('dentroDosProximosMeses', () => {
 });
 
 describe('fatura em destaque no dashboard', () => {
-  const fatura: FaturaDTO = {
+  const fatura: FaturaResponseDTO = {
     total: 3142.8,
     valorRestante: 0,
     nomeCartao: 'Aurora Platinum',

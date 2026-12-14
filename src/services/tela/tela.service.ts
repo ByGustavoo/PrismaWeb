@@ -1,12 +1,12 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { TelasOcultasDTO } from '@/types';
+import type { TelasOcultasRequestDTO, TelasOcultasResponseDTO } from '@/types';
 
 export const telaService = {
-  buscarOcultas(signal?: AbortSignal): Promise<TelasOcultasDTO> {
-    return clienteHttp.get<TelasOcultasDTO>(rotasApi.telas.ocultas, { signal });
+  buscarOcultas(signal?: AbortSignal): Promise<TelasOcultasResponseDTO> {
+    return clienteHttp.get<TelasOcultasResponseDTO>(rotasApi.telas.ocultas, { signal });
   },
 
-  atualizarOcultas(dados: TelasOcultasDTO): Promise<TelasOcultasDTO> {
-    return clienteHttp.put<TelasOcultasDTO>(rotasApi.telas.ocultas, dados);
+  atualizarOcultas(dados: TelasOcultasRequestDTO): Promise<TelasOcultasResponseDTO> {
+    return clienteHttp.put<TelasOcultasResponseDTO>(rotasApi.telas.ocultas, dados);
   },
 };

@@ -11,14 +11,14 @@ import { useCategoriasDoTipo } from '@/hooks/useCatalogo';
 import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { orcamentoService } from '@/services';
-import type { CategoriaDTO, ConsumoOrcamentoDTO, OrcamentoDTO, SalvarOrcamentoDTO, VisaoGeralOrcamentoDTO } from '@/types';
+import type { CategoriaResponseDTO, ConsumoOrcamentoResponseDTO, OrcamentoRequestDTO, OrcamentoResponseDTO, VisaoGeralOrcamentoResponseDTO } from '@/types';
 import { chaveMesPorDeslocamento, deslocarChaveMes } from '@/utils/data';
 import { capitalizar, formatarRotuloMes, formatarPercentual } from '@/utils/formatacao';
 import styles from './PaginaOrcamento.module.css';
 
 const MESES_HISTORICO = 11;
 
-function mesEmAndamento(overview: VisaoGeralOrcamentoDTO | null): boolean {
+function mesEmAndamento(overview: VisaoGeralOrcamentoResponseDTO | null): boolean {
   return Boolean(overview && overview.diasRestantes > 0 && overview.diasDecorridos > 0);
 }
 
@@ -34,16 +34,16 @@ function dicaForaDoOrcamento(quantidade: number): string {
   return quantidade === 0 ? 'Todo gasto do mês tem limite' : rotuloPlural(quantidade, 'categoria sem limite', 'categorias sem limite');
 }
 
-function nomeDaCategoria(categories: CategoriaDTO[], id: string): string {
+function nomeDaCategoria(categories: CategoriaResponseDTO[], id: string): string {
   return categories.find((category) => category.id === id)?.nome ?? 'Categoria';
 }
 
-function useGravacaoOrcamento(editing: OrcamentoDTO | null, categories: CategoriaDTO[], aoSalvar: () => void, aoMudar: () => void) {
+function useGravacaoOrcamento(editing: OrcamentoResponseDTO | null, categories: CategoriaResponseDTO[], aoSalvar: () => void, aoMudar: () => void) {
   const toast = useNotificacoes();
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<ConsumoOrcamentoDTO | null>(null);
+  const [removing, setRemoving] = useState<ConsumoOrcamentoResponseDTO | null>(null);
 
-  const handleSubmit = async (payload: SalvarOrcamentoDTO) => {
+  const handleSubmit = async (payload: OrcamentoRequestDTO) => {
     setSaving(true);
 
     try {
@@ -99,7 +99,7 @@ function EsqueletoOrcamento() {
   );
 }
 
-function ResumoDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoDTO }) {
+function ResumoDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoResponseDTO }) {
   return (
     <BarraResumo
       itens={[
@@ -140,7 +140,7 @@ function ResumoDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoDTO }) {
   );
 }
 
-function ConsumoDoMes({ overview, showProjection }: { overview: VisaoGeralOrcamentoDTO; showProjection: boolean }) {
+function ConsumoDoMes({ overview, showProjection }: { overview: VisaoGeralOrcamentoResponseDTO; showProjection: boolean }) {
   const mes = capitalizar(formatarRotuloMes(overview.mes));
 
   return (
@@ -175,7 +175,7 @@ function ConsumoDoMes({ overview, showProjection }: { overview: VisaoGeralOrcame
   );
 }
 
-function GastoForaDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoDTO }) {
+function GastoForaDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoResponseDTO }) {
   if (overview.foraDoOrcamento.length === 0) return null;
 
   return (
@@ -200,7 +200,7 @@ function GastoForaDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoDTO }
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: ConsumoOrcamentoDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: ConsumoOrcamentoResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{removing.orcamento.categoria.nome}</strong>
@@ -213,7 +213,7 @@ function ConteudoDaExclusao({ removing }: { removing: ConsumoOrcamentoDTO }) {
 export function PaginaOrcamento() {
   const currentMonth = chaveMesPorDeslocamento(0);
   const [month, setMonth] = useState(currentMonth);
-  const [editing, setEditing] = useState<OrcamentoDTO | null>(null);
+  const [editing, setEditing] = useState<OrcamentoResponseDTO | null>(null);
   const [creating, setCreating] = useState(false);
   const { atualizarAvisos } = useAvisos();
 

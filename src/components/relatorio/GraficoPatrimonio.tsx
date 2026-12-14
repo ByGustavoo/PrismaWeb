@@ -3,12 +3,12 @@ import { DicaGrafico } from '@/components/graficos';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
-import type { PatrimonioDTO } from '@/types';
+import type { PatrimonioResponseDTO } from '@/types';
 import { formatarMoedaCompacta } from '@/utils/formatacao';
 import styles from './GraficoRelatorio.module.css';
 
 interface GraficoPatrimonioProps {
-  dados: PatrimonioDTO[];
+  dados: PatrimonioResponseDTO[];
 }
 
 export function GraficoPatrimonio({ dados }: GraficoPatrimonioProps) {

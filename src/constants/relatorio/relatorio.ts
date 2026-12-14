@@ -1,4 +1,4 @@
-import type { GastoOrigemDTO, Opcao, PeriodoRelatorio, TokenCor } from '@/types';
+import type { GastoOrigemResponseDTO, Opcao, RelatorioRequestDTO, TokenCor } from '@/types';
 import { somarDias, somarMeses, periodoDaChaveMes, paraDataISO, paraChaveMes } from '@/utils/data';
 
 export type ChavePeriodoRelatorio = 'week' | 'month' | 'quarter' | 'semester' | 'year' | 'custom';
@@ -17,7 +17,7 @@ export const chavesPeriodoRelatorio: ChavePeriodoRelatorio[] = ['week', 'month',
 export const opcoesPeriodoRelatorio: Opcao<ChavePeriodoRelatorio>[] = chavesPeriodoRelatorio.map((key) => ({ valor: key, rotulo: rotuloPeriodoRelatorio[key],
 }));
 
-export function periodoRelatorioDe(key: Exclude<ChavePeriodoRelatorio, 'custom'>, base: Date = new Date()): PeriodoRelatorio {
+export function periodoRelatorioDe(key: Exclude<ChavePeriodoRelatorio, 'custom'>, base: Date = new Date()): RelatorioRequestDTO {
   const to = paraDataISO(base);
 
   if (key === 'week') return { dataInicial: paraDataISO(somarDias(base, -6)), dataFinal: to };
@@ -30,7 +30,7 @@ export function periodoRelatorioDe(key: Exclude<ChavePeriodoRelatorio, 'custom'>
 
 const TOKENS_COR_ORIGEM: TokenCor[] = [1, 4, 7, 5, 2, 8, 11, 3];
 
-export function chaveDaOrigem(origem: Pick<GastoOrigemDTO, 'id' | 'grupo'>): string {
+export function chaveDaOrigem(origem: Pick<GastoOrigemResponseDTO, 'id' | 'grupo'>): string {
   return `${origem.grupo}:${origem.id}`;
 }
 
@@ -40,7 +40,7 @@ function indiceDaChave(chave: string): number {
   return soma % TOKENS_COR_ORIGEM.length;
 }
 
-export function coresDasOrigens(origens: GastoOrigemDTO[]): Map<string, TokenCor> {
+export function coresDasOrigens(origens: GastoOrigemResponseDTO[]): Map<string, TokenCor> {
   const cores = new Map<string, TokenCor>();
   const usadas = new Set<number>();
 

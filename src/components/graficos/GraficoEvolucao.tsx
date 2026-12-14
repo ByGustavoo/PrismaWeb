@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
-import type { PontoEvolucaoDTO } from '@/types';
+import type { PontoEvolucaoResponseDTO } from '@/types';
 import { eixoDosValores } from '@/utils/eixoGrafico';
 import { formatadorEixoMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import { DicaGrafico } from './DicaGrafico';
@@ -21,7 +21,7 @@ import { DURACAO_ANIMACAO_SERIE_MS, formaPulso } from './PulsoGrafico';
 import styles from './GraficoEvolucao.module.css';
 
 interface GraficoEvolucaoProps {
-  dados: PontoEvolucaoDTO[];
+  dados: PontoEvolucaoResponseDTO[];
   altura?: number;
   rotuloValor?: string;
   pulsoNoUltimo?: number;

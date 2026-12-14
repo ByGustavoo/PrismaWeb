@@ -13,6 +13,8 @@ export const limitesTexto = {
   observacoes: 500,
 } as const;
 
+export const DATA_MAXIMA = '2100-12-31';
+
 export const DIGITOS_INTEIROS_MAXIMOS_VALOR = 12;
 export const DIGITOS_MAXIMOS_QUANTIDADE_ACOES = 10;
 export const PADRAO_CODIGO_ACAO = /^[A-Z0-9]{4,12}$/;

@@ -27,11 +27,11 @@ import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { PARAMETRO_META } from '@/routes/caminhos';
 import { metaService } from '@/services';
 import type {
-  AcompanhamentoMetaDTO,
-  AtualizarMetaDTO,
-  MetaDTO,
-  ResumoMetasDTO,
-  SalvarMetaPrecoDTO,
+  AcompanhamentoMetaResponseDTO,
+  AtualizarMetaRequestDTO,
+  MetaPrecoRequestDTO,
+  MetaResponseDTO,
+  ResumoMetasResponseDTO,
   SituacaoMeta,
   Tendencia,
 } from '@/types';
@@ -41,12 +41,12 @@ import styles from './PaginaMetas.module.css';
 
 interface ListaDeMetasProps {
   query: ConsultaMeta;
-  visible: AcompanhamentoMetaDTO[];
+  visible: AcompanhamentoMetaResponseDTO[];
   gridRef: RefObject<HTMLUListElement>;
   calledId: string | null;
   aoLimparFiltros: () => void;
-  aoAbrir: (tracking: AcompanhamentoMetaDTO, focusPrice?: boolean) => void;
-  aoExcluir: (tracking: AcompanhamentoMetaDTO) => void;
+  aoAbrir: (tracking: AcompanhamentoMetaResponseDTO, focusPrice?: boolean) => void;
+  aoExcluir: (tracking: AcompanhamentoMetaResponseDTO) => void;
 }
 
 const ESPERA_CHAMADO_ANTES_DO_DETALHE_MS = 360;
@@ -66,7 +66,7 @@ function dicaDaTendencia(trend: Tendencia): string {
   return 'A lista não mudou de preço';
 }
 
-function metaComSituacao(goal: MetaDTO, status: SituacaoMeta): AtualizarMetaDTO {
+function metaComSituacao(goal: MetaResponseDTO, status: SituacaoMeta): AtualizarMetaRequestDTO {
   return {
     nome: goal.nome,
     situacao: status,
@@ -84,7 +84,7 @@ function entradaDoCartao(card: HTMLElement): Promise<unknown> {
   return Promise.all(card.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
 }
 
-function useDetalheDaMeta(items: AcompanhamentoMetaDTO[], dados: ResumoMetasDTO | null) {
+function useDetalheDaMeta(items: AcompanhamentoMetaResponseDTO[], dados: ResumoMetasResponseDTO | null) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailOrigin, setDetailOrigin] = useState<DOMRect | null>(null);
@@ -147,7 +147,7 @@ function useDetalheDaMeta(items: AcompanhamentoMetaDTO[], dados: ResumoMetasDTO 
     setCalledId(null);
   };
 
-  const abrir = (tracking: AcompanhamentoMetaDTO, focusPrice = false) => {
+  const abrir = (tracking: AcompanhamentoMetaResponseDTO, focusPrice = false) => {
     setArrivingId(null);
     setCalledId(null);
     setDetailOrigin(null);
@@ -158,11 +158,11 @@ function useDetalheDaMeta(items: AcompanhamentoMetaDTO[], dados: ResumoMetasDTO 
   return { detail, detailOrigin, calledId, focusPriceForm, gridRef, abrir, fechar };
 }
 
-function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarregar: () => void) {
+function useGravacaoMeta(editing: MetaResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
   const toast = useNotificacoes();
   const { atualizarAvisos } = useAvisos();
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<AcompanhamentoMetaDTO | null>(null);
+  const [removing, setRemoving] = useState<AcompanhamentoMetaResponseDTO | null>(null);
 
   const handleSubmit = async (result: ResultadoFormularioMeta) => {
     setSaving(true);
@@ -183,7 +183,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
     }
   };
 
-  const handleAddPrice = async (tracking: AcompanhamentoMetaDTO, payload: SalvarMetaPrecoDTO): Promise<boolean> => {
+  const handleAddPrice = async (tracking: AcompanhamentoMetaResponseDTO, payload: MetaPrecoRequestDTO): Promise<boolean> => {
     setSaving(true);
 
     try {
@@ -200,7 +200,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
     }
   };
 
-  const handleStatusChange = async (tracking: AcompanhamentoMetaDTO, status: SituacaoMeta) => {
+  const handleStatusChange = async (tracking: AcompanhamentoMetaResponseDTO, status: SituacaoMeta) => {
     setSaving(true);
 
     try {
@@ -236,7 +236,7 @@ function useGravacaoMeta(editing: MetaDTO | null, aoSalvar: () => void, recarreg
   return { saving, removing, setRemoving, handleSubmit, handleAddPrice, handleStatusChange, handleDelete };
 }
 
-function VariacaoDaLista({ dados }: { dados: ResumoMetasDTO }) {
+function VariacaoDaLista({ dados }: { dados: ResumoMetasResponseDTO }) {
   const change = dados.variacaoTotal;
   const trend = tendenciaTotal(change, dados.totalInicial);
   const changePercent = dados.totalInicial > 0 ? (change / dados.totalInicial) * 100 : 0;
@@ -256,7 +256,7 @@ function VariacaoDaLista({ dados }: { dados: ResumoMetasDTO }) {
   );
 }
 
-function ResumoDasMetas({ dados }: { dados: ResumoMetasDTO }) {
+function ResumoDasMetas({ dados }: { dados: ResumoMetasResponseDTO }) {
   const compradas = dados.quantidadeCompradas;
 
   return (
@@ -345,7 +345,7 @@ function ListaDeMetas({ query, visible, gridRef, calledId, aoLimparFiltros, aoAb
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: AcompanhamentoMetaDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: AcompanhamentoMetaResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{removing.meta.nome}</strong>
@@ -361,7 +361,7 @@ function ConteudoDaExclusao({ removing }: { removing: AcompanhamentoMetaDTO }) {
 export function PaginaMetas() {
   const [query, setQuery] = useState<ConsultaMeta>(consultaMetaVazia);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<MetaDTO | null>(null);
+  const [editing, setEditing] = useState<MetaResponseDTO | null>(null);
   const filtrosEmpilhados = useFiltrosEmpilhados();
   const searchRef = useRef<HTMLInputElement>(null);
 

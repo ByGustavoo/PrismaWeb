@@ -7,7 +7,7 @@ import { useEhMobile } from '@/hooks/useConsultaMidia';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import type { PaletaGrafico } from '@/hooks/usePaletaGrafico';
-import type { MesSimulacaoDTO, OpcaoCompraDTO, SimulacaoCompraDTO } from '@/types';
+import type { MesSimulacaoResponseDTO, OpcaoCompraResponseDTO, SimulacaoResponseDTO } from '@/types';
 import { eixoDosValores } from '@/utils/eixoGrafico';
 import { capitalizar, formatadorEixoMoeda, formatarMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
@@ -18,7 +18,7 @@ import { nomeDaForma, nomeDoMes, semPreco } from './resposta';
 import styles from './GraficoSimulacao.module.css';
 
 interface GraficoSimulacaoProps {
-  simulacao: SimulacaoCompraDTO;
+  simulacao: SimulacaoResponseDTO;
   className?: string | undefined;
 }
 
@@ -27,7 +27,7 @@ const DURACAO_ESTREIA_MS = 1100;
 const PROPORCAO_ATRASO_MARCAS = 0.72;
 const ESPACO_DOS_NOMES = 104;
 
-function saldosDoMes(mes: MesSimulacaoDTO): number[] {
+function saldosDoMes(mes: MesSimulacaoResponseDTO): number[] {
   return [mes.saldoSemCompra, mes.saldoAVista, ...(mes.saldoParcelado !== undefined ? [mes.saldoParcelado] : [])];
 }
 
@@ -47,11 +47,11 @@ function useEstreia(): boolean {
   return estreia;
 }
 
-function rotuloDaOpcao(opcao: OpcaoCompraDTO): string {
+function rotuloDaOpcao(opcao: OpcaoCompraResponseDTO): string {
   return capitalizar(nomeDaForma(opcao));
 }
 
-function seriesDaSimulacao({ aVista, parcelado }: SimulacaoCompraDTO, palette: PaletaGrafico): SerieDoGrafico[] {
+function seriesDaSimulacao({ aVista, parcelado }: SimulacaoResponseDTO, palette: PaletaGrafico): SerieDoGrafico[] {
   const corAVista = palette.series[0] ?? '';
   const corParcelado = palette.series[6] ?? '';
 
@@ -81,7 +81,7 @@ function LegendaDoGrafico({ series }: { series: SerieDoGrafico[] }) {
   );
 }
 
-function TabelaDoGrafico({ meses, parcelado }: { meses: MesSimulacaoDTO[]; parcelado: OpcaoCompraDTO | undefined }) {
+function TabelaDoGrafico({ meses, parcelado }: { meses: MesSimulacaoResponseDTO[]; parcelado: OpcaoCompraResponseDTO | undefined }) {
   return (
     <div className="visually-hidden">
       <table>

@@ -1,9 +1,9 @@
 import { GraficoEvolucao } from '@/components/graficos';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
-import type { PontoEvolucaoDTO } from '@/types';
+import type { PontoEvolucaoResponseDTO } from '@/types';
 
 interface GraficoCarteiraProps {
-  dados: PontoEvolucaoDTO[];
+  dados: PontoEvolucaoResponseDTO[];
 }
 
 export function GraficoCarteira({ dados }: GraficoCarteiraProps) {

@@ -1,8 +1,8 @@
-import type { ContaDTO, Opcao } from '@/types';
+import type { ContaResponseDTO, Opcao } from '@/types';
 
 export const OPCAO_SEM_CONTA = '';
 
-export function opcoesContaMovimentacao(contas: ContaDTO[], rotuloSemConta: string): Opcao[] {
+export function opcoesContaMovimentacao(contas: ContaResponseDTO[], rotuloSemConta: string): Opcao[] {
   return [
     { valor: OPCAO_SEM_CONTA, rotulo: rotuloSemConta },
     ...contas

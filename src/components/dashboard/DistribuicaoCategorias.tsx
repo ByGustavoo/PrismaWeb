@@ -5,7 +5,7 @@ import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { ValorMonetario } from '@/components/comum';
 import { corDaPaleta } from '@/constants/cores';
 import { useIndicadoresRolagem } from '@/hooks/useIndicadoresRolagem';
-import type { GastoCategoriaDTO } from '@/types';
+import type { GastoCategoriaResponseDTO } from '@/types';
 import { formatarPercentual } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './DistribuicaoCategorias.module.css';
@@ -13,7 +13,7 @@ import styles from './DistribuicaoCategorias.module.css';
 const CATEGORIAS_VISIVEIS = 6;
 
 interface DistribuicaoCategoriasProps {
-  dados: GastoCategoriaDTO[];
+  dados: GastoCategoriaResponseDTO[];
   substantivoPeriodo: string;
   titulo?: string;
   descricao?: string;

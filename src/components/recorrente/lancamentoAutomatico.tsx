@@ -1,14 +1,14 @@
-import type { OrigemDTO, TipoRecorrente } from '@/types';
+import type { OrigemResponseDTO, TipoRecorrente } from '@/types';
 
-export function origemEhCartaoCredito(origem: OrigemDTO | undefined): boolean {
+export function origemEhCartaoCredito(origem: OrigemResponseDTO | undefined): boolean {
   return origem?.tipoCartao === 'CREDITO';
 }
 
-export function origemEhCartaoVale(origem: OrigemDTO | undefined): boolean {
+export function origemEhCartaoVale(origem: OrigemResponseDTO | undefined): boolean {
   return origem?.tipoCartao === 'VALE_ALIMENTACAO' || origem?.tipoCartao === 'VALE_REFEICAO';
 }
 
-export function dicaLancamentoAutomatico(tipo: TipoRecorrente, origem: OrigemDTO | undefined): string {
+export function dicaLancamentoAutomatico(tipo: TipoRecorrente, origem: OrigemResponseDTO | undefined): string {
   if (tipo === 'RECEITA') {
     if (!origem) return 'Na data, a receita entra sozinha na conta ou no vale escolhido.';
     if (origemEhCartaoVale(origem)) return `Na data, o valor soma sozinho no saldo do ${origem.nome}.`;
@@ -20,7 +20,7 @@ export function dicaLancamentoAutomatico(tipo: TipoRecorrente, origem: OrigemDTO
   return `No vencimento, a despesa é lançada sozinha em ${origem.nome}.`;
 }
 
-function efeitoNaOrigem(tipo: TipoRecorrente, origem: OrigemDTO | undefined) {
+function efeitoNaOrigem(tipo: TipoRecorrente, origem: OrigemResponseDTO | undefined) {
   if (tipo === 'RECEITA') {
     if (!origem) return 'Numa conta, o saldo sobe no mesmo dia; num vale, o saldo do cartão sobe.';
 
@@ -67,7 +67,7 @@ function efeitoNaOrigem(tipo: TipoRecorrente, origem: OrigemDTO | undefined) {
 
 interface ExplicacaoLancamentoAutomaticoProps {
   tipo: TipoRecorrente;
-  origem: OrigemDTO | undefined;
+  origem: OrigemResponseDTO | undefined;
   proximaData?: string;
 }
 

@@ -1,6 +1,6 @@
 import type {
   DirecaoOrdenacao,
-  FiltroLancamentoDTO,
+  FiltroLancamentoRequestDTO,
   Opcao,
   OrdenacaoLancamento,
   SituacaoLancamento,
@@ -101,7 +101,7 @@ export function paraFiltroDoServidor(
   tipoDaTela: TipoLancamento | undefined,
   pagina: number,
   tamanho: number,
-): FiltroLancamentoDTO {
+): FiltroLancamentoRequestDTO {
   const { from, to } = resolverPeriodo(query);
 
   return {

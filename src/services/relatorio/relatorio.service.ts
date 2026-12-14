@@ -1,9 +1,9 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { PeriodoRelatorio, RelatorioDTO } from '@/types';
+import type { RelatorioRequestDTO, RelatorioResponseDTO } from '@/types';
 
 export const relatorioService = {
-  buscarResumo(range: PeriodoRelatorio, signal?: AbortSignal): Promise<RelatorioDTO> {
-    return clienteHttp.get<RelatorioDTO>(rotasApi.relatorios.resumo, {
+  buscarResumo(range: RelatorioRequestDTO, signal?: AbortSignal): Promise<RelatorioResponseDTO> {
+    return clienteHttp.get<RelatorioResponseDTO>(rotasApi.relatorios.resumo, {
       consulta: { dataInicial: range.dataInicial, dataFinal: range.dataFinal },
       signal,
     });

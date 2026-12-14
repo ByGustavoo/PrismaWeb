@@ -1,9 +1,9 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { FiltroLancamentoDTO, ID, LancamentoDTO, PaginaLancamentosDTO, SalvarLancamentoDTO } from '@/types';
+import type { FiltroLancamentoRequestDTO, ID, LancamentoRequestDTO, LancamentoResponseDTO, PaginaLancamentosResponseDTO } from '@/types';
 
 export const lancamentoService = {
-  listar(filtro: FiltroLancamentoDTO = {}, signal?: AbortSignal): Promise<PaginaLancamentosDTO> {
-    return clienteHttp.get<PaginaLancamentosDTO>(rotasApi.lancamentos.listar, {
+  listar(filtro: FiltroLancamentoRequestDTO = {}, signal?: AbortSignal): Promise<PaginaLancamentosResponseDTO> {
+    return clienteHttp.get<PaginaLancamentosResponseDTO>(rotasApi.lancamentos.listar, {
       consulta: {
         tipo: filtro.tipo,
         busca: filtro.busca,
@@ -21,16 +21,16 @@ export const lancamentoService = {
     });
   },
 
-  buscar(id: ID, signal?: AbortSignal): Promise<LancamentoDTO> {
-    return clienteHttp.get<LancamentoDTO>(rotasApi.lancamentos.porId(id), { signal });
+  buscar(id: ID, signal?: AbortSignal): Promise<LancamentoResponseDTO> {
+    return clienteHttp.get<LancamentoResponseDTO>(rotasApi.lancamentos.porId(id), { signal });
   },
 
-  criar(payload: SalvarLancamentoDTO, signal?: AbortSignal): Promise<LancamentoDTO> {
-    return clienteHttp.post<LancamentoDTO>(rotasApi.lancamentos.criar, payload, { signal });
+  criar(payload: LancamentoRequestDTO, signal?: AbortSignal): Promise<LancamentoResponseDTO> {
+    return clienteHttp.post<LancamentoResponseDTO>(rotasApi.lancamentos.criar, payload, { signal });
   },
 
-  atualizar(id: ID, payload: SalvarLancamentoDTO, signal?: AbortSignal): Promise<LancamentoDTO> {
-    return clienteHttp.put<LancamentoDTO>(rotasApi.lancamentos.porId(id), payload, { signal });
+  atualizar(id: ID, payload: LancamentoRequestDTO, signal?: AbortSignal): Promise<LancamentoResponseDTO> {
+    return clienteHttp.put<LancamentoResponseDTO>(rotasApi.lancamentos.porId(id), payload, { signal });
   },
 
   excluir(id: ID, signal?: AbortSignal): Promise<void> {

@@ -11,7 +11,7 @@ import type { ChavePeriodoRelatorio } from '@/constants/relatorio/relatorio';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useEhTablet } from '@/hooks/useConsultaMidia';
 import { relatorioService } from '@/services';
-import type { PeriodoRelatorio, RelatorioDTO } from '@/types';
+import type { RelatorioRequestDTO, RelatorioResponseDTO } from '@/types';
 import { formatarDataNumerica } from '@/utils/formatacao';
 import styles from './PaginaRelatorios.module.css';
 
@@ -21,14 +21,14 @@ const CHAVE_INICIAL = 'month' satisfies Exclude<ChavePeriodoRelatorio, 'custom'>
 
 function usePeriodoDoRelatorio() {
   const [rangeKey, setRangeKey] = useState<ChavePeriodoRelatorio>(CHAVE_INICIAL);
-  const [range, setRange] = useState<PeriodoRelatorio>(() => periodoRelatorioDe(CHAVE_INICIAL));
+  const [range, setRange] = useState<RelatorioRequestDTO>(() => periodoRelatorioDe(CHAVE_INICIAL));
 
   const handleSelect = (key: ChavePeriodoRelatorio) => {
     setRangeKey(key);
     if (key !== 'custom') setRange(periodoRelatorioDe(key));
   };
 
-  const handleRangeChange = (next: PeriodoRelatorio) => {
+  const handleRangeChange = (next: RelatorioRequestDTO) => {
     setRangeKey('custom');
     setRange(next);
   };
@@ -54,7 +54,7 @@ function EsqueletoRelatorio() {
   );
 }
 
-function ResumoDoRelatorio({ dados }: { dados: RelatorioDTO }) {
+function ResumoDoRelatorio({ dados }: { dados: RelatorioResponseDTO }) {
   return (
     <BarraResumo
       itens={[
@@ -99,7 +99,7 @@ function ResumoDoRelatorio({ dados }: { dados: RelatorioDTO }) {
   );
 }
 
-function ComposicaoDoPeriodo({ dados, empilhado }: { dados: RelatorioDTO; empilhado: boolean }) {
+function ComposicaoDoPeriodo({ dados, empilhado }: { dados: RelatorioResponseDTO; empilhado: boolean }) {
   return (
     <div className={styles.split}>
       <DistribuicaoCategorias
@@ -125,7 +125,7 @@ function ComposicaoDoPeriodo({ dados, empilhado }: { dados: RelatorioDTO; empilh
   );
 }
 
-function ConteudoDoRelatorio({ dados, carregando, empilhado }: { dados: RelatorioDTO; carregando: boolean; empilhado: boolean }) {
+function ConteudoDoRelatorio({ dados, carregando, empilhado }: { dados: RelatorioResponseDTO; carregando: boolean; empilhado: boolean }) {
   return (
     <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
       <ResumoDoRelatorio dados={dados} />

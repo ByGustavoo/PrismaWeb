@@ -20,7 +20,7 @@ import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useIndicadoresRolagem } from '@/hooks/useIndicadoresRolagem';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import { investimentoService } from '@/services';
-import type { ContaDTO, ExtratoInvestimentoDTO, InvestimentoDTO, MovimentacaoInvestimentoDTO } from '@/types';
+import type { ContaResponseDTO, ExtratoInvestimentoResponseDTO, InvestimentoResponseDTO, MovimentacaoInvestimentoResponseDTO } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { formatarDataNumerica, formatarInteiro } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
@@ -44,22 +44,22 @@ interface ModalDetalheInvestimentoProps extends GravadoresRegistro {
   investimentoId: string | null;
   acaoInicial: AcaoRegistroInvestimento;
   versao: number;
-  contas: ContaDTO[];
+  contas: ContaResponseDTO[];
   salvando: boolean;
   aoFechar: () => void;
-  aoEditar: (investment: InvestimentoDTO) => void;
-  aoExcluir: (statement: ExtratoInvestimentoDTO) => void;
+  aoEditar: (investment: InvestimentoResponseDTO) => void;
+  aoExcluir: (statement: ExtratoInvestimentoResponseDTO) => void;
 }
 
 interface ChegadaPendente {
   ids: Set<string>;
-  extrato: ExtratoInvestimentoDTO;
+  extrato: ExtratoInvestimentoResponseDTO;
 }
 
 interface OpcoesChegada {
   investimentoId: string | null;
   acaoInicial: AcaoRegistroInvestimento;
-  statement: ExtratoInvestimentoDTO | null;
+  statement: ExtratoInvestimentoResponseDTO | null;
   erro: Error | null;
   historyRef: RefObject<HTMLDivElement>;
   buttonRef: RefObject<HTMLButtonElement>;
@@ -70,9 +70,9 @@ type RegistroInvestimento = ReturnType<typeof useRegistroInvestimento>;
 type IndicadoresHistorico = ReturnType<typeof useIndicadoresRolagem<HTMLDivElement>>;
 
 interface SecaoRegistroProps {
-  investment: InvestimentoDTO;
+  investment: InvestimentoResponseDTO;
   registro: RegistroInvestimento;
-  contas: ContaDTO[];
+  contas: ContaResponseDTO[];
   busy: boolean;
   firstFieldRef: RefObject<HTMLInputElement>;
   registerButtonRef: RefObject<HTMLButtonElement>;
@@ -81,10 +81,10 @@ interface SecaoRegistroProps {
 }
 
 interface CamposRegistroProps {
-  investment: InvestimentoDTO;
+  investment: InvestimentoResponseDTO;
   share: AcaoPorQuantidade | null;
   registro: RegistroInvestimento;
-  contas: ContaDTO[];
+  contas: ContaResponseDTO[];
   busy: boolean;
   firstFieldRef: RefObject<HTMLInputElement>;
   registerButtonRef: RefObject<HTMLButtonElement>;
@@ -93,8 +93,8 @@ interface CamposRegistroProps {
 
 interface PreviasProps {
   previas: PreviasRegistro;
-  investment: InvestimentoDTO;
-  conta: ContaDTO | undefined;
+  investment: InvestimentoResponseDTO;
+  conta: ContaResponseDTO | undefined;
   temValor: boolean;
 }
 
@@ -111,7 +111,7 @@ function juntarDetalhes(parts: ReactNode[]): ReactNode {
   ));
 }
 
-function negociacao(movement: MovimentacaoInvestimentoDTO): ReactNode {
+function negociacao(movement: MovimentacaoInvestimentoResponseDTO): ReactNode {
   if (movement.quantidade === undefined || movement.precoUnitario === undefined) return undefined;
   return (
     <>
@@ -130,7 +130,7 @@ function comDetalhe(detail: ReactNode): Pick<ItemMovimentacao, 'detalhe'> {
   return detail ? { detalhe: detail } : {};
 }
 
-function itemDeAporteOuResgate(movement: MovimentacaoInvestimentoDTO): ItemMovimentacao {
+function itemDeAporteOuResgate(movement: MovimentacaoInvestimentoResponseDTO): ItemMovimentacao {
   const contribution = movement.tipo === 'APORTE';
   const byQuantity = movement.quantidade !== undefined;
   const account = movement.nomeConta ? `${contribution ? 'De' : 'Para'} ${movement.nomeConta}` : undefined;
@@ -148,7 +148,7 @@ function itemDeAporteOuResgate(movement: MovimentacaoInvestimentoDTO): ItemMovim
   };
 }
 
-function itemDePosicaoInformada(movement: MovimentacaoInvestimentoDTO): ItemMovimentacao {
+function itemDePosicaoInformada(movement: MovimentacaoInvestimentoResponseDTO): ItemMovimentacao {
   return {
     id: movement.id,
     data: movement.data,
@@ -162,7 +162,7 @@ function itemDePosicaoInformada(movement: MovimentacaoInvestimentoDTO): ItemMovi
   };
 }
 
-function itemDeRendimento(movement: MovimentacaoInvestimentoDTO): ItemMovimentacao {
+function itemDeRendimento(movement: MovimentacaoInvestimentoResponseDTO): ItemMovimentacao {
   const gain = movement.valor >= 0;
   const quote =
     movement.precoUnitario !== undefined ? (
@@ -184,18 +184,18 @@ function itemDeRendimento(movement: MovimentacaoInvestimentoDTO): ItemMovimentac
   };
 }
 
-function paraItem(movement: MovimentacaoInvestimentoDTO): ItemMovimentacao {
+function paraItem(movement: MovimentacaoInvestimentoResponseDTO): ItemMovimentacao {
   if (movement.tipo === 'APORTE' || movement.tipo === 'RESGATE') return itemDeAporteOuResgate(movement);
   if (movement.quantidade !== undefined) return itemDePosicaoInformada(movement);
   return itemDeRendimento(movement);
 }
 
-function descricaoDoInvestimento(investment: InvestimentoDTO): string {
+function descricaoDoInvestimento(investment: InvestimentoResponseDTO): string {
   const atualizado = ehAcaoPorQuantidade(investment) ? 'Cotação atualizada' : 'Saldo atualizado';
   return `${rotuloClasseAtivo[investment.classeAtivo]} — ${investment.instituicao} — ${atualizado} em ${formatarDataNumerica(investment.dataAtualizacao)}`;
 }
 
-function idsNovos(statement: ExtratoInvestimentoDTO, anteriores: Set<string>): Set<string> {
+function idsNovos(statement: ExtratoInvestimentoResponseDTO, anteriores: Set<string>): Set<string> {
   return new Set(statement.movimentacoes.map((movement) => movement.id).filter((id) => !anteriores.has(id)));
 }
 
@@ -213,7 +213,7 @@ function revelarHistorico(history: HTMLElement | null, button: HTMLElement | nul
 function useRegistroInvestimento(
   investimentoId: string | null,
   acaoInicial: AcaoRegistroInvestimento,
-  investment: InvestimentoDTO | undefined,
+  investment: InvestimentoResponseDTO | undefined,
 ) {
   const [action, setAction] = useState<AcaoRegistroInvestimento>(acaoInicial);
   const [form, setForm] = useState<FormularioRegistro>(formularioVazio);
@@ -279,7 +279,7 @@ function useChegadaNoHistorico({ investimentoId, acaoInicial, statement, erro, h
     setChegada((current) => ({ chave: (current?.chave ?? 0) + 1, ids, origem }));
   }, [statement, erro, historyRef, buttonRef, aoChegar]);
 
-  const aguardar = (extrato: ExtratoInvestimentoDTO) => {
+  const aguardar = (extrato: ExtratoInvestimentoResponseDTO) => {
     pendingArrivalRef.current = { ids: new Set(extrato.movimentacoes.map((movement) => movement.id)), extrato };
     setAguardando(true);
   };
@@ -319,7 +319,7 @@ function FatosDaAcao({ share }: { share: AcaoPorQuantidade }) {
   );
 }
 
-function FatosPorValor({ investment, statement }: { investment: InvestimentoDTO; statement: ExtratoInvestimentoDTO }) {
+function FatosPorValor({ investment, statement }: { investment: InvestimentoResponseDTO; statement: ExtratoInvestimentoResponseDTO }) {
   return (
     <dl className={styles.facts}>
       <div>
@@ -347,7 +347,7 @@ function FatosPorValor({ investment, statement }: { investment: InvestimentoDTO;
   );
 }
 
-function ResumoInvestimento({ investment, statement }: { investment: InvestimentoDTO; statement: ExtratoInvestimentoDTO }) {
+function ResumoInvestimento({ investment, statement }: { investment: InvestimentoResponseDTO; statement: ExtratoInvestimentoResponseDTO }) {
   const Icon = iconeClasseAtivo[investment.classeAtivo];
 
   return (
@@ -383,7 +383,7 @@ function ResumoInvestimento({ investment, statement }: { investment: Investiment
   );
 }
 
-function SecaoEvolucao({ statement, pulso }: { statement: ExtratoInvestimentoDTO; pulso: number | undefined }) {
+function SecaoEvolucao({ statement, pulso }: { statement: ExtratoInvestimentoResponseDTO; pulso: number | undefined }) {
   return (
     <section className={juntarClasses(styles.block, styles.evolution)} aria-labelledby="investment-evolution-title">
       <h3 className={styles.sectionTitle} id="investment-evolution-title">
@@ -693,12 +693,12 @@ function RodapeDetalhe({
   aoEditar,
   aoExcluir,
 }: {
-  statement: ExtratoInvestimentoDTO | null;
-  investment: InvestimentoDTO | undefined;
+  statement: ExtratoInvestimentoResponseDTO | null;
+  investment: InvestimentoResponseDTO | undefined;
   salvando: boolean;
   aoFechar: () => void;
-  aoEditar: (investment: InvestimentoDTO) => void;
-  aoExcluir: (statement: ExtratoInvestimentoDTO) => void;
+  aoEditar: (investment: InvestimentoResponseDTO) => void;
+  aoExcluir: (statement: ExtratoInvestimentoResponseDTO) => void;
 }) {
   return (
     <>

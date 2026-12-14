@@ -5,19 +5,19 @@ import { opcoesSituacaoLancamento } from '@/constants/lancamento/lancamento';
 import { limitesTexto } from '@/constants/validacao';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { LancamentoDTO, Opcao, OrigemDTO, SalvarLancamentoDTO, SituacaoLancamento } from '@/types';
+import type { LancamentoRequestDTO, LancamentoResponseDTO, Opcao, OrigemResponseDTO, SituacaoLancamento } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { hojeISO } from '@/utils/data';
 import { interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
-import { erroValor, erroTexto } from '@/utils/validacao';
+import { erroData, erroTexto, erroValor } from '@/utils/validacao';
 import styles from './FormularioLancamento.module.css';
 
 interface ModalFormularioTransferenciaProps {
   aberto: boolean;
-  lancamento: LancamentoDTO | null;
-  origens: OrigemDTO[];
+  lancamento: LancamentoResponseDTO | null;
+  origens: OrigemResponseDTO[];
   salvando: boolean;
-  aoEnviar: (payload: SalvarLancamentoDTO) => void;
+  aoEnviar: (payload: LancamentoRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -33,7 +33,7 @@ interface EstadoFormulario {
 
 const limites = { descricao: limitesTexto.descricao, observacoes: limitesTexto.observacoes };
 
-function estadoInicial(transaction: LancamentoDTO | null): EstadoFormulario {
+function estadoInicial(transaction: LancamentoResponseDTO | null): EstadoFormulario {
   return {
     idOrigem: transaction?.idOrigem ?? '',
     idContaDestino: transaction?.idContaDestino ?? '',
@@ -77,11 +77,10 @@ function errosDasContas(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
 }
 
 function errosDaData(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {};
+  const errors: ErrosCampos<EstadoFormulario> = {
+    data: erroData(form.data, { sujeito: 'A data da transferência', ausente: 'Informe a data da transferência!', aceitaFuturo: true }),
+  };
 
-  if (!form.data) {
-    errors.data = 'Informe a data da transferência!';
-  }
   if (form.data && form.situacao === 'PAGO' && form.data > hojeISO()) {
     errors.situacao = 'Uma transferência com data futura não pode estar concluída!';
   }
@@ -93,7 +92,7 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
   return { ...errosDosValores(form), ...errosDasContas(form), ...errosDaData(form) };
 }
 
-function opcoesDeConta(origens: OrigemDTO[]): Opcao[] {
+function opcoesDeConta(origens: OrigemResponseDTO[]): Opcao[] {
   return origens.filter((item) => item.grupo === 'CONTA').map((item) => ({ valor: item.id, rotulo: item.nome }));
 }
 
@@ -105,7 +104,7 @@ function comNovaData(current: EstadoFormulario, date: string): EstadoFormulario 
   };
 }
 
-function paraPayload(form: EstadoFormulario): SalvarLancamentoDTO {
+function paraPayload(form: EstadoFormulario): LancamentoRequestDTO {
   return {
     descricao: form.descricao,
     valor: interpretarEntradaValor(form.valor) ?? 0,

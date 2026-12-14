@@ -1,9 +1,9 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { CategoriaDTO, TipoCategoria } from '@/types';
+import type { CategoriaResponseDTO, TipoCategoria } from '@/types';
 
 export const categoriaService = {
-  listar(kind?: TipoCategoria, signal?: AbortSignal): Promise<CategoriaDTO[]> {
-    return clienteHttp.get<CategoriaDTO[]>(rotasApi.categorias.listar, {
+  listar(kind?: TipoCategoria, signal?: AbortSignal): Promise<CategoriaResponseDTO[]> {
+    return clienteHttp.get<CategoriaResponseDTO[]>(rotasApi.categorias.listar, {
       consulta: { tipo: kind },
       signal,
     });

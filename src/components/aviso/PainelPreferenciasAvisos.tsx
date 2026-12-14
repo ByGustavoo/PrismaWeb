@@ -13,7 +13,7 @@ import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { avisoService } from '@/services';
-import type { Opcao, PreferenciasAvisosDTO, TipoAviso } from '@/types';
+import type { Opcao, PreferenciasAvisosResponseDTO, TipoAviso } from '@/types';
 import styles from './PainelPreferenciasAvisos.module.css';
 
 type CampoNumerico = 'diasAntecedencia' | 'percentualLimiteCartao' | 'diasLembreteInvestimento' | 'diasLembreteMeta';
@@ -38,7 +38,7 @@ type GrupoDeTipos = (typeof gruposTiposAviso)[number];
 type ItemDeTipo = GrupoDeTipos['itens'][number];
 
 interface AcoesDasPreferencias {
-  preferences: PreferenciasAvisosDTO;
+  preferences: PreferenciasAvisosResponseDTO;
   ligado: (tipo: TipoAviso) => boolean;
   aoAlternarTipo: (tipo: TipoAviso, ligado: boolean) => void;
   aoMudarNumero: (campo: CampoNumerico, valor: string) => void;
@@ -63,7 +63,7 @@ function descricaoDosDeixadosDeLado(quantidade: number): string {
 function usePreferenciasAvisos() {
   const toast = useNotificacoes();
   const { atualizarAvisos } = useAvisos();
-  const [preferences, setPreferences] = useState<PreferenciasAvisosDTO | null>(null);
+  const [preferences, setPreferences] = useState<PreferenciasAvisosResponseDTO | null>(null);
   const [saveState, setSaveState] = useState<EstadoGravacao>('parado');
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
@@ -75,7 +75,7 @@ function usePreferenciasAvisos() {
     if (loaded.dados) setPreferences(loaded.dados);
   }, [loaded.dados]);
 
-  const save = (next: PreferenciasAvisosDTO, previous: PreferenciasAvisosDTO) => {
+  const save = (next: PreferenciasAvisosResponseDTO, previous: PreferenciasAvisosResponseDTO) => {
     setPreferences(next);
     setSaveState('salvando');
     pending.current += 1;

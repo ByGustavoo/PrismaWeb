@@ -4,27 +4,27 @@ import { ValorMonetario } from '@/components/comum';
 import { Selo } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { ehLancamentoGerado, notaLancamentoGerado, rotuloTipoLancamento, rotuloSituacaoLancamento } from '@/constants/lancamento/lancamento';
-import type { LancamentoDTO } from '@/types';
+import type { LancamentoResponseDTO } from '@/types';
 import { formatarDataCurta } from '@/utils/formatacao';
 import { classePorTipo, iconePorTipo, sinalPorTipo, tomPorTipo, tomPorSituacao } from './aparencia';
 import styles from './ListaLancamentos.module.css';
 
 interface ListaLancamentosProps {
-  lancamentos: LancamentoDTO[];
+  lancamentos: LancamentoResponseDTO[];
   mostrarCategoria: boolean;
-  aoEditar: (transaction: LancamentoDTO) => void;
-  aoExcluir: (transaction: LancamentoDTO) => void;
+  aoEditar: (transaction: LancamentoResponseDTO) => void;
+  aoExcluir: (transaction: LancamentoResponseDTO) => void;
 }
 
 interface CartaoLancamentoProps {
-  transaction: LancamentoDTO;
+  transaction: LancamentoResponseDTO;
   indice: number;
   mostrarCategoria: boolean;
-  aoEditar: (transaction: LancamentoDTO) => void;
-  aoExcluir: (transaction: LancamentoDTO) => void;
+  aoEditar: (transaction: LancamentoResponseDTO) => void;
+  aoExcluir: (transaction: LancamentoResponseDTO) => void;
 }
 
-function acaoDeAbrir(transaction: LancamentoDTO): string {
+function acaoDeAbrir(transaction: LancamentoResponseDTO): string {
   if (transaction.parcela) return 'Ver as parcelas de';
   return transaction.investimento ? 'Ver o investimento de' : 'Editar';
 }
@@ -40,7 +40,7 @@ function TrechoDaLinha({ children }: { children: ReactNode }) {
   );
 }
 
-function DetalhesDoLancamento({ transaction }: { transaction: LancamentoDTO }) {
+function DetalhesDoLancamento({ transaction }: { transaction: LancamentoResponseDTO }) {
   const generatedNote = notaLancamentoGerado(transaction);
 
   return (
@@ -71,7 +71,7 @@ function DetalhesDoLancamento({ transaction }: { transaction: LancamentoDTO }) {
   );
 }
 
-function MarcasDoLancamento({ transaction, mostrarCategoria }: { transaction: LancamentoDTO; mostrarCategoria: boolean }) {
+function MarcasDoLancamento({ transaction, mostrarCategoria }: { transaction: LancamentoResponseDTO; mostrarCategoria: boolean }) {
   return (
     <span className={styles.tags}>
       {mostrarCategoria && transaction.categoria ? (

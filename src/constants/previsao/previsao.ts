@@ -1,7 +1,7 @@
-import type { MesPrevisaoDTO } from '@/types';
+import type { MesPrevisaoResponseDTO } from '@/types';
 
 type ChaveLinhaPrevisao = keyof Pick<
-  MesPrevisaoDTO,
+  MesPrevisaoResponseDTO,
   'receita' | 'recorrentes' | 'parcelas' | 'comprasCartao' | 'variavel' | 'agendados' | 'aportes'
 >;
 

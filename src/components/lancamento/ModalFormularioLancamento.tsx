@@ -14,19 +14,19 @@ import { caminhos } from '@/routes/caminhos';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
 import type {
-  CategoriaDTO,
+  CategoriaResponseDTO,
   FormaLancamento,
   Frequencia,
-  LancamentoDTO,
+  LancamentoRequestDTO,
+  LancamentoResponseDTO,
   Opcao,
-  OrigemDTO,
-  SalvarLancamentoDTO,
+  OrigemResponseDTO,
   SituacaoLancamento,
 } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { formatarDataNumerica, interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
-import { erroValor, erroTexto } from '@/utils/validacao';
+import { erroData, erroTexto, erroValor } from '@/utils/validacao';
 import styles from './FormularioLancamento.module.css';
 
 export interface LancamentoInicial {
@@ -37,12 +37,12 @@ export interface LancamentoInicial {
 interface ModalFormularioLancamentoProps {
   aberto: boolean;
   tipo: 'RECEITA' | 'DESPESA';
-  lancamento: LancamentoDTO | null;
+  lancamento: LancamentoResponseDTO | null;
   inicial?: LancamentoInicial | null;
-  categorias: CategoriaDTO[];
-  origens: OrigemDTO[];
+  categorias: CategoriaResponseDTO[];
+  origens: OrigemResponseDTO[];
   salvando: boolean;
-  aoEnviar: (payload: SalvarLancamentoDTO) => void;
+  aoEnviar: (payload: LancamentoRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -61,7 +61,7 @@ interface EstadoFormulario {
 
 const limites = { descricao: limitesTexto.descricao, observacoes: limitesTexto.observacoes };
 
-function estadoInicial(transaction: LancamentoDTO | null, inicial: LancamentoInicial | null): EstadoFormulario {
+function estadoInicial(transaction: LancamentoResponseDTO | null, inicial: LancamentoInicial | null): EstadoFormulario {
   return {
     descricao: transaction?.descricao ?? inicial?.descricao ?? '',
     valor: transaction ? paraEntradaValor(transaction.valor) : (inicial?.valor ?? ''),
@@ -93,11 +93,10 @@ function errosDosValores(form: EstadoFormulario, noun: string): ErrosCampos<Esta
 }
 
 function errosDasEscolhas(form: EstadoFormulario, isExpense: boolean, noun: string): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {};
+  const errors: ErrosCampos<EstadoFormulario> = {
+    data: erroData(form.data, { sujeito: `A data da ${noun}`, ausente: `Informe a data da ${noun}!`, aceitaFuturo: true }),
+  };
 
-  if (!form.data) {
-    errors.data = `Informe a data da ${noun}!`;
-  }
   if (!form.idCategoria) {
     errors.idCategoria = `Escolha a categoria da ${noun}!`;
   }
@@ -116,11 +115,11 @@ function validar(form: EstadoFormulario, isExpense: boolean): ErrosCampos<Estado
   return { ...errosDosValores(form, noun), ...errosDasEscolhas(form, isExpense, noun) };
 }
 
-function opcoesDeCategoria(categorias: CategoriaDTO[], tipo: 'RECEITA' | 'DESPESA'): Opcao[] {
+function opcoesDeCategoria(categorias: CategoriaResponseDTO[], tipo: 'RECEITA' | 'DESPESA'): Opcao[] {
   return categorias.filter((item) => item.tipo === tipo).map((item) => ({ valor: item.id, rotulo: item.nome }));
 }
 
-function opcoesDeOrigem(origens: OrigemDTO[], isExpense: boolean): Opcao[] {
+function opcoesDeOrigem(origens: OrigemResponseDTO[], isExpense: boolean): Opcao[] {
   return origens
     .filter((item) => (isExpense ? true : item.grupo === 'CONTA' || origemEhCartaoVale(item)))
     .map((item) => ({ valor: item.id, rotulo: item.grupo === 'CARTAO' ? `${item.nome} — Cartão` : item.nome }));
@@ -143,8 +142,8 @@ function paraPayload(
   form: EstadoFormulario,
   tipo: 'RECEITA' | 'DESPESA',
   forma: FormaLancamento,
-  lancamento: LancamentoDTO | null,
-): SalvarLancamentoDTO {
+  lancamento: LancamentoResponseDTO | null,
+): LancamentoRequestDTO {
   return {
     descricao: form.descricao,
     valor: interpretarEntradaValor(form.valor) ?? 0,
@@ -188,7 +187,7 @@ function RepeticaoDoLancamento({
   form: EstadoFormulario;
   tipo: 'RECEITA' | 'DESPESA';
   noun: string;
-  selectedSource: OrigemDTO | undefined;
+  selectedSource: OrigemResponseDTO | undefined;
   set: <K extends keyof EstadoFormulario>(field: K, value: EstadoFormulario[K]) => void;
 }) {
   const nextOccurrence = form.data ? proximaOcorrenciaAPartirDeHoje(form.data, form.repeticao) : undefined;

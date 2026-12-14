@@ -23,14 +23,14 @@ import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { PARAMETRO_INVESTIMENTO } from '@/routes/caminhos';
 import { contaService, investimentoService } from '@/services';
 import type {
-  CarteiraDTO,
-  InvestimentoDTO,
-  PosicaoDTO,
-  SalvarAporteInvestimentoDTO,
-  SalvarCotacaoAcaoDTO,
-  SalvarNegociacaoAcaoDTO,
-  SalvarResgateInvestimentoDTO,
-  SalvarSaldoInvestimentoDTO,
+  AporteInvestimentoRequestDTO,
+  CarteiraResponseDTO,
+  CotacaoAcaoRequestDTO,
+  InvestimentoResponseDTO,
+  NegociacaoAcaoRequestDTO,
+  PosicaoResponseDTO,
+  ResgateInvestimentoRequestDTO,
+  SaldoInvestimentoRequestDTO,
 } from '@/types';
 import { formatarMoeda } from '@/utils/formatacao';
 import styles from './PaginaInvestimentos.module.css';
@@ -47,7 +47,7 @@ interface DetalheAberto {
 
 type Enviar = (request: () => Promise<Confirmacao | null>, falha: string, depois?: () => void) => Promise<boolean>;
 
-async function salvarCadastro(result: ResultadoFormularioInvestimento, editing: InvestimentoDTO | null): Promise<Confirmacao | null> {
+async function salvarCadastro(result: ResultadoFormularioInvestimento, editing: InvestimentoResponseDTO | null): Promise<Confirmacao | null> {
   if (result.modo === 'update') {
     if (!editing) return null;
     await investimentoService.atualizar(editing.id, result.dados);
@@ -69,7 +69,7 @@ function descricaoDaNegociacao(share: AcaoPorQuantidade, quantidade: number, tot
   return `${share.codigo} — ${rotuloQuantidadeAcoes(quantidade)} por ${formatarMoeda(total)}`;
 }
 
-function dicaDoTotalInvestido(dados: CarteiraDTO): string {
+function dicaDoTotalInvestido(dados: CarteiraResponseDTO): string {
   const posicoes = dados.posicoes.length;
   const tipos = dados.alocacao.length;
   return `${posicoes} ${posicoes === 1 ? 'posição' : 'posições'} em ${tipos} ${tipos === 1 ? 'tipo de ativo' : 'tipos de ativo'}`;
@@ -107,25 +107,25 @@ function useMovimentacoes(enviar: Enviar) {
     }, falha);
 
   return {
-    aoRegistrarAporte: (investment: InvestimentoDTO, payload: SalvarAporteInvestimentoDTO) =>
+    aoRegistrarAporte: (investment: InvestimentoResponseDTO, payload: AporteInvestimentoRequestDTO) =>
       movimentar(
         () => investimentoService.adicionarAporte(investment.id, payload),
         { titulo: 'Aporte adicionado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
         'Não foi possível adicionar o aporte!',
       ),
-    aoRegistrarResgate: (investment: InvestimentoDTO, payload: SalvarResgateInvestimentoDTO) =>
+    aoRegistrarResgate: (investment: InvestimentoResponseDTO, payload: ResgateInvestimentoRequestDTO) =>
       movimentar(
         () => investimentoService.registrarResgate(investment.id, payload),
         { titulo: 'Resgate registrado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valor)}` },
         'Não foi possível registrar o resgate!',
       ),
-    aoAtualizarSaldo: (investment: InvestimentoDTO, payload: SalvarSaldoInvestimentoDTO) =>
+    aoAtualizarSaldo: (investment: InvestimentoResponseDTO, payload: SaldoInvestimentoRequestDTO) =>
       movimentar(
         () => investimentoService.atualizarSaldo(investment.id, payload),
         { titulo: 'Saldo atualizado com sucesso!', descricao: `${investment.nome} — ${formatarMoeda(payload.valorAtual)}` },
         'Não foi possível atualizar o saldo!',
       ),
-    aoRegistrarCompra: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
+    aoRegistrarCompra: (share: AcaoPorQuantidade, payload: NegociacaoAcaoRequestDTO) =>
       movimentar(
         () => investimentoService.registrarCompra(share.id, payload),
         {
@@ -134,7 +134,7 @@ function useMovimentacoes(enviar: Enviar) {
         },
         'Não foi possível registrar a compra!',
       ),
-    aoRegistrarVenda: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) =>
+    aoRegistrarVenda: (share: AcaoPorQuantidade, payload: NegociacaoAcaoRequestDTO) =>
       movimentar(
         () => investimentoService.registrarVenda(share.id, payload),
         {
@@ -143,7 +143,7 @@ function useMovimentacoes(enviar: Enviar) {
         },
         'Não foi possível registrar a venda!',
       ),
-    aoRegistrarCotacao: (share: AcaoPorQuantidade, payload: SalvarCotacaoAcaoDTO) =>
+    aoRegistrarCotacao: (share: AcaoPorQuantidade, payload: CotacaoAcaoRequestDTO) =>
       movimentar(
         () => investimentoService.registrarCotacao(share.id, payload),
         { titulo: 'Cotação atualizada com sucesso!', descricao: `${share.codigo} — ${formatarMoeda(payload.cotacao)} por ação` },
@@ -154,7 +154,7 @@ function useMovimentacoes(enviar: Enviar) {
 
 function useExclusaoInvestimento(setSaving: (saving: boolean) => void, aoExcluir: () => void) {
   const toast = useNotificacoes();
-  const [removing, setRemoving] = useState<PosicaoDTO | null>(null);
+  const [removing, setRemoving] = useState<PosicaoResponseDTO | null>(null);
 
   const handleDelete = async () => {
     if (!removing) return;
@@ -196,7 +196,7 @@ function EsqueletoInvestimentos() {
   );
 }
 
-function DicaDaReserva({ dados }: { dados: CarteiraDTO }) {
+function DicaDaReserva({ dados }: { dados: CarteiraResponseDTO }) {
   const { quantidade, rendimento } = dados.reserva;
   if (quantidade === 0) return <>Nenhum investimento marcado como reserva</>;
 
@@ -208,7 +208,7 @@ function DicaDaReserva({ dados }: { dados: CarteiraDTO }) {
   );
 }
 
-function ResumoDaCarteira({ dados }: { dados: CarteiraDTO }) {
+function ResumoDaCarteira({ dados }: { dados: CarteiraResponseDTO }) {
   return (
     <BarraResumo
       itens={[
@@ -252,9 +252,9 @@ function ListaDePosicoes({
   aoAbrir,
   aoExcluir,
 }: {
-  positions: PosicaoDTO[];
+  positions: PosicaoResponseDTO[];
   aoAbrir: (detalhe: DetalheAberto) => void;
-  aoExcluir: (position: PosicaoDTO) => void;
+  aoExcluir: (position: PosicaoResponseDTO) => void;
 }) {
   return (
     <section className={styles.section}>
@@ -274,7 +274,7 @@ function ListaDePosicoes({
   );
 }
 
-function ConteudoDaExclusao({ removing }: { removing: PosicaoDTO }) {
+function ConteudoDaExclusao({ removing }: { removing: PosicaoResponseDTO }) {
   return (
     <>
       <strong className={styles.confirmTitle}>{nomeDoInvestimento(removing.investimento)}</strong>
@@ -285,7 +285,7 @@ function ConteudoDaExclusao({ removing }: { removing: PosicaoDTO }) {
 }
 
 export function PaginaInvestimentos() {
-  const [editing, setEditing] = useState<InvestimentoDTO | null>(null);
+  const [editing, setEditing] = useState<InvestimentoResponseDTO | null>(null);
   const [creating, setCreating] = useState(false);
   const [detail, setDetail] = useState<DetalheAberto | null>(null);
   const [detailVersion, setDetailVersion] = useState(0);

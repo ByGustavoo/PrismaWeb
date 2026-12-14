@@ -2,18 +2,18 @@ import { ArrowRight, Pencil, Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { Selo, Botao, BarraProgresso } from '@/components/ui';
 import { rotuloSituacaoCartao, rotuloCurtoTipoCartao, ehCartaoCredito, ehCartaoVale } from '@/constants/cartao/cartao';
-import type { CartaoDTO, FaturaCartaoDTO } from '@/types';
+import type { CartaoResponseDTO, FaturaCartaoResponseDTO } from '@/types';
 import { formatarDataCompleta } from '@/utils/formatacao';
 import { tomSituacaoCartao, iconeTipoCartao, tomLimite } from './aparencia';
 import styles from './BlocoCartao.module.css';
 
 interface BlocoCartaoProps {
-  cartao: CartaoDTO;
-  fatura?: FaturaCartaoDTO | undefined;
+  cartao: CartaoResponseDTO;
+  fatura?: FaturaCartaoResponseDTO | undefined;
   saldoConta?: number | undefined;
-  aoEditar: (card: CartaoDTO) => void;
-  aoExcluir: (card: CartaoDTO) => void;
-  aoAbrirFaturas?: (card: CartaoDTO) => void;
+  aoEditar: (card: CartaoResponseDTO) => void;
+  aoExcluir: (card: CartaoResponseDTO) => void;
+  aoAbrirFaturas?: (card: CartaoResponseDTO) => void;
 }
 
 export function BlocoCartao({ cartao, fatura, saldoConta, aoEditar, aoExcluir, aoAbrirFaturas }: BlocoCartaoProps) {

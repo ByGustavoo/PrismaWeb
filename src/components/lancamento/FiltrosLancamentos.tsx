@@ -6,7 +6,7 @@ import { Botao, SeletorData, CampoTexto, CampoSelecao } from '@/components/ui';
 import { LOCALIDADE } from '@/constants/aplicacao';
 import { rotuloPluralTipoLancamento, rotuloSituacaoLancamento } from '@/constants/lancamento/lancamento';
 import { useEhCompacto } from '@/hooks/useConsultaMidia';
-import type { CategoriaDTO, Opcao, OrigemDTO, TipoCategoria } from '@/types';
+import type { CategoriaResponseDTO, Opcao, OrigemResponseDTO, TipoCategoria } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { TODOS, temFiltrosAtivos, opcoesPeriodo } from './consulta';
 import { largurasDosFiltros } from './medidaFiltros';
@@ -18,8 +18,8 @@ interface FiltrosLancamentosProps {
   consulta: ConsultaLancamento;
   aoAlterar: (patch: Partial<ConsultaLancamento>) => void;
   aoLimpar: () => void;
-  categorias: CategoriaDTO[];
-  origens: OrigemDTO[];
+  categorias: CategoriaResponseDTO[];
+  origens: OrigemResponseDTO[];
   tipoCategoria?: TipoCategoria;
   mostrarFiltroTipo: boolean;
   mostrarFiltroCategoria: boolean;
@@ -57,7 +57,7 @@ function paraOpcoes(entries: Array<[string, string]>, allLabel: string): Opcao[]
 
 type AjusteDaLinha = 'natural' | 'justo' | 'semIcone';
 
-function opcoesDeCategoria(categorias: CategoriaDTO[], tipoCategoria: TipoCategoria | undefined): Opcao[] {
+function opcoesDeCategoria(categorias: CategoriaResponseDTO[], tipoCategoria: TipoCategoria | undefined): Opcao[] {
   return paraOpcoes(
     categorias
       .filter((categoria) => !tipoCategoria || categoria.tipo === tipoCategoria)

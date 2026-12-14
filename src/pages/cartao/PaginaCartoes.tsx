@@ -13,7 +13,7 @@ import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { useTelas } from '@/providers/ProvedorTelas';
 import { PARAMETRO_CARTAO, caminhos } from '@/routes/caminhos';
 import { cartaoService, contaService, faturaService } from '@/services';
-import type { CartaoDTO as CardModel, FaturaCartaoDTO, SalvarCartaoDTO } from '@/types';
+import type { CartaoRequestDTO, CartaoResponseDTO as CardModel, FaturaCartaoResponseDTO } from '@/types';
 import styles from './PaginaCartoes.module.css';
 
 interface ResumoCartoes {
@@ -23,15 +23,15 @@ interface ResumoCartoes {
 }
 
 interface AcoesDoBloco {
-  faturas: Map<string, FaturaCartaoDTO>;
+  faturas: Map<string, FaturaCartaoResponseDTO>;
   saldosDasContas: Map<string, number>;
   aoEditar: (card: CardModel) => void;
   aoExcluir: (card: CardModel) => void;
   aoAbrirFaturas?: (card: CardModel) => void;
 }
 
-function faturaAtualPorCartao(invoices: FaturaCartaoDTO[]): Map<string, FaturaCartaoDTO> {
-  const map = new Map<string, FaturaCartaoDTO>();
+function faturaAtualPorCartao(invoices: FaturaCartaoResponseDTO[]): Map<string, FaturaCartaoResponseDTO> {
+  const map = new Map<string, FaturaCartaoResponseDTO>();
   for (const invoice of invoices) {
     if (invoice.situacao !== 'ABERTA' && invoice.situacao !== 'FECHADA') continue;
     const existing = map.get(invoice.idCartao);
@@ -40,7 +40,7 @@ function faturaAtualPorCartao(invoices: FaturaCartaoDTO[]): Map<string, FaturaCa
   return map;
 }
 
-function resumoDosCartoes(creditCards: CartaoCredito[], currentInvoices: Map<string, FaturaCartaoDTO>): ResumoCartoes {
+function resumoDosCartoes(creditCards: CartaoCredito[], currentInvoices: Map<string, FaturaCartaoResponseDTO>): ResumoCartoes {
   const openTotal = [...currentInvoices.values()].reduce((sum, invoice) => sum + invoice.valorRestante, 0);
   return { used: limiteComprometido(creditCards), available: limiteDisponivel(creditCards), openTotal };
 }
@@ -83,7 +83,7 @@ function useGravacaoCartao(editing: CardModel | null, aoSalvar: () => void, reca
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<CardModel | null>(null);
 
-  const handleSubmit = async (payload: SalvarCartaoDTO) => {
+  const handleSubmit = async (payload: CartaoRequestDTO) => {
     setSaving(true);
 
     try {

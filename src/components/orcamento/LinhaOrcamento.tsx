@@ -3,15 +3,15 @@ import { ValorMonetario } from '@/components/comum';
 import { Selo, BarraProgresso } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { tomProgressoOrcamento, rotuloSituacaoOrcamento, tomSituacaoOrcamento } from '@/constants/orcamento/orcamento';
-import type { ConsumoOrcamentoDTO } from '@/types';
+import type { ConsumoOrcamentoResponseDTO } from '@/types';
 import { formatarPercentual } from '@/utils/formatacao';
 import styles from './LinhaOrcamento.module.css';
 
 interface LinhaOrcamentoProps {
-  consumo: ConsumoOrcamentoDTO;
+  consumo: ConsumoOrcamentoResponseDTO;
   mostrarProjecao: boolean;
-  aoEditar: (usage: ConsumoOrcamentoDTO) => void;
-  aoExcluir: (usage: ConsumoOrcamentoDTO) => void;
+  aoEditar: (usage: ConsumoOrcamentoResponseDTO) => void;
+  aoExcluir: (usage: ConsumoOrcamentoResponseDTO) => void;
 }
 
 export function LinhaOrcamento({ consumo, mostrarProjecao, aoEditar, aoExcluir }: LinhaOrcamentoProps) {

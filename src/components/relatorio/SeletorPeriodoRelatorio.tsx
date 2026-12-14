@@ -3,15 +3,15 @@ import { SeletorData, CampoSelecao } from '@/components/ui';
 import { chavesPeriodoRelatorio, rotuloPeriodoRelatorio, opcoesPeriodoRelatorio } from '@/constants/relatorio/relatorio';
 import type { ChavePeriodoRelatorio } from '@/constants/relatorio/relatorio';
 import { useEhCompacto } from '@/hooks/useConsultaMidia';
-import type { PeriodoRelatorio } from '@/types';
+import type { RelatorioRequestDTO } from '@/types';
 import { hojeISO } from '@/utils/data';
 import styles from './SeletorPeriodoRelatorio.module.css';
 
 interface SeletorPeriodoRelatorioProps {
   valor: ChavePeriodoRelatorio;
-  periodo: PeriodoRelatorio;
+  periodo: RelatorioRequestDTO;
   aoSelecionar: (key: ChavePeriodoRelatorio) => void;
-  aoMudarPeriodo: (range: PeriodoRelatorio) => void;
+  aoMudarPeriodo: (range: RelatorioRequestDTO) => void;
 }
 
 export function SeletorPeriodoRelatorio({ valor, periodo, aoSelecionar, aoMudarPeriodo }: SeletorPeriodoRelatorioProps) {

@@ -1,6 +1,6 @@
 import { Bitcoin, Boxes, Building2, CandlestickChart, Coins, HandCoins, Landmark, LineChart, PiggyBank, Sprout, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { ClasseAtivo, InvestimentoDTO, TokenCor } from '@/types';
+import type { ClasseAtivo, InvestimentoResponseDTO, TokenCor } from '@/types';
 import { formatarInteiro } from '@/utils/formatacao';
 
 export const rotuloClasseAtivo: Record<ClasseAtivo, string> = {
@@ -67,17 +67,17 @@ export const iconeClasseAtivo: Record<ClasseAtivo, LucideIcon> = {
 
 export const QUANTIDADE_INICIAL_MOVIMENTACOES = 8;
 
-export type AcaoPorQuantidade = InvestimentoDTO & { codigo: string; quantidade: number };
+export type AcaoPorQuantidade = InvestimentoResponseDTO & { codigo: string; quantidade: number };
 
-export function ehAcaoPorQuantidade(investimento: InvestimentoDTO): investimento is AcaoPorQuantidade {
+export function ehAcaoPorQuantidade(investimento: InvestimentoResponseDTO): investimento is AcaoPorQuantidade {
   return investimento.classeAtivo === 'ACOES' && investimento.quantidade !== undefined && investimento.codigo !== undefined;
 }
 
-export function ehAcaoSemQuantidade(investimento: InvestimentoDTO): boolean {
+export function ehAcaoSemQuantidade(investimento: InvestimentoResponseDTO): boolean {
   return investimento.classeAtivo === 'ACOES' && investimento.quantidade === undefined;
 }
 
-export function nomeDoInvestimento(investimento: InvestimentoDTO): string {
+export function nomeDoInvestimento(investimento: InvestimentoResponseDTO): string {
   return investimento.codigo ? `${investimento.codigo} — ${investimento.nome}` : investimento.nome;
 }
 

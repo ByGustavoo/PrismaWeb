@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useVersaoOrigens } from '@/hooks/conta/useVersaoOrigens';
 import { categoriaService, contaService } from '@/services';
-import type { CategoriaDTO, OrigemDTO, TipoCategoria } from '@/types';
+import type { CategoriaResponseDTO, OrigemResponseDTO, TipoCategoria } from '@/types';
 
 interface Catalogo {
-  categorias: CategoriaDTO[];
-  origens: OrigemDTO[];
+  categorias: CategoriaResponseDTO[];
+  origens: OrigemResponseDTO[];
 }
 
-let pedidoCategorias: Promise<CategoriaDTO[]> | null = null;
-let pedidoOrigens: { versao: number; pedido: Promise<OrigemDTO[]> } | null = null;
+let pedidoCategorias: Promise<CategoriaResponseDTO[]> | null = null;
+let pedidoOrigens: { versao: number; pedido: Promise<OrigemResponseDTO[]> } | null = null;
 
-function carregarCategorias(): Promise<CategoriaDTO[]> {
+function carregarCategorias(): Promise<CategoriaResponseDTO[]> {
   const pedido = (pedidoCategorias ??= categoriaService.listar());
   pedido.catch(() => {
     if (pedidoCategorias === pedido) pedidoCategorias = null;
@@ -19,7 +19,7 @@ function carregarCategorias(): Promise<CategoriaDTO[]> {
   return pedido;
 }
 
-function carregarOrigens(versao: number): Promise<OrigemDTO[]> {
+function carregarOrigens(versao: number): Promise<OrigemResponseDTO[]> {
   if (!pedidoOrigens || pedidoOrigens.versao !== versao) {
     const pedido = contaService.listarOrigens();
     pedidoOrigens = { versao, pedido };
@@ -62,7 +62,7 @@ export function useCatalogo(ativo = true): Catalogo & { carregado: boolean } {
   );
 }
 
-export function useCategoriasDoTipo(tipo: TipoCategoria): CategoriaDTO[] {
+export function useCategoriasDoTipo(tipo: TipoCategoria): CategoriaResponseDTO[] {
   const { categorias } = useCatalogo();
   return useMemo(() => categorias.filter((categoria) => categoria.tipo === tipo), [categorias, tipo]);
 }

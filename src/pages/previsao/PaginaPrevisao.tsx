@@ -9,7 +9,7 @@ import { useEhCompacto } from '@/hooks/useConsultaMidia';
 import { useTabelaCabe } from '@/hooks/useTabelaCabe';
 import { previsaoService } from '@/services';
 import { capitalizar, formatarRotuloMes } from '@/utils/formatacao';
-import type { PrevisaoDTO } from '@/types';
+import type { PrevisaoResponseDTO } from '@/types';
 import styles from './PaginaPrevisao.module.css';
 
 function nomeMes(monthKey: string): string {
@@ -27,7 +27,7 @@ function rotuloBase(months: string[]): string {
   return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 }
 
-function dicaDoMesMaisApertado(dados: PrevisaoDTO): string {
+function dicaDoMesMaisApertado(dados: PrevisaoResponseDTO): string {
   return dados.menorSaldo.mes === dados.restanteMesAtual.mes
     ? `Fim de ${nomeMes(dados.menorSaldo.mes)}, antes do próximo salário`
     : capitalizar(formatarRotuloMes(dados.menorSaldo.mes));
@@ -50,7 +50,7 @@ function EsqueletoPrevisao() {
   );
 }
 
-function ResumoDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
+function ResumoDaPrevisao({ dados }: { dados: PrevisaoResponseDTO }) {
   const lastMonth = dados.meses[dados.meses.length - 1];
 
   return (
@@ -92,7 +92,7 @@ function ResumoDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
   );
 }
 
-function MesesDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
+function MesesDaPrevisao({ dados }: { dados: PrevisaoResponseDTO }) {
   const compact = useEhCompacto();
   const { areaRef, tabelaRef, cabe: tableFits } = useTabelaCabe(dados);
 
@@ -109,7 +109,7 @@ function MesesDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
   );
 }
 
-function MetodoDaPrevisao({ dados }: { dados: PrevisaoDTO }) {
+function MetodoDaPrevisao({ dados }: { dados: PrevisaoResponseDTO }) {
   return (
     <section className={styles.method} aria-labelledby="titulo-metodo">
       <h2 id="titulo-metodo" className={styles.methodTitle}>

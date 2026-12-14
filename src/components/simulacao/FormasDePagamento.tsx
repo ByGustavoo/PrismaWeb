@@ -6,21 +6,21 @@ import { tomLimite } from '@/components/cartao/aparencia';
 import { ValorMonetario } from '@/components/comum';
 import { BarraProgresso, Botao, Painel } from '@/components/ui';
 import type { TomProgresso } from '@/components/ui';
-import type { FormaCompra, OpcaoCompraDTO, SimulacaoCompraDTO, VereditoCompra } from '@/types';
+import type { FormaCompra, OpcaoCompraResponseDTO, SimulacaoResponseDTO, VereditoCompra } from '@/types';
 import { capitalizar, formatarRotuloPeriodo } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { nomeDaForma, nomeDoMes, rotuloVeredito, semPreco, tomVeredito } from './resposta';
 import styles from './FormasDePagamento.module.css';
 
 interface FormasDePagamentoProps {
-  simulacao: SimulacaoCompraDTO;
+  simulacao: SimulacaoResponseDTO;
   nomeCartao: string | undefined;
-  aoCadastrar: (opcao: OpcaoCompraDTO) => void;
+  aoCadastrar: (opcao: OpcaoCompraResponseDTO) => void;
   aoDestacar: (forma: FormaCompra | null) => void;
 }
 
 interface LinhaDaFormaProps {
-  opcao: OpcaoCompraDTO;
+  opcao: OpcaoCompraResponseDTO;
   saldoAtual: number;
   nomeCartao: string | undefined;
   recomendada: boolean;
@@ -35,7 +35,7 @@ const iconeDaForma: Record<FormaCompra, LucideIcon> = { A_VISTA: Wallet, PARCELA
 const corDaForma: Record<FormaCompra, string> = { A_VISTA: 'var(--chart-1)', PARCELADO: 'var(--chart-7)' };
 const iconeDoVeredito: Record<VereditoCompra, LucideIcon> = { CABE: CircleCheck, APERTADO: CircleAlert, NAO_CABE: CircleX };
 
-function NomeDaForma({ opcao }: { opcao: OpcaoCompraDTO }) {
+function NomeDaForma({ opcao }: { opcao: OpcaoCompraResponseDTO }) {
   if (semPreco(opcao) || opcao.valorParcela === undefined) return <>{capitalizar(nomeDaForma(opcao))}</>;
 
   return (
@@ -45,7 +45,7 @@ function NomeDaForma({ opcao }: { opcao: OpcaoCompraDTO }) {
   );
 }
 
-function QuandoSai({ opcao, nomeCartao }: { opcao: OpcaoCompraDTO; nomeCartao: string | undefined }) {
+function QuandoSai({ opcao, nomeCartao }: { opcao: OpcaoCompraResponseDTO; nomeCartao: string | undefined }) {
   if (opcao.forma === 'A_VISTA') {
     if (semPreco(opcao)) return <>O dinheiro sai da conta hoje</>;
     return (
@@ -75,7 +75,7 @@ function Dado({ rotulo, className, children }: { rotulo: string; className?: str
   );
 }
 
-function Estado({ opcao }: { opcao: OpcaoCompraDTO }) {
+function Estado({ opcao }: { opcao: OpcaoCompraResponseDTO }) {
   const Icone = iconeDoVeredito[opcao.veredito];
 
   return (
@@ -98,7 +98,7 @@ function Estado({ opcao }: { opcao: OpcaoCompraDTO }) {
   );
 }
 
-function usoDaForma(opcao: OpcaoCompraDTO, saldoAtual: number): { proporcao: number; tom: TomProgresso; de: string } {
+function usoDaForma(opcao: OpcaoCompraResponseDTO, saldoAtual: number): { proporcao: number; tom: TomProgresso; de: string } {
   if (opcao.limite) {
     const { comprometidoDepois, limiteCredito } = opcao.limite;
     const proporcao = limiteCredito > 0 ? comprometidoDepois / limiteCredito : 1;
@@ -109,7 +109,7 @@ function usoDaForma(opcao: OpcaoCompraDTO, saldoAtual: number): { proporcao: num
   return { proporcao, tom: proporcao > 1 ? 'negative' : 'accent', de: 'do saldo de hoje' };
 }
 
-function Uso({ opcao, saldoAtual }: { opcao: OpcaoCompraDTO; saldoAtual: number }) {
+function Uso({ opcao, saldoAtual }: { opcao: OpcaoCompraResponseDTO; saldoAtual: number }) {
   const { proporcao, tom, de } = usoDaForma(opcao, saldoAtual);
 
   return (
@@ -204,12 +204,12 @@ function LinhaDaForma({
 }
 
 interface PresencaDoParcelado {
-  opcao: OpcaoCompraDTO | undefined;
+  opcao: OpcaoCompraResponseDTO | undefined;
   movimento: 'abrindo' | 'fechando' | undefined;
   terminar: () => void;
 }
 
-function usePresencaDoParcelado(parcelado: OpcaoCompraDTO | undefined): PresencaDoParcelado {
+function usePresencaDoParcelado(parcelado: OpcaoCompraResponseDTO | undefined): PresencaDoParcelado {
   const [guardada, setGuardada] = useState(parcelado);
   const [abrindo, setAbrindo] = useState(false);
 

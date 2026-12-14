@@ -1,5 +1,5 @@
 import { rotuloFrequencia } from '@/constants/recorrente/recorrente';
-import type { FormaLancamento, LancamentoDTO, Opcao, SituacaoLancamento, Tendencia, TipoLancamento } from '@/types';
+import type { FormaLancamento, LancamentoResponseDTO, Opcao, SituacaoLancamento, Tendencia, TipoLancamento } from '@/types';
 
 export const rotuloSituacaoLancamento: Record<SituacaoLancamento, string> = {
   PAGO: 'Concluído',
@@ -15,7 +15,7 @@ export const rotuloTipoLancamento: Record<TipoLancamento, string> = {
 
 const NOTA_PAGAMENTO_PARCELA = 'Gerada pelo pagamento da parcela';
 
-export function notaLancamentoGerado(lancamento: LancamentoDTO): string | undefined {
+export function notaLancamentoGerado(lancamento: LancamentoResponseDTO): string | undefined {
   if (lancamento.parcela) return NOTA_PAGAMENTO_PARCELA;
   if (lancamento.investimento?.tipo === 'APORTE') return 'Gerada pelo aporte no investimento';
   if (lancamento.investimento?.tipo === 'RESGATE') return 'Gerada pelo resgate do investimento';
@@ -23,7 +23,7 @@ export function notaLancamentoGerado(lancamento: LancamentoDTO): string | undefi
   return undefined;
 }
 
-export function ehLancamentoGerado(lancamento: LancamentoDTO): boolean {
+export function ehLancamentoGerado(lancamento: LancamentoResponseDTO): boolean {
   return Boolean(lancamento.parcela ?? lancamento.investimento);
 }
 

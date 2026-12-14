@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { DATA_MAXIMA } from '@/constants/validacao';
 import { useCliqueFora } from '@/hooks/useCliqueFora';
 import { useReposicionarPopover } from '@/hooks/useReposicionarPopover';
 import { juntarClasses } from '@/utils/juntarClasses';
@@ -209,7 +210,7 @@ export function SeletorData({
   dica,
   erro,
   min,
-  max,
+  max = DATA_MAXIMA,
   placeholder = 'dd/mm/aaaa',
   required = false,
   disabled = false,
@@ -237,7 +238,7 @@ export function SeletorData({
   const weeks = useMemo(() => matrizDoMes(viewMonth), [viewMonth]);
 
   const isBlocked = useCallback(
-    (date: string) => (min !== undefined && min !== '' && date < min) || (max !== undefined && max !== '' && date > max),
+    (date: string) => (min !== undefined && min !== '' && date < min) || date > max,
     [max, min],
   );
 

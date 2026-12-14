@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { MesSimulacaoDTO } from '@/types';
+import type { MesSimulacaoResponseDTO } from '@/types';
 import { formatarMoeda } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { lugarDoRotulo } from './lugarDoRotulo';
@@ -28,7 +28,7 @@ interface EixoDoRecharts {
 
 interface MarcasDoGraficoProps {
   series: SerieDoGrafico[];
-  meses: MesSimulacaoDTO[];
+  meses: MesSimulacaoResponseDTO[];
   superficie: string;
   mostrarNomes: boolean;
   minimo: { saldo: number; cor: string } | null;
@@ -65,7 +65,7 @@ const ALTURA_DO_MINIMO = 13;
 const LARGURA_POR_LETRA_DO_MINIMO = 6;
 const DISTANCIA_DO_MINIMO = 5;
 
-function ancoraDoValor(mes: string, meses: MesSimulacaoDTO[]): { ancora: 'start' | 'middle' | 'end'; desvio: number } {
+function ancoraDoValor(mes: string, meses: MesSimulacaoResponseDTO[]): { ancora: 'start' | 'middle' | 'end'; desvio: number } {
   if (mes === meses[meses.length - 1]?.mes) return { ancora: 'end', desvio: 8 };
   if (mes === meses[0]?.mes) return { ancora: 'start', desvio: -8 };
   return { ancora: 'middle', desvio: 0 };

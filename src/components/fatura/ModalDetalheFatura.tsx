@@ -9,13 +9,13 @@ import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { usePagamentoFatura } from '@/hooks/fatura/usePagamentoFatura';
 import { usePagamentoParcela } from '@/hooks/compraparcelada/usePagamentoParcela';
 import { faturaService } from '@/services';
-import type { DetalheFaturaDTO, FaturaCartaoDTO, ID, ItemFaturaDTO, ParcelaItemFaturaDTO } from '@/types';
+import type { DetalheFaturaResponseDTO, FaturaCartaoResponseDTO, ID, ItemFaturaResponseDTO, ParcelaItemFaturaResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { capitalizar, formatarDataCompleta, formatarRotuloMes, formatarDataCurta } from '@/utils/formatacao';
 import styles from './ModalDetalheFatura.module.css';
 
 interface ModalDetalheFaturaProps {
-  fatura: FaturaCartaoDTO | null;
+  fatura: FaturaCartaoResponseDTO | null;
   aoAlterar: () => void;
   aoFechar: () => void;
 }
@@ -26,10 +26,10 @@ interface ParcelaEmEspera {
 }
 
 interface ItemDaFaturaProps {
-  item: ItemFaturaDTO;
+  item: ItemFaturaResponseDTO;
   emEspera: ParcelaEmEspera | null;
   bloqueado: boolean;
-  aoAlternar: (item: ItemFaturaDTO, installment: ParcelaItemFaturaDTO) => void;
+  aoAlternar: (item: ItemFaturaResponseDTO, installment: ParcelaItemFaturaResponseDTO) => void;
 }
 
 interface RodapeDaFaturaProps {
@@ -43,17 +43,17 @@ interface RodapeDaFaturaProps {
 
 const FOCO_NA_FATURA = 'fatura';
 
-function aceitaPagamento(installment: ParcelaItemFaturaDTO | undefined): installment is ParcelaItemFaturaDTO {
+function aceitaPagamento(installment: ParcelaItemFaturaResponseDTO | undefined): installment is ParcelaItemFaturaResponseDTO {
   return installment !== undefined && (installment.situacao !== 'PAGA' || installment.pagamentoAntecipado);
 }
 
-function descreverParcela(item: ItemFaturaDTO, installment: ParcelaItemFaturaDTO): string {
+function descreverParcela(item: ItemFaturaResponseDTO, installment: ParcelaItemFaturaResponseDTO): string {
   return installment.total === 1
     ? `compra ${item.descricao}`
     : `parcela ${installment.numero} de ${installment.total} de ${item.descricao}`;
 }
 
-function aceitaDesfazer(detail: DetalheFaturaDTO | null): boolean {
+function aceitaDesfazer(detail: DetalheFaturaResponseDTO | null): boolean {
   if (!detail || detail.valorPago <= 0) return false;
   return detail.valorRestante <= 0 || detail.itens.some((item) => item.paga && !item.parcela);
 }
@@ -96,7 +96,7 @@ function RodapeDaFatura({ podePagar, podeDesfazer, pagando, bloqueado, aoAlterna
   );
 }
 
-function ResumoDaFatura({ invoice }: { invoice: FaturaCartaoDTO }) {
+function ResumoDaFatura({ invoice }: { invoice: FaturaCartaoResponseDTO }) {
   return (
     <header className={styles.summary}>
       <div className={styles.summaryMain}>
@@ -139,7 +139,7 @@ function ResumoDaFatura({ invoice }: { invoice: FaturaCartaoDTO }) {
   );
 }
 
-function TextoDoItem({ item }: { item: ItemFaturaDTO }) {
+function TextoDoItem({ item }: { item: ItemFaturaResponseDTO }) {
   const installment = item.parcela;
 
   return (
@@ -258,7 +258,7 @@ export function ModalDetalheFatura({ fatura, aoAlterar, aoFechar }: ModalDetalhe
     void acompanharFoco(FOCO_NA_FATURA, () => pagamentoFatura.alternar(detail, undo));
   };
 
-  const togglePayment = (item: ItemFaturaDTO, installment: ParcelaItemFaturaDTO) => {
+  const togglePayment = (item: ItemFaturaResponseDTO, installment: ParcelaItemFaturaResponseDTO) => {
     void acompanharFoco(item.id, () =>
       pagamento.alternar({
         idCompra: installment.idCompra,

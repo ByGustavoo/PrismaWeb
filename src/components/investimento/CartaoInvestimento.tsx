@@ -2,16 +2,16 @@ import { Plus, Trash2 } from 'lucide-react';
 import { PercentualComSinal, ValorMonetario } from '@/components/comum';
 import { BarraProgresso, Selo } from '@/components/ui';
 import { ehAcaoPorQuantidade, iconeClasseAtivo, nomeDoInvestimento, rotuloClasseAtivo, rotuloQuantidadeAcoes } from '@/constants/investimento/investimento';
-import type { PosicaoDTO } from '@/types';
+import type { PosicaoResponseDTO } from '@/types';
 import { formatarDataNumerica, formatarMesCurto } from '@/utils/formatacao';
 import { corDaClasse, tomRendimento } from './aparencia';
 import styles from './CartaoInvestimento.module.css';
 
 interface CartaoInvestimentoProps {
-  posicao: PosicaoDTO;
-  aoAbrir: (position: PosicaoDTO) => void;
-  aoAdicionarAporte: (position: PosicaoDTO) => void;
-  aoExcluir: (position: PosicaoDTO) => void;
+  posicao: PosicaoResponseDTO;
+  aoAbrir: (position: PosicaoResponseDTO) => void;
+  aoAdicionarAporte: (position: PosicaoResponseDTO) => void;
+  aoExcluir: (position: PosicaoResponseDTO) => void;
 }
 
 export function CartaoInvestimento({ posicao, aoAbrir, aoAdicionarAporte, aoExcluir }: CartaoInvestimentoProps) {

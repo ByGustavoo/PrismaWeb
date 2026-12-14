@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { faturaService } from '@/services';
-import type { FaturaCartaoDTO } from '@/types';
+import type { FaturaCartaoResponseDTO } from '@/types';
 import { capitalizar, formatarRotuloMes } from '@/utils/formatacao';
 
-async function gravarPagamentoFatura(fatura: FaturaCartaoDTO, desfazer: boolean): Promise<string> {
+async function gravarPagamentoFatura(fatura: FaturaCartaoResponseDTO, desfazer: boolean): Promise<string> {
   if (desfazer) {
     await faturaService.desfazerPagamento(fatura.id);
     return 'Pagamento da fatura desfeito!';
@@ -14,7 +14,7 @@ async function gravarPagamentoFatura(fatura: FaturaCartaoDTO, desfazer: boolean)
   return 'Fatura paga e debitada da conta!';
 }
 
-function rotuloDaFatura(fatura: FaturaCartaoDTO): string {
+function rotuloDaFatura(fatura: FaturaCartaoResponseDTO): string {
   return `${capitalizar(formatarRotuloMes(fatura.mes))} — ${fatura.nomeCartao}`;
 }
 
@@ -25,7 +25,7 @@ export function usePagamentoFatura<T>(dados: T, aoConcluir: () => void) {
   const emEspera = envio !== null && envio.origem === dados;
 
   const alternar = useCallback(
-    async (fatura: FaturaCartaoDTO, desfazer: boolean): Promise<boolean> => {
+    async (fatura: FaturaCartaoResponseDTO, desfazer: boolean): Promise<boolean> => {
       setEnvio({ origem: dados });
 
       try {

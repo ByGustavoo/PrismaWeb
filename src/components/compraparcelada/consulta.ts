@@ -1,4 +1,4 @@
-import type { Opcao, PlanoCompraParceladaDTO } from '@/types';
+import type { Opcao, PlanoCompraParceladaResponseDTO } from '@/types';
 import { normalizarBusca } from '@/utils/formatacao';
 
 export type SituacaoCompraFiltro = 'TODAS' | 'EM_ANDAMENTO' | 'QUITADAS';
@@ -44,17 +44,17 @@ export function rotuloResultadoCompras(query: ConsultaCompra, count: number): st
   return `${count} ${count === 1 ? 'compra encontrada' : 'compras encontradas'}`;
 }
 
-function correspondeBusca(plan: PlanoCompraParceladaDTO, needle: string): boolean {
+function correspondeBusca(plan: PlanoCompraParceladaResponseDTO, needle: string): boolean {
   return [plan.compra.descricao, plan.compra.categoria?.nome ?? '', plan.compra.nomeCartao].some((text) =>
     normalizarBusca(text).includes(needle),
   );
 }
 
-function quitada(plan: PlanoCompraParceladaDTO): boolean {
+function quitada(plan: PlanoCompraParceladaResponseDTO): boolean {
   return plan.parcelasRestantes === 0;
 }
 
-function comparar(a: PlanoCompraParceladaDTO, b: PlanoCompraParceladaDTO, sort: OrdenacaoCompra): number {
+function comparar(a: PlanoCompraParceladaResponseDTO, b: PlanoCompraParceladaResponseDTO, sort: OrdenacaoCompra): number {
   const settled = Number(quitada(a)) - Number(quitada(b));
   if (settled !== 0) return settled;
 
@@ -70,7 +70,7 @@ function comparar(a: PlanoCompraParceladaDTO, b: PlanoCompraParceladaDTO, sort: 
   }
 }
 
-export function aplicarConsultaCompra(plans: PlanoCompraParceladaDTO[], query: ConsultaCompra): PlanoCompraParceladaDTO[] {
+export function aplicarConsultaCompra(plans: PlanoCompraParceladaResponseDTO[], query: ConsultaCompra): PlanoCompraParceladaResponseDTO[] {
   const needle = normalizarBusca(query.busca.trim());
 
   return plans

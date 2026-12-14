@@ -4,13 +4,13 @@ import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, Responsive
 import { DicaGrafico, formaPulso } from '@/components/graficos';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import type { PaletaGrafico } from '@/hooks/usePaletaGrafico';
-import type { MetaPrecoDTO, Tendencia } from '@/types';
+import type { MetaPrecoResponseDTO, Tendencia } from '@/types';
 import { eixoRedondo } from '@/utils/eixoGrafico';
 import { formatadorEixoMoeda, formatarMoeda, formatarDataNumerica } from '@/utils/formatacao';
 import styles from './GraficoHistoricoPreco.module.css';
 
 interface GraficoHistoricoPrecoProps {
-  historico: MetaPrecoDTO[];
+  historico: MetaPrecoResponseDTO[];
   precoMedio: number;
   tendencia: Tendencia;
   pulsoNoUltimo?: number;

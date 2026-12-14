@@ -4,19 +4,19 @@ import { ValorMonetario } from '@/components/comum';
 import { Selo, Botao, CorpoTabela, CabecaTabela, Tabela, ContainerTabela, Celula, CelulaCabecalho, LinhaTabela } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
 import { notaLancamentoGerado, rotuloTipoLancamento, rotuloSituacaoLancamento } from '@/constants/lancamento/lancamento';
-import type { DirecaoOrdenacao, LancamentoDTO, OrdenacaoLancamento } from '@/types';
+import type { DirecaoOrdenacao, LancamentoResponseDTO, OrdenacaoLancamento } from '@/types';
 import { formatarDataCurta } from '@/utils/formatacao';
 import { classePorTipo, iconePorTipo, sinalPorTipo, tomPorTipo, tomPorSituacao } from './aparencia';
 import styles from './TabelaLancamentos.module.css';
 
 interface TabelaLancamentosProps {
-  lancamentos: LancamentoDTO[];
+  lancamentos: LancamentoResponseDTO[];
   campoOrdenacao: OrdenacaoLancamento;
   direcaoOrdenacao: DirecaoOrdenacao;
   aoOrdenar: (field: OrdenacaoLancamento) => void;
   mostrarCategoria: boolean;
-  aoEditar: (transaction: LancamentoDTO) => void;
-  aoExcluir: (transaction: LancamentoDTO) => void;
+  aoEditar: (transaction: LancamentoResponseDTO) => void;
+  aoExcluir: (transaction: LancamentoResponseDTO) => void;
 }
 
 interface CabecalhoOrdenavelProps {
@@ -46,18 +46,18 @@ function CabecalhoOrdenavel({ campo, rotulo, numerico = false, ativo, direcao, a
 }
 
 interface LinhaLancamentoProps {
-  transaction: LancamentoDTO;
+  transaction: LancamentoResponseDTO;
   indice: number;
   mostrarCategoria: boolean;
-  aoEditar: (transaction: LancamentoDTO) => void;
-  aoExcluir: (transaction: LancamentoDTO) => void;
+  aoEditar: (transaction: LancamentoResponseDTO) => void;
+  aoExcluir: (transaction: LancamentoResponseDTO) => void;
 }
 
-function notaDoLancamento(transaction: LancamentoDTO): string {
+function notaDoLancamento(transaction: LancamentoResponseDTO): string {
   return [notaLancamentoGerado(transaction), transaction.observacoes].filter(Boolean).join(' — ');
 }
 
-function CategoriaDoLancamento({ transaction }: { transaction: LancamentoDTO }) {
+function CategoriaDoLancamento({ transaction }: { transaction: LancamentoResponseDTO }) {
   if (!transaction.categoria) return <span className={styles.empty}>—</span>;
 
   return (
@@ -72,7 +72,7 @@ function CategoriaDoLancamento({ transaction }: { transaction: LancamentoDTO }) 
   );
 }
 
-function OrigemDoLancamento({ transaction }: { transaction: LancamentoDTO }) {
+function OrigemDoLancamento({ transaction }: { transaction: LancamentoResponseDTO }) {
   if (!transaction.nomeContaDestino) return <span className={styles.umaLinha}>{transaction.nomeOrigem}</span>;
 
   return (
@@ -89,11 +89,11 @@ function AcoesDoLancamento({
   aoEditar,
   aoExcluir,
 }: {
-  transaction: LancamentoDTO;
-  aoEditar: (transaction: LancamentoDTO) => void;
-  aoExcluir: (transaction: LancamentoDTO) => void;
+  transaction: LancamentoResponseDTO;
+  aoEditar: (transaction: LancamentoResponseDTO) => void;
+  aoExcluir: (transaction: LancamentoResponseDTO) => void;
 }) {
-  const soNoBotao = (acao: (transaction: LancamentoDTO) => void) => (event: MouseEvent) => {
+  const soNoBotao = (acao: (transaction: LancamentoResponseDTO) => void) => (event: MouseEvent) => {
     event.stopPropagation();
     acao(transaction);
   };

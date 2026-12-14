@@ -3,17 +3,17 @@ import type { AcaoPorQuantidade } from '@/constants/investimento/investimento';
 import { limitesTexto } from '@/constants/validacao';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
 import type {
-  ContaDTO,
-  InvestimentoDTO,
-  SalvarAporteInvestimentoDTO,
-  SalvarCotacaoAcaoDTO,
-  SalvarNegociacaoAcaoDTO,
-  SalvarResgateInvestimentoDTO,
-  SalvarSaldoInvestimentoDTO,
+  AporteInvestimentoRequestDTO,
+  ContaResponseDTO,
+  CotacaoAcaoRequestDTO,
+  InvestimentoResponseDTO,
+  NegociacaoAcaoRequestDTO,
+  ResgateInvestimentoRequestDTO,
+  SaldoInvestimentoRequestDTO,
 } from '@/types';
 import { hojeISO } from '@/utils/data';
 import { formatarDataNumerica, formatarMoeda, interpretarEntradaValor } from '@/utils/formatacao';
-import { erroQuantidadeInteira, erroTexto, erroValor } from '@/utils/validacao';
+import { erroData, erroQuantidadeInteira, erroTexto, erroValor } from '@/utils/validacao';
 import { custoDaCompra, custoDasVendidas, precoMedio, valorDaVenda } from './calculoAcoes';
 import { OPCAO_SEM_CONTA } from './contaMovimentacao';
 
@@ -37,12 +37,12 @@ interface TextoAcao {
 }
 
 export interface GravadoresRegistro {
-  aoRegistrarAporte: (investment: InvestimentoDTO, payload: SalvarAporteInvestimentoDTO) => Promise<boolean>;
-  aoRegistrarResgate: (investment: InvestimentoDTO, payload: SalvarResgateInvestimentoDTO) => Promise<boolean>;
-  aoAtualizarSaldo: (investment: InvestimentoDTO, payload: SalvarSaldoInvestimentoDTO) => Promise<boolean>;
-  aoRegistrarCompra: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) => Promise<boolean>;
-  aoRegistrarVenda: (share: AcaoPorQuantidade, payload: SalvarNegociacaoAcaoDTO) => Promise<boolean>;
-  aoRegistrarCotacao: (share: AcaoPorQuantidade, payload: SalvarCotacaoAcaoDTO) => Promise<boolean>;
+  aoRegistrarAporte: (investment: InvestimentoResponseDTO, payload: AporteInvestimentoRequestDTO) => Promise<boolean>;
+  aoRegistrarResgate: (investment: InvestimentoResponseDTO, payload: ResgateInvestimentoRequestDTO) => Promise<boolean>;
+  aoAtualizarSaldo: (investment: InvestimentoResponseDTO, payload: SaldoInvestimentoRequestDTO) => Promise<boolean>;
+  aoRegistrarCompra: (share: AcaoPorQuantidade, payload: NegociacaoAcaoRequestDTO) => Promise<boolean>;
+  aoRegistrarVenda: (share: AcaoPorQuantidade, payload: NegociacaoAcaoRequestDTO) => Promise<boolean>;
+  aoRegistrarCotacao: (share: AcaoPorQuantidade, payload: CotacaoAcaoRequestDTO) => Promise<boolean>;
 }
 
 export interface PreviasRegistro {
@@ -139,7 +139,7 @@ export function formularioVazio(): FormularioRegistro {
   return { valor: '', quantidade: '', taxas: '', data: hojeISO(), idConta: OPCAO_SEM_CONTA, descricao: '' };
 }
 
-function aportadoDepoisDoResgate(investment: InvestimentoDTO, amount: number): number {
+function aportadoDepoisDoResgate(investment: InvestimentoResponseDTO, amount: number): number {
   if (investment.valorAtual <= 0 || amount >= investment.valorAtual) return 0;
   return investment.aportado * ((investment.valorAtual - amount) / investment.valorAtual);
 }
@@ -161,7 +161,7 @@ function erroDoValorPorAcao(valor: string, action: AcaoRegistroInvestimento): st
 function validarPorValor(
   form: FormularioRegistro,
   action: AcaoRegistroInvestimento,
-  investment: InvestimentoDTO | undefined,
+  investment: InvestimentoResponseDTO | undefined,
 ): ErrosCampos<FormularioRegistro> {
   const errors: ErrosCampos<FormularioRegistro> = { valor: erroDoValorPorAcao(form.valor, action) };
 
@@ -220,10 +220,12 @@ function validarPorQuantidade(
 function erroDaData(
   data: string,
   action: AcaoRegistroInvestimento,
-  investment: InvestimentoDTO | undefined,
+  investment: InvestimentoResponseDTO | undefined,
 ): string | undefined {
-  if (!data) return textosDoRegistro(investment !== undefined && ehAcaoPorQuantidade(investment))[action].data;
-  if (data > hojeISO()) return 'A data não pode estar no futuro!';
+  const ausente = textosDoRegistro(investment !== undefined && ehAcaoPorQuantidade(investment))[action].data;
+  const erro = erroData(data, { sujeito: 'A data', ausente, aceitaFuturo: false });
+
+  if (erro) return erro;
   if (investment && data < investment.dataAtualizacao) {
     return `A data não pode ser anterior à última atualização, de ${formatarDataNumerica(investment.dataAtualizacao)}!`;
   }
@@ -233,7 +235,7 @@ function erroDaData(
 export function validarRegistro(
   form: FormularioRegistro,
   action: AcaoRegistroInvestimento,
-  investment: InvestimentoDTO | undefined,
+  investment: InvestimentoResponseDTO | undefined,
 ): ErrosCampos<FormularioRegistro> {
   const errors =
     investment && ehAcaoPorQuantidade(investment)
@@ -258,7 +260,7 @@ function valoresDigitados(form: FormularioRegistro): ValoresDigitados {
 
 function previasPorValor(
   action: AcaoRegistroInvestimento,
-  investment: InvestimentoDTO,
+  investment: InvestimentoResponseDTO,
   valor: number | undefined,
 ): Pick<PreviasRegistro, 'aporte' | 'resgate' | 'saldo'> {
   const positivo = valor !== undefined && valor > 0;
@@ -310,7 +312,7 @@ function previasPorQuantidade(
 export function calcularPrevias(
   form: FormularioRegistro,
   action: AcaoRegistroInvestimento,
-  investment: InvestimentoDTO | undefined,
+  investment: InvestimentoResponseDTO | undefined,
 ): PreviasRegistro {
   const vazias: PreviasRegistro = { aporte: null, resgate: null, saldo: null, compra: null, venda: null, cotacao: null };
   if (!investment) return vazias;
@@ -320,7 +322,7 @@ export function calcularPrevias(
   return { ...vazias, ...previasPorValor(action, investment, digitados.valor) };
 }
 
-function camposOpcionais(conta: ContaDTO | undefined, descricao: string): CamposOpcionais {
+function camposOpcionais(conta: ContaResponseDTO | undefined, descricao: string): CamposOpcionais {
   return {
     ...(conta ? { idConta: conta.id } : {}),
     ...(descricao ? { descricao } : {}),
@@ -345,7 +347,7 @@ function gravarNegociacao(
   }
 
   const fees = interpretarEntradaValor(form.taxas);
-  const payload: SalvarNegociacaoAcaoDTO = {
+  const payload: NegociacaoAcaoRequestDTO = {
     quantidade: Number(form.quantidade),
     precoUnitario: amount,
     ...(fees !== undefined && fees > 0 ? { taxas: fees } : {}),
@@ -356,7 +358,7 @@ function gravarNegociacao(
 }
 
 function gravarPorValor(
-  investment: InvestimentoDTO,
+  investment: InvestimentoResponseDTO,
   form: FormularioRegistro,
   action: AcaoRegistroInvestimento,
   opcionais: CamposOpcionais,
@@ -375,10 +377,10 @@ function gravarPorValor(
 }
 
 export function gravarRegistro(
-  investment: InvestimentoDTO,
+  investment: InvestimentoResponseDTO,
   form: FormularioRegistro,
   action: AcaoRegistroInvestimento,
-  conta: ContaDTO | undefined,
+  conta: ContaResponseDTO | undefined,
   gravadores: GravadoresRegistro,
 ): Promise<boolean> {
   const opcionais = camposOpcionais(conta, form.descricao.trim());

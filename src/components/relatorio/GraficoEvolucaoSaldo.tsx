@@ -4,13 +4,13 @@ import { DicaGrafico } from '@/components/graficos';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
-import type { SaldoDTO } from '@/types';
+import type { SaldoResponseDTO } from '@/types';
 import { eixoDosValores } from '@/utils/eixoGrafico';
 import { formatadorEixoMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import styles from './GraficoRelatorio.module.css';
 
 interface GraficoEvolucaoSaldoProps {
-  dados: SaldoDTO[];
+  dados: SaldoResponseDTO[];
 }
 
 export function GraficoEvolucaoSaldo({ dados }: GraficoEvolucaoSaldoProps) {

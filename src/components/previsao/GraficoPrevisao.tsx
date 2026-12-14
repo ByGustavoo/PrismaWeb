@@ -4,20 +4,20 @@ import { DicaGrafico } from '@/components/graficos';
 import { Painel, CorpoPainel, CabecalhoPainel } from '@/components/ui';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useEhCompacto } from '@/hooks/useConsultaMidia';
-import type { MesPrevisaoDTO } from '@/types';
+import type { MesPrevisaoResponseDTO } from '@/types';
 import { eixoRedondo } from '@/utils/eixoGrafico';
 import type { EixoRedondo } from '@/utils/eixoGrafico';
 import { formatadorEixoMoeda, formatarMoedaCompacta } from '@/utils/formatacao';
 import styles from './GraficoPrevisao.module.css';
 
 interface GraficoPrevisaoProps {
-  dados: MesPrevisaoDTO[];
+  dados: MesPrevisaoResponseDTO[];
 }
 
 const FOLGA_ACIMA_DAS_BARRAS = 1.35;
 const TETO_MINIMO = 100;
 
-function eixoDoFluxo(dados: MesPrevisaoDTO[]): EixoRedondo {
+function eixoDoFluxo(dados: MesPrevisaoResponseDTO[]): EixoRedondo {
   const maior = Math.max(0, ...dados.map((mes) => Math.max(mes.receita, mes.despesa + mes.aportes)));
   return eixoRedondo(0, Math.max(maior * FOLGA_ACIMA_DAS_BARRAS, TETO_MINIMO));
 }

@@ -1,28 +1,28 @@
 import { rotasApi, clienteHttp } from '@/api';
-import type { CompraParceladaDTO, ID, PagamentoParcelaDTO, PlanoCompraParceladaDTO, SalvarCompraParceladaDTO } from '@/types';
+import type { CompraParceladaRequestDTO, CompraParceladaResponseDTO, ID, PagamentoParcelaResponseDTO, PlanoCompraParceladaResponseDTO } from '@/types';
 
 export const compraParceladaService = {
-  listar(idCartao?: ID, signal?: AbortSignal): Promise<PlanoCompraParceladaDTO[]> {
-    return clienteHttp.get<PlanoCompraParceladaDTO[]>(rotasApi.comprasParceladas.listar, {
+  listar(idCartao?: ID, signal?: AbortSignal): Promise<PlanoCompraParceladaResponseDTO[]> {
+    return clienteHttp.get<PlanoCompraParceladaResponseDTO[]>(rotasApi.comprasParceladas.listar, {
       consulta: { idCartao },
       signal,
     });
   },
 
-  criar(payload: SalvarCompraParceladaDTO, signal?: AbortSignal): Promise<CompraParceladaDTO> {
-    return clienteHttp.post<CompraParceladaDTO>(rotasApi.comprasParceladas.criar, payload, { signal });
+  criar(payload: CompraParceladaRequestDTO, signal?: AbortSignal): Promise<CompraParceladaResponseDTO> {
+    return clienteHttp.post<CompraParceladaResponseDTO>(rotasApi.comprasParceladas.criar, payload, { signal });
   },
 
-  atualizar(id: ID, payload: SalvarCompraParceladaDTO, signal?: AbortSignal): Promise<CompraParceladaDTO> {
-    return clienteHttp.put<CompraParceladaDTO>(rotasApi.comprasParceladas.porId(id), payload, { signal });
+  atualizar(id: ID, payload: CompraParceladaRequestDTO, signal?: AbortSignal): Promise<CompraParceladaResponseDTO> {
+    return clienteHttp.put<CompraParceladaResponseDTO>(rotasApi.comprasParceladas.porId(id), payload, { signal });
   },
 
   excluir(id: ID, signal?: AbortSignal): Promise<void> {
     return clienteHttp.delete<void>(rotasApi.comprasParceladas.porId(id), { signal });
   },
 
-  registrarPagamentoParcela(idCompra: ID, numero: number, signal?: AbortSignal): Promise<PagamentoParcelaDTO> {
-    return clienteHttp.post<PagamentoParcelaDTO>(rotasApi.comprasParceladas.pagamentoParcela(idCompra, numero), undefined, {
+  registrarPagamentoParcela(idCompra: ID, numero: number, signal?: AbortSignal): Promise<PagamentoParcelaResponseDTO> {
+    return clienteHttp.post<PagamentoParcelaResponseDTO>(rotasApi.comprasParceladas.pagamentoParcela(idCompra, numero), undefined, {
       signal,
     });
   },

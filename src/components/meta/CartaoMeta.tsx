@@ -4,7 +4,7 @@ import { ExternalLink, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import { DicaAcao, Selo } from '@/components/ui';
 import { LEGENDA_VARIACAO_TOTAL_META, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
-import type { AcompanhamentoMetaDTO } from '@/types';
+import type { AcompanhamentoMetaResponseDTO } from '@/types';
 import { formatarDataNumerica } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { VariacaoPreco } from './VariacaoPreco';
@@ -12,12 +12,12 @@ import { MiniCurvaPreco } from './MiniCurvaPreco';
 import styles from './CartaoMeta.module.css';
 
 interface CartaoMetaProps {
-  acompanhamento: AcompanhamentoMetaDTO;
+  acompanhamento: AcompanhamentoMetaResponseDTO;
   indice: number;
   chamado?: boolean;
-  aoAbrir: (tracking: AcompanhamentoMetaDTO) => void;
-  aoRegistrarPreco: (tracking: AcompanhamentoMetaDTO) => void;
-  aoExcluir: (tracking: AcompanhamentoMetaDTO) => void;
+  aoAbrir: (tracking: AcompanhamentoMetaResponseDTO) => void;
+  aoRegistrarPreco: (tracking: AcompanhamentoMetaResponseDTO) => void;
+  aoExcluir: (tracking: AcompanhamentoMetaResponseDTO) => void;
 }
 
 function dominioDe(url: string): string | null {

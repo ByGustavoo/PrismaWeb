@@ -37,32 +37,18 @@ function obterTokenAutenticacao(): string | null {
   return null;
 }
 
-function mensagensDosCampos(errors: unknown): string | null {
-  if (!Array.isArray(errors)) return null;
-
-  const mensagens = errors
-    .map((item: unknown) =>
-      item && typeof item === 'object' && 'mensagem' in item && typeof item.mensagem === 'string' ? item.mensagem : '',
-    )
-    .filter((mensagem) => mensagem !== '');
-
-  return mensagens.length > 0 ? mensagens.join(' ') : null;
-}
-
 async function interpretarErro(response: Response): Promise<ErroApi> {
   let message = `Falha na requisição (${response.status})`;
   let code = 'erro_http';
-  let details: unknown;
 
   try {
     const body = (await response.json()) as Partial<ErrorResponseDTO>;
-    message = mensagensDosCampos(body.errors) ?? body.detail ?? body.title ?? message;
+    message = body.detail ?? body.title ?? message;
     code = body.type ?? code;
-    details = body.errors;
   } catch {
   }
 
-  return new ErroApi(message, response.status, code, details);
+  return new ErroApi(message, response.status, code);
 }
 
 function criarCancelamento(signalExterno?: AbortSignal): Cancelamento {

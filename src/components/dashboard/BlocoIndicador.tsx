@@ -1,14 +1,14 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ValorMonetario, IndicadorVariacao, tomDaVariacao } from '@/components/comum';
-import type { Tendencia, VariacaoDTO } from '@/types';
+import type { Tendencia, VariacaoResponseDTO } from '@/types';
 import styles from './BlocoIndicador.module.css';
 
 interface BlocoIndicadorProps {
   rotulo: string;
   valor: number;
   icone: LucideIcon;
-  variacao?: VariacaoDTO;
+  variacao?: VariacaoResponseDTO;
   legendaVariacao?: string;
   sentidoFavoravel?: Exclude<Tendencia, 'ESTAVEL'>;
   iconeSegueVariacao?: boolean;

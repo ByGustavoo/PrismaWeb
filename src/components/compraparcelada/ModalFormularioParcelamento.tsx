@@ -7,10 +7,10 @@ import type { CartaoCredito } from '@/constants/cartao/cartao';
 import { limitesTexto } from '@/constants/validacao';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import type { ErrosCampos } from '@/hooks/useValidacaoFormulario';
-import type { CartaoDTO, CategoriaDTO, CompraParceladaDTO, Opcao, SalvarCompraParceladaDTO } from '@/types';
+import type { CartaoResponseDTO, CategoriaResponseDTO, CompraParceladaRequestDTO, CompraParceladaResponseDTO, Opcao } from '@/types';
 import { deslocarChaveMes, hojeISO } from '@/utils/data';
 import { capitalizar, formatarRotuloMes, formatarMesCurto, interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
-import { erroValor, erroTexto } from '@/utils/validacao';
+import { erroData, erroTexto, erroValor } from '@/utils/validacao';
 import styles from './FormularioParcelamento.module.css';
 
 export interface CompraInicial {
@@ -22,12 +22,12 @@ export interface CompraInicial {
 
 interface ModalFormularioParcelamentoProps {
   aberto: boolean;
-  compra: CompraParceladaDTO | null;
+  compra: CompraParceladaResponseDTO | null;
   inicial?: CompraInicial | null;
-  cartoes: CartaoDTO[];
-  categorias: CategoriaDTO[];
+  cartoes: CartaoResponseDTO[];
+  categorias: CategoriaResponseDTO[];
   salvando: boolean;
-  aoEnviar: (payload: SalvarCompraParceladaDTO) => void;
+  aoEnviar: (payload: CompraParceladaRequestDTO) => void;
   aoFechar: () => void;
 }
 
@@ -49,7 +49,7 @@ function opcoesParcelas(current: number | undefined): Opcao[] {
   return counts.map((count) => ({ valor: String(count), rotulo: rotuloQuantidadeParcelas(count) }));
 }
 
-function estadoInicial(purchase: CompraParceladaDTO | null, inicial: CompraInicial | null): EstadoFormulario {
+function estadoInicial(purchase: CompraParceladaResponseDTO | null, inicial: CompraInicial | null): EstadoFormulario {
   return {
     descricao: purchase?.descricao ?? inicial?.descricao ?? '',
     valorTotal: purchase ? paraEntradaValor(purchase.valorTotal) : (inicial?.valorTotal ?? ''),
@@ -86,13 +86,12 @@ function errosDosValores(form: EstadoFormulario): ErrosCampos<EstadoFormulario> 
 }
 
 function errosDasEscolhas(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
-  const errors: ErrosCampos<EstadoFormulario> = {};
+  const errors: ErrosCampos<EstadoFormulario> = {
+    dataCompra: erroData(form.dataCompra, { sujeito: 'A data da compra', ausente: 'Informe a data da compra!', aceitaFuturo: true }),
+  };
 
   if (!form.idCartao) {
     errors.idCartao = 'Escolha o cartão de crédito da compra!';
-  }
-  if (!form.dataCompra) {
-    errors.dataCompra = 'Informe a data da compra!';
   }
   if (form.dataCompra && form.primeiroMes && form.primeiroMes < form.dataCompra.slice(0, 7)) {
     errors.primeiroMes = 'A primeira parcela não pode cair antes do mês da compra!';
@@ -111,7 +110,7 @@ function opcoesDeCartao(creditCards: CartaoCredito[], idCartaoAtual: string | un
     .map((card) => ({ valor: card.id, rotulo: card.nome }));
 }
 
-function opcoesDeCategoria(categorias: CategoriaDTO[]): Opcao[] {
+function opcoesDeCategoria(categorias: CategoriaResponseDTO[]): Opcao[] {
   return categorias.filter((item) => item.tipo === 'DESPESA').map((item) => ({ valor: item.id, rotulo: item.nome }));
 }
 
@@ -125,7 +124,7 @@ function opcoesDoPrimeiroMes(suggestedMonth: string, purchaseMonth: string): Opc
   });
 }
 
-function paraPayload(form: EstadoFormulario, parcelas: number, primeiroMes: string): SalvarCompraParceladaDTO {
+function paraPayload(form: EstadoFormulario, parcelas: number, primeiroMes: string): CompraParceladaRequestDTO {
   return {
     descricao: form.descricao,
     valorTotal: interpretarEntradaValor(form.valorTotal) ?? 0,
