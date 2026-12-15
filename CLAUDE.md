@@ -84,7 +84,7 @@ graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso c
 (`components/simulacao/lugarDoRotulo.test.ts`) os trechos e textos de "Livre para gastar"
 (`components/dashboard/contaDoLivre.test.ts`), a conta do limite de gastos
 (`components/limitegasto/calculoLimite.test.ts`), os passos da barra de arrastar
-(`components/ui/passosDaBarra.test.ts`) e os textos, o dia em destaque e as semanas da Agenda
+(`components/ui/passosDaBarra.test.ts`) e os textos, o dia em destaque, as semanas, as cores e o percentual da Agenda
 (`components/agenda/leitura.test.ts`). A CI ainda nao
 roda `npm test`.
 
@@ -1141,9 +1141,14 @@ cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura
   resposta e quatro numeros no topo, e a direita um painel fixo no dia mais apertado. Recusados: o painel que trocava
   de dia ao clicar, o grafico do mes na largura toda com cartoes de semana, a lista como extrato, o calendario na
   largura toda com balao e o grafico pequeno no painel.
-- **Clicar num dia abre o `ModalDoDia`** (pedido do usuario): quanto havia no comeco, cada movimento e quanto sobrou.
-  As setas passam de dia sem fechar (`acoes` do `Modal`, ao lado do X) e a altura minima do conteudo segura o modal
-  no lugar. Cada movimento leva a origem (`rota`), se a tela dela nao estiver oculta.
+- **Clicar num dia abre o `ModalDoDia`** (pedido do usuario), uma linha do tempo (a "ideia 9", mistura de duas entre dez
+  imagens): um ponto com quanto havia no comeco, um no por movimento com "Fica R$ X" embaixo do valor e um ponto com
+  quanto sobrou. A cor conta o que o movimento e (`tomDoEvento`): verde entra, vermelho sai e amarelo esta pendente ou
+  atrasado (inclusive dinheiro a receber), no icone, no valor e numa legenda no rodape; atrasado deixou de ser vermelho.
+  Cada no e um link com a seta para a origem (`rota`), se a tela dela nao estiver oculta. Dia vazio mostra a linha
+  tracejada. As setas do cabecalho passam de dia sem fechar (`acoes` do `Modal`, ao lado do X) e a altura minima do
+  conteudo segura o modal no lugar. Recusados: as linhas de "Começou"/"Terminou" dentro do respiro do modal ("muito
+  simples"), as linhas de ponta a ponta, os tres numeros no topo e o antes e depois com seta.
 - **Os numeros do topo contam so o que falta** ("Você tem hoje", "Ainda vai receber", "Ainda vai pagar", "Sobra no fim
   do mês"), e a conta fecha. "Entra no mês" e "Sai no mês" foram recusados. Em mes passado e futuro eles contam o
   mes inteiro, no tempo do verbo certo.
@@ -1154,7 +1159,10 @@ cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura
   e nao o pior. No mes corrente so contam os dias de hoje em diante.
 - **O bloco de baixo do painel e "O que mais pesa ate o dia 31"** (escolha do usuario entre cinco imagens): as
   maiores saidas de hoje ate o fim do mes, da maior para a menor, com o total no titulo e "Outras N" com o que nao
-  coube. Em mes fechado, "O que mais pesou em Novembro". Recusados: "Outros dias de menor saldo" (com o saldo folgado
+  coube. Em mes fechado, "O que mais pesou em Novembro". **Uma barra so, dividida em cores, fica embaixo do titulo**, e
+  cada conta tem a cor dela e o percentual do total num selo azul antes do valor (`parteDoTotal`; "Outras" em cinza); a
+  "ideia 10", mistura de duas. Antes cada conta tinha a propria barra medida pela maior, e nao dava para saber onde ela
+  comecava e terminava; recusados tambem a barra como parte do total, a regua com escala e o percentual sem barra. Recusados: "Outros dias de menor saldo" (com o saldo folgado
   as barras ficavam iguais e so repetiam o calendario), a linha do saldo, a diferenca para o pior dia, o menor saldo
   de cada semana e a folga.
 - **O painel nao deixa espaco sobrando** (pedido do usuario): a lista de "O que mais pesa" e de "Depois disso" e
@@ -1162,7 +1170,8 @@ cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura
   conta as linhas que ficaram na primeira coluna, e "Outras N" soma o resto. O bloco de contas fica com a sobra;
   com menos de 380px para os dois, "Depois disso" mostra um item so, e com menos de 244px ele some. Cada conta
   tem ao menos 48px de altura (42px em janela baixa), pedido do usuario: com 37px ficava tudo junto, e a sobra
-  vira respiro entre as linhas. Para o nome caber, o painel tem 452px a partir de 1600px de janela (era 392px) e o
+  vira respiro entre as linhas; a barra de cima tem 8px e a linha de "Outras" nao tem respiro, senao a quinta conta nao
+  cabia a 1920x959. Para o nome caber, o painel tem 452px a partir de 1600px de janela (era 392px) e o
   nome fica com 1,5 parte da linha contra 1 da barra; recusados a barra embaixo do valor, a barra no fundo da linha
   e tirar a caixa cinza dos blocos.
 - **A celula se arruma pelo proprio tamanho** (container `dia`, com `container-type: size`): baixa, troca os nomes por

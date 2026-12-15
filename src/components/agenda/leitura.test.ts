@@ -7,11 +7,14 @@ import {
   movimentosSeguintes,
   nomeCurto,
   numerosDoMes,
+  parteDoTotal,
   quandoCai,
   respostaDoMes,
+  saldosDepoisDeCada,
   semanasDoMes,
   situacaoCurta,
   tituloDasSaidas,
+  tomDoEvento,
 } from './leitura';
 
 function evento(parcial: Partial<EventoAgendaResponseDTO>): EventoAgendaResponseDTO {
@@ -173,5 +176,26 @@ describe('movimentosSeguintes e quandoCai', () => {
     expect(quandoCai('2026-12-22', '2026-12-14')).toBe('Daqui a 8 dias');
     expect(quandoCai('2026-12-10', '2026-12-14')).toBe('Há 4 dias');
     expect(quandoCai('2026-12-15', '2026-12-14')).toBe('Amanhã');
+  });
+});
+
+describe('modal do dia e peso das contas', () => {
+  it('pinta de amarelo o que está pendente ou atrasado, e o resto pelo sentido do dinheiro', () => {
+    expect(tomDoEvento(evento({ situacao: 'PENDENTE' }))).toBe('pendente');
+    expect(tomDoEvento(evento({ situacao: 'ATRASADO' }))).toBe('pendente');
+    expect(tomDoEvento(evento({ tipo: 'RECEITA', valor: 430, situacao: 'PENDENTE' }))).toBe('pendente');
+    expect(tomDoEvento(evento({ tipo: 'RECEITA', valor: 6200, situacao: 'PAGO' }))).toBe('entrada');
+    expect(tomDoEvento(evento({ situacao: 'AGENDADO' }))).toBe('saida');
+  });
+
+  it('diz quanto fica depois de cada movimento', () => {
+    const dia = { data: '2026-12-19', saldoInicial: 1000, saldoFinal: 1250, eventos: [evento({ valor: 430 }), evento({ valor: -180 })] };
+    expect(saldosDepoisDeCada(dia)).toEqual([1430, 1250]);
+  });
+
+  it('escreve a parte do total arredondada', () => {
+    expect(parteDoTotal(1280, 2874.3)).toBe('45%');
+    expect(parteDoTotal(10, 2874.3)).toBe('<1%');
+    expect(parteDoTotal(0, 0)).toBe('0%');
   });
 });

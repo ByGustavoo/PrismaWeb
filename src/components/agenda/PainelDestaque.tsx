@@ -3,10 +3,11 @@ import type { CSSProperties } from 'react';
 import { Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ValorMonetario } from '@/components/comum';
+import { corDaPaleta } from '@/constants/cores';
 import { Botao, Painel, Selo } from '@/components/ui';
 import { useTelas } from '@/providers/ProvedorTelas';
 import { caminhos } from '@/routes/caminhos';
-import type { AgendaResponseDTO, DiaAgendaResponseDTO } from '@/types';
+import type { AgendaResponseDTO, DiaAgendaResponseDTO, TokenCor } from '@/types';
 import { formatarDiaDaSemana } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { tomDaSituacao } from './aparencia';
@@ -18,6 +19,7 @@ import {
   nomeCurto,
   nomeDoDia,
   numeroDoDia,
+  parteDoTotal,
   quandoCai,
   rotuloDoDestaque,
   situacaoCurta,
@@ -35,6 +37,11 @@ interface PainelDestaqueProps {
 const EVENTOS_NO_PAINEL = 3;
 const SEGUINTES_NO_PAINEL = 4;
 const SAIDAS_NO_PAINEL = 6;
+const CORES_DAS_SAIDAS: TokenCor[] = [1, 15, 16, 7, 12, 5];
+
+function corDaSaida(posicao: number): string {
+  return corDaPaleta(CORES_DAS_SAIDAS[posicao % CORES_DAS_SAIDAS.length] ?? 1);
+}
 
 function useQuantosCabem(chave: string) {
   const listaRef = useRef<HTMLUListElement>(null);
@@ -85,8 +92,7 @@ function OQueMaisPesa({ agenda }: { agenda: AgendaResponseDTO }) {
   const { listaRef, quantos } = useQuantosCabem(`${agenda.mes}-${mostrados.length}-${total}`);
   if (itens.length === 0) return null;
 
-  const maior = -(itens[0]?.evento.valor ?? 0);
-  const visiveis = itens.slice(0, quantos ?? mostrados.length);
+  const visiveis = mostrados.slice(0, quantos ?? mostrados.length);
   const outras = itens.slice(visiveis.length);
   const valorDasOutras = -outras.reduce((soma, item) => soma + item.evento.valor, 0);
 
@@ -96,15 +102,29 @@ function OQueMaisPesa({ agenda }: { agenda: AgendaResponseDTO }) {
         <span>{tituloDasSaidas(agenda)}</span>
         <ValorMonetario className={styles.weightTotal} valor={total} />
       </h4>
+      <span className={styles.stack} aria-hidden="true">
+        {visiveis.map(({ evento }, indice) => (
+          <span
+            key={indice}
+            className={styles.slice}
+            style={{ '--parte': -evento.valor / total, '--cor': corDaSaida(indice) } as CSSProperties}
+          />
+        ))}
+        {valorDasOutras > 0 ? (
+          <span className={juntarClasses(styles.slice, styles.restSlice)} style={{ '--parte': valorDasOutras / total } as CSSProperties} />
+        ) : null}
+      </span>
       <ul ref={listaRef} className={styles.weights}>
         {mostrados.map(({ data, evento }, indice) => (
           <li key={indice} className={styles.weight}>
+            <span className={styles.swatch} style={{ '--cor': corDaSaida(indice) } as CSSProperties} aria-hidden="true" />
             <span className={styles.weightName}>
               <span className={styles.weightLabel}>{nomeCurto(evento)}</span>
               <span className={styles.weightDay}>Dia {numeroDoDia(data)}</span>
             </span>
-            <span className={styles.track} aria-hidden="true">
-              <span className={styles.fill} style={{ '--proporcao': -evento.valor / maior } as CSSProperties} />
+            <span className={styles.share}>
+              {parteDoTotal(-evento.valor, total)}
+              <span className="visually-hidden"> do total</span>
             </span>
             <ValorMonetario className={styles.weightValue} valor={-evento.valor} />
           </li>
@@ -112,7 +132,12 @@ function OQueMaisPesa({ agenda }: { agenda: AgendaResponseDTO }) {
       </ul>
       {outras.length > 0 ? (
         <p className={styles.others}>
+          <span className={juntarClasses(styles.swatch, styles.restSwatch)} aria-hidden="true" />
           <span>{outras.length === 1 ? 'Outra 1' : `Outras ${outras.length}`}</span>
+          <span className={juntarClasses(styles.share, styles.restShare)}>
+            {parteDoTotal(valorDasOutras, total)}
+            <span className="visually-hidden"> do total</span>
+          </span>
           <ValorMonetario className={styles.weightValue} valor={valorDasOutras} tom="muted" />
         </p>
       ) : null}

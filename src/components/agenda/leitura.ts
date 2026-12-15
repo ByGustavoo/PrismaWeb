@@ -4,6 +4,8 @@ import { formatarDiaDaSemana, formatarDiaEMes, formatarMoeda, formatarNomeMes } 
 
 type MomentoDoMes = 'passado' | 'atual' | 'futuro';
 
+export type TomDoEvento = 'entrada' | 'saida' | 'pendente';
+
 interface NumeroDoMes {
   rotulo: string;
   valor: number;
@@ -117,6 +119,24 @@ export function maioresSaidas(agenda: AgendaResponseDTO): MaioresSaidas {
     .sort((a, b) => a.evento.valor - b.evento.valor);
 
   return { total: -itens.reduce((soma, item) => soma + item.evento.valor, 0), itens };
+}
+
+export function parteDoTotal(valor: number, total: number): string {
+  const percentual = total > 0 ? Math.round((valor / total) * 100) : 0;
+  return percentual === 0 && valor > 0 ? '<1%' : `${percentual}%`;
+}
+
+export function tomDoEvento(evento: EventoAgendaResponseDTO): TomDoEvento {
+  if (evento.situacao === 'PENDENTE' || evento.situacao === 'ATRASADO') return 'pendente';
+  return evento.valor > 0 ? 'entrada' : 'saida';
+}
+
+export function saldosDepoisDeCada(dia: DiaAgendaResponseDTO): number[] {
+  let saldo = dia.saldoInicial;
+  return dia.eventos.map((evento) => {
+    saldo += evento.valor;
+    return saldo;
+  });
 }
 
 export function tituloDasSaidas(agenda: AgendaResponseDTO): string {
