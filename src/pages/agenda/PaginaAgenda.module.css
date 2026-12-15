@@ -72,7 +72,7 @@
 
 @media (min-width: 1600px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) 392px;
+    grid-template-columns: minmax(0, 1fr) 452px;
   }
 }
 

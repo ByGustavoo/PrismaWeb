@@ -138,7 +138,7 @@
 
 .weight {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(24px, 1fr) auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(24px, 1fr) auto;
   gap: var(--space-3);
   align-items: center;
   padding-block: 3px;
@@ -240,7 +240,7 @@
 
   .weightBlock {
     flex: 1 1 0;
-    min-height: 116px;
+    min-height: 124px;
     overflow: hidden;
   }
 
@@ -268,6 +268,10 @@
   .next > li {
     display: flex;
   }
+
+  .weight {
+    min-height: 48px;
+  }
 }
 
 @container blocos (max-height: 380px) {
@@ -276,7 +280,7 @@
   }
 }
 
-@container blocos (max-height: 224px) {
+@container blocos (max-height: 244px) {
   .nextBlock {
     display: none;
   }
@@ -322,5 +326,9 @@
 
   .weightBlock {
     min-height: 108px;
+  }
+
+  .weight {
+    min-height: 42px;
   }
 }

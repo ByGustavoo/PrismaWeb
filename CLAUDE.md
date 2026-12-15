@@ -1160,7 +1160,11 @@ cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura
 - **O painel nao deixa espaco sobrando** (pedido do usuario): a lista de "O que mais pesa" e de "Depois disso" e
   `flex` em coluna com `wrap` e `overflow: hidden`, e o que nao cabe vai para uma coluna cortada. `useQuantosCabem`
   conta as linhas que ficaram na primeira coluna, e "Outras N" soma o resto. O bloco de contas fica com a sobra;
-  com menos de 380px para os dois, "Depois disso" mostra um item so, e com menos de 224px ele some.
+  com menos de 380px para os dois, "Depois disso" mostra um item so, e com menos de 244px ele some. Cada conta
+  tem ao menos 48px de altura (42px em janela baixa), pedido do usuario: com 37px ficava tudo junto, e a sobra
+  vira respiro entre as linhas. Para o nome caber, o painel tem 452px a partir de 1600px de janela (era 392px) e o
+  nome fica com 1,5 parte da linha contra 1 da barra; recusados a barra embaixo do valor, a barra no fundo da linha
+  e tirar a caixa cinza dos blocos.
 - **A celula se arruma pelo proprio tamanho** (container `dia`, com `container-type: size`): baixa, troca os nomes por
   "3 movimentos" e poe numero e saldo numa linha; estreita, perde o "R$". Assim a tela cabe sem rolagem a partir de
   1100px, inclusive em mes de seis semanas. Abaixo de 900px vira lista, so com os dias que tem movimento, e os que ja
