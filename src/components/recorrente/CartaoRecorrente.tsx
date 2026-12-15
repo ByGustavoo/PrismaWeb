@@ -180,6 +180,8 @@ function CorpoDaAssinatura({ recorrente, aoAlternar, aoLigarLancamento }: AcoesD
             valores={historico.cobrancas.map((cobranca) => cobranca.valor)}
             tendencia={historico.tendencia}
             media={historico.valorMedio}
+            nomeDoPrimeiro="Primeira"
+            contagem={`${historico.quantidade} cobranças`}
             inicio={formatarDataNumerica(primeira.data)}
             fim={formatarDataNumerica(ultima.data)}
             degrau

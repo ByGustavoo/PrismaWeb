@@ -28,10 +28,6 @@
   }
 }
 
-.archived {
-  background-color: var(--surface-muted);
-}
-
 .called {
   border-color: var(--accent);
   box-shadow: var(--shadow-accent);
@@ -155,9 +151,111 @@
   color: var(--text-subtle);
 }
 
-.firstOnly {
+.history {
+  --fundo-do-historico: var(--surface-muted);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 140px;
+  margin-top: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--fundo-do-historico);
+}
+
+.historyTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.historyList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyList li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 24px;
+}
+
+.historyList li::before {
+  position: absolute;
+  top: 50%;
+  bottom: 0;
+  left: 3px;
+  border-left: 2px solid var(--border-strong);
+  content: '';
+}
+
+.historyList li.historyNext::before {
+  top: 0;
+  bottom: 50%;
+  border-left-style: dashed;
+}
+
+.historyDot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+}
+
+.historyNext .historyDot {
+  border-color: var(--text-subtle);
+  background-color: var(--fundo-do-historico);
+}
+
+.historyDate {
+  flex: 1;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.historyNext {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.historyNext .historyDate {
+  font-weight: 400;
+  color: var(--text-subtle);
+}
+
+.historyFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
   font-size: var(--fs-xs);
   color: var(--text-subtle);
+}
+
+.historyButton {
+  pointer-events: auto;
+  white-space: nowrap;
 }
 
 .curve {

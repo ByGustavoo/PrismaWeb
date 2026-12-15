@@ -78,7 +78,6 @@
 
 .marker {
   display: inline-block;
-  vertical-align: 1px;
   width: 8px;
   height: 8px;
   margin-right: var(--space-2);
@@ -310,29 +309,50 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  justify-content: space-around;
-  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .upcomingList li {
+  position: relative;
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--space-3);
+  min-height: 24px;
+}
+
+.upcomingList li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background-color: var(--border-strong);
+  content: '';
+}
+
+.upcomingList li:first-child::before {
+  top: calc(50% + 4px);
+}
+
+.upcomingList li:last-child::before {
+  bottom: 50%;
 }
 
 .upcomingDot {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   width: 8px;
   height: 8px;
   border: 2px solid var(--text-subtle);
   border-radius: var(--radius-pill);
+  background-color: var(--surface-muted);
 }
 
 .upcomingList li:first-child .upcomingDot {
-  position: relative;
   border-color: var(--accent);
   background-color: var(--accent);
   animation: piscarProxima 1800ms var(--ease-out) infinite;

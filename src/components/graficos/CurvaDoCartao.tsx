@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { ValorMonetario } from '@/components/comum/ValorMonetario';
 import type { Tendencia } from '@/types';
-import { formatarMoeda } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { geometriaDaCurva } from './geometriaDaCurva';
 import styles from './CurvaDoCartao.module.css';
@@ -12,15 +12,13 @@ interface CurvaDoCartaoProps {
   inicio: string;
   fim: string;
   media?: number;
+  nomeDoPrimeiro: string;
+  contagem: string;
   degrau?: boolean;
   className?: string;
 }
 
 const ALTURA = 84;
-const DISTANCIA_DO_ROTULO = 8;
-const TOPO_DO_ROTULO = 11;
-const ALTURA_DO_ROTULO_DA_MEDIA = 13;
-const RECUO_DO_ROTULO_DA_MEDIA = 12;
 
 const classeDaTendencia: Record<Tendencia, string> = {
   ALTA: 'up',
@@ -44,13 +42,14 @@ function useLargura(ref: RefObject<HTMLDivElement>): number {
   return largura;
 }
 
-export function CurvaDoCartao({ valores, tendencia, inicio, fim, media, degrau = false, className }: CurvaDoCartaoProps) {
+export function CurvaDoCartao({ valores, tendencia, inicio, fim, media, nomeDoPrimeiro, contagem, degrau = false, className }: CurvaDoCartaoProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const largura = useLargura(areaRef);
   const gradiente = useId();
   const curva = geometriaDaCurva(valores, { largura, altura: ALTURA, degrau, ...(media !== undefined ? { media } : {}) });
   const unico = valores.length === 1;
   const primeiroValor = valores[0];
+  const ultimoValor = valores[valores.length - 1];
 
   return (
     <div className={juntarClasses(styles.curva, styles[classeDaTendencia[tendencia]], className)} aria-hidden="true">
@@ -71,17 +70,7 @@ export function CurvaDoCartao({ valores, tendencia, inicio, fim, media, degrau =
             )}
 
             {curva.mediaY !== null && media !== undefined ? (
-              <g>
-                <line className={styles.media} x1={4} x2={largura - 4} y1={curva.mediaY} y2={curva.mediaY} />
-                <text
-                  className={styles.rotuloMedia}
-                  x={largura - RECUO_DO_ROTULO_DA_MEDIA}
-                  y={curva.ultimo.y < curva.mediaY ? curva.mediaY + ALTURA_DO_ROTULO_DA_MEDIA : curva.mediaY - 5}
-                  textAnchor="end"
-                >
-                  Média {formatarMoeda(media)}
-                </text>
-              </g>
+              <line className={styles.media} x1={4} x2={largura - 4} y1={curva.mediaY} y2={curva.mediaY} />
             ) : null}
 
             {unico ? null : <path className={styles.linha} d={curva.linha} />}
@@ -92,20 +81,43 @@ export function CurvaDoCartao({ valores, tendencia, inicio, fim, media, degrau =
 
             <circle className={styles.halo} cx={curva.ultimo.x} cy={curva.ultimo.y} r={7} />
             <circle className={styles.cabeca} cx={curva.ultimo.x} cy={curva.ultimo.y} r={4} />
-
-            {unico || primeiroValor === undefined ? null : (
-              <text className={styles.rotulo} x={curva.primeiro.x} y={Math.max(TOPO_DO_ROTULO, curva.primeiro.y - DISTANCIA_DO_ROTULO)}>
-                {formatarMoeda(primeiroValor)}
-              </text>
-            )}
           </svg>
         ) : null}
       </div>
 
-      <div className={styles.eixo}>
-        <span className="tabular">{inicio}</span>
-        {unico ? null : <span className="tabular">{fim}</span>}
-      </div>
+      {unico || primeiroValor === undefined || ultimoValor === undefined ? (
+        <div className={styles.eixo}>
+          <span className="tabular">{inicio}</span>
+        </div>
+      ) : (
+        <div className={styles.regua} data-com-media={media !== undefined}>
+          <Marco amostra={<span className={styles.amostraLinha} />} nome={nomeDoPrimeiro} valor={primeiroValor} legenda={inicio} />
+          {media !== undefined ? (
+            <Marco amostra={<span className={styles.amostraMedia} />} nome="Média" valor={media} legenda={contagem} />
+          ) : null}
+          <Marco amostra={<span className={styles.amostraPonto} />} nome="Mais recente" valor={ultimoValor} legenda={fim} />
+        </div>
+      )}
     </div>
+  );
+}
+
+interface MarcoProps {
+  amostra: ReactNode;
+  nome: string;
+  valor: number;
+  legenda: string;
+}
+
+function Marco({ amostra, nome, valor, legenda }: MarcoProps) {
+  return (
+    <span className={styles.marco}>
+      <span className={styles.nome}>
+        {amostra}
+        {nome}
+      </span>
+      <ValorMonetario valor={valor} tamanho="sm" className={styles.valor} />
+      <span className="tabular">{legenda}</span>
+    </span>
   );
 }
