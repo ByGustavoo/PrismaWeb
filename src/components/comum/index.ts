@@ -9,3 +9,4 @@ export { ResultadoFiltros } from './ResultadoFiltros';
 export { HistoricoMovimentacoes } from './HistoricoMovimentacoes';
 export type { ChegadaMovimentacao, ItemMovimentacao } from './HistoricoMovimentacoes';
 export { VooMovimentacao, DURACAO_VOO_MOVIMENTACAO_MS } from './VooMovimentacao';
+export { NavegadorMes } from './NavegadorMes';

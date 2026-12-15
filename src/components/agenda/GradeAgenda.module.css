@@ -1,0 +1,309 @@
+.calendar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.weekdays,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekdays {
+  margin-bottom: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.weekdays span {
+  padding-left: 10px;
+}
+
+.weeks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.week {
+  flex: 1 1 0;
+  min-height: 96px;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  animation: chegarDoDia 380ms var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--ordem, 0) * 16ms);
+}
+
+.cell:has([data-destaque])::after {
+  --cor-do-anel: var(--positive);
+
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  content: '';
+  animation: acenderDestaque 900ms var(--ease-out) backwards;
+  animation-delay: calc(500ms + var(--ordem, 0) * 16ms);
+}
+
+.cell:has([data-destaque='APERTADO'])::after {
+  --cor-do-anel: var(--warning-graphic);
+}
+
+.cell:has([data-destaque='NEGATIVO'])::after {
+  --cor-do-anel: var(--negative);
+}
+
+.day {
+  container: dia / size;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--surface-muted);
+  text-align: left;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.day:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.past {
+  border-color: var(--border);
+  background-color: transparent;
+}
+
+.today {
+  border-color: var(--accent);
+}
+
+.day[data-origem-ativa] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.day[data-destaque='TRANQUILO'] {
+  border-color: var(--positive);
+}
+
+.day[data-destaque='APERTADO'] {
+  border-color: var(--warning-graphic);
+  background-color: var(--warning-soft);
+  box-shadow: 0 0 0 1px var(--warning-graphic);
+}
+
+.day[data-destaque='NEGATIVO'] {
+  border-color: var(--negative);
+  background-color: var(--negative-soft);
+  box-shadow: 0 0 0 1px var(--negative);
+}
+
+.day[data-destaque]:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+@media (hover: hover) {
+  .day:hover:not([data-destaque]) {
+    border-color: var(--accent);
+  }
+}
+
+@media (hover: none) {
+  .day:active:not([data-destaque]) {
+    border-color: var(--accent);
+  }
+}
+
+.top {
+  position: absolute;
+  inset: 7px 8px auto 9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+
+.numeral {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.todayTag {
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.balance {
+  flex-basis: 100%;
+  font-size: clamp(0.6875rem, 11.5cqw, 0.875rem);
+  line-height: 20px;
+}
+
+.events,
+.summary {
+  position: absolute;
+  inset: auto 8px 8px 9px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.event,
+.summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary {
+  display: none;
+}
+
+.event.income,
+.summary.income {
+  color: var(--positive);
+}
+
+.past .numeral,
+.past .balance,
+.past .event:not(.income),
+.past .summary:not(.income),
+.quiet .balance {
+  color: var(--text-subtle);
+}
+
+.quiet .balance {
+  font-weight: 500;
+}
+
+.negative .balance,
+.day[data-destaque='NEGATIVO'] .numeral {
+  color: var(--negative);
+}
+
+.day[data-destaque='APERTADO'] .numeral,
+.day[data-destaque='APERTADO'] .balance {
+  color: var(--warning);
+}
+
+.day[data-destaque='APERTADO'] .event:not(.income),
+.day[data-destaque='NEGATIVO'] .event:not(.income) {
+  color: var(--text);
+}
+
+@container dia (max-height: 87px) {
+  .events {
+    display: none;
+  }
+
+  .summary {
+    display: block;
+    bottom: 6px;
+  }
+}
+
+@container dia (max-height: 68px) {
+  .top {
+    top: 4px;
+  }
+
+  .top:not(:has(.todayTag)) {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .balance {
+    flex-basis: auto;
+    font-size: clamp(0.6875rem, 11cqw, 0.8125rem);
+    line-height: 18px;
+  }
+
+  .balance > :first-child,
+  .todayTag {
+    display: none;
+  }
+
+  .top {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .summary {
+    bottom: 3px;
+    font-size: var(--fs-2xs);
+  }
+}
+
+@container dia (max-width: 86px) {
+  .top,
+  .events,
+  .summary {
+    right: 5px;
+    left: 6px;
+  }
+
+  .balance > :first-child {
+    display: none;
+  }
+}
+
+@container dia (max-width: 74px) {
+  .top {
+    column-gap: 3px;
+  }
+
+  .todayTag {
+    padding-inline: 3px;
+  }
+}
+
+@keyframes chegarDoDia {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes acenderDestaque {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cor-do-anel) 55%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@media (min-width: 1100px) {
+  .week {
+    min-height: 44px;
+  }
+}

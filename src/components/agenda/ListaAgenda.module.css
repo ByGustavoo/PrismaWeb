@@ -1,0 +1,128 @@
+.toggle {
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-muted);
+  text-align: left;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.day:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.past {
+  border-color: var(--border);
+  background-color: transparent;
+}
+
+.day[data-destaque='TRANQUILO'] {
+  border-color: var(--positive);
+}
+
+.day[data-destaque='APERTADO'] {
+  border-color: var(--warning-graphic);
+  background-color: var(--warning-soft);
+}
+
+.day[data-destaque='NEGATIVO'] {
+  border-color: var(--negative);
+  background-color: var(--negative-soft);
+}
+
+@media (hover: hover) {
+  .day:hover:not([data-destaque]) {
+    border-color: var(--accent);
+  }
+}
+
+@media (hover: none) {
+  .day:active:not([data-destaque]) {
+    border-color: var(--accent);
+  }
+}
+
+.date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.numeral {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.weekday {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.event,
+.balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.balance {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.balanceValue {
+  font-size: var(--fs-base);
+}
+
+.day[data-destaque='APERTADO'] .balance,
+.day[data-destaque='APERTADO'] .balanceValue {
+  color: var(--warning);
+}
+
+.day[data-destaque='NEGATIVO'] .balance {
+  color: var(--negative);
+}

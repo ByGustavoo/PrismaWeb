@@ -8,6 +8,7 @@ export type Tela =
   | 'FATURAS'
   | 'PARCELAMENTOS'
   | 'METAS'
+  | 'AGENDA'
   | 'ORCAMENTO'
   | 'PREVISAO'
   | 'SIMULACAO_COMPRA'

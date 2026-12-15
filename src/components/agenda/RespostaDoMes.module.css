@@ -1,0 +1,127 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.answer,
+.number {
+  animation: chegarDaEsquerda 420ms var(--ease-out) backwards;
+  animation-delay: calc(var(--ordem, 0) * 60ms);
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--positive);
+  background-color: var(--positive-soft);
+}
+
+.icon[data-situacao='APERTADO'] {
+  color: var(--warning);
+  background-color: var(--warning-soft);
+}
+
+.icon[data-situacao='NEGATIVO'] {
+  color: var(--negative);
+  background-color: var(--negative-soft);
+}
+
+.title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--space-3) 0;
+  width: 100%;
+  margin: 0;
+}
+
+.number {
+  min-width: 0;
+}
+
+.number:nth-child(even) {
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.number dt {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.number dd {
+  margin: 0;
+}
+
+.value {
+  font-size: var(--fs-base);
+}
+
+@container painel (min-width: 460px) {
+  .numbers {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+  }
+
+  .number + .number {
+    padding-left: 14px;
+    border-left: 1px solid var(--border);
+  }
+}
+
+@container painel (min-width: 860px) {
+  .numbers {
+    gap: 14px;
+    width: auto;
+    justify-content: end;
+  }
+}
+
+@container painel (min-width: 460px) and (max-width: 859px) {
+  .head {
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+  }
+
+  .answer {
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--fs-md);
+  }
+}
+
+@keyframes chegarDaEsquerda {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}

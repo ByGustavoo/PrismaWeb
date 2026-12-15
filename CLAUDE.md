@@ -29,7 +29,9 @@ opcoes proprias (metas 7, 15 ou 30 dias; investimentos 15, 30 ou 60, PRM-68) est
 API antes do frontend, senao a coluna Cartao da Previsao fica sem valor e "Posso comprar?" responde erro.
 A faixa "Livre para gastar" do Dashboard e o painel "Limite de gastos" de Configuracoes (PRM-73) leem
 `livreParaGastar` e `/limite-gastos`, que o PrismaAPI passa a mandar na PRM-72 de la; numa API anterior a faixa
-nao aparece e o painel abre com "Tentar de novo". Ao mudar um tipo em
+nao aparece e o painel abre com "Tentar de novo". A Agenda (PRM-74) le `GET /agenda`, a tela `AGENDA` e o aviso
+`DIA_NEGATIVO_PREVISTO`, que o PrismaAPI passa a ter na PRM-73 de la: publique a API antes, senao a tela abre com
+"Tentar de novo" e ocultar a tela ou desligar o aviso responde erro. Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
@@ -81,8 +83,9 @@ graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso c
 (`components/simulacao/resposta.test.ts`), o lugar do rotulo "Quero manter" no grafico dela
 (`components/simulacao/lugarDoRotulo.test.ts`) os trechos e textos de "Livre para gastar"
 (`components/dashboard/contaDoLivre.test.ts`), a conta do limite de gastos
-(`components/limitegasto/calculoLimite.test.ts`) e os passos da barra de arrastar
-(`components/ui/passosDaBarra.test.ts`). A CI ainda nao
+(`components/limitegasto/calculoLimite.test.ts`), os passos da barra de arrastar
+(`components/ui/passosDaBarra.test.ts`) e os textos, o dia em destaque, as semanas, as cores e o percentual da Agenda
+(`components/agenda/leitura.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -132,7 +135,7 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
 5. **Rotas so em `src/routes/caminhos.ts`.** Links usam `caminhos.x`. A raiz `/` redireciona para
    `caminhos.dashboard` (`/dashboard`), para toda tela ter endereco com nome. O mesmo arquivo guarda os
    query params (`busca`, `categoria`, `conta`, `cartao`, `compra`, `fatura`, `investimento`, `meta`,
-   `novo`, `editar`), que sao contrato entre telas. Todos sao transitorios: a tela os le e limpa a URL
+   `dia`, `novo`, `editar`), que sao contrato entre telas. Todos sao transitorios: a tela os le e limpa a URL
    (`setSearchParams({}, { replace: true })`), para voltar no historico nao reabrir formulario nem
    refiltrar. Estado de filtro e de visualizacao nunca vai para a query string.
 
@@ -199,7 +202,7 @@ src/
 │   │              DialogoConfirmacao, Selo, Tabela, BarraProgresso, Carregamento, EstadoVazio, Notificacao,
 │   │              Paginacao, PartesCampo (rotulo, dica, erro e contador dos campos; fora do barril)
 │   ├── comum/     ValorMonetario, MarcaPrisma, IndicadorVariacao, BarraResumo, HistoricoMovimentacoes, VooMovimentacao,
-│   │              ResultadoFiltros
+│   │              ResultadoFiltros, NavegadorMes (setas de mes do Orcamento e da Agenda)
 │   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado), PulsoGrafico (pulso do ultimo ponto)
 │   ├── layout/    MenuLateral, Cabecalho, EspacoCabecalho, CabecalhoPagina, BuscaGlobal, SeletorPeriodo
 │   ├── boasVindas/ TelaBoasVindas, LinhaDoSaldo (fundo), transicaoBoasVindas (saida por View Transitions)
@@ -223,7 +226,10 @@ src/
 │   │              ModalFormularioInvestimento, ModalDetalheInvestimento, aparencia,
 │   │              contaMovimentacao (opcoes de conta do aporte e do resgate), calculoAcoes (previas),
 │   │              registroInvestimento (textos, validacao, previas e envio do registro do detalhe)
-│   ├── orcamento/ NavegadorMes, LinhaOrcamento, ModalFormularioOrcamento
+│   ├── agenda/    RespostaDoMes (titulo e numeros), GradeAgenda (calendario), ListaAgenda (abaixo de 900px),
+│   │              PainelDestaque (dia mais apertado), ModalDoDia, EventoDaAgenda, EsqueletoAgenda,
+│   │              leitura (textos, dia em destaque, faixas e semanas), aparencia (icone e tom), saidaDaAgenda
+│   ├── orcamento/ LinhaOrcamento, ModalFormularioOrcamento
 │   ├── recorrente/ CartaoRecorrente, ModalFormularioRecorrente, lancamentoAutomatico (dica e explicacao,
 │   │              usadas tambem no formulario de lancamento)
 │   ├── meta/      CartaoMeta, ModalFormularioMeta, ModalDetalheMeta, FiltrosMetas, VariacaoPreco,
@@ -234,7 +240,7 @@ src/
 │   │              lugarDoRotulo (onde cabe o rotulo do minimo)
 │   └── relatorio/ SeletorPeriodoRelatorio, DistribuicaoOrigens, GraficoEvolucaoSaldo, GraficoPatrimonio
 ├── constants/     ambiente, aplicacao, navegacao, validacao, notificacoes, cores (gerais, na raiz) e
-│                  <pacote>/<pacote>.ts: aviso, cartao, compraparcelada (compraParcelada.ts), conta,
+│                  <pacote>/<pacote>.ts: agenda, aviso, cartao, compraparcelada (compraParcelada.ts), conta,
 │                  fatura, investimento, lancamento, meta, orcamento, previsao, recorrente, relatorio, tela
 ├── hooks/         gerais na raiz (useDadosAssincronos, useConsultaMidia, useArmazenamentoLocal,
 │                  useTravarRolagem, usePaletaGrafico, useContagem, useValidacaoFormulario,
@@ -244,11 +250,11 @@ src/
 │                  compraparcelada/useQuitacaoRecente, conta/useVersaoOrigens
 ├── layouts/       LayoutAplicacao (sidebar + header + conteudo)
 ├── pages/         <pacote>/Pagina*: dashboard, lancamento, conta, cartao, fatura, compraparcelada,
-│                  investimento, orcamento, recorrente, previsao, simulacao, meta, relatorio, configuracao, erro (404)
+│                  investimento, orcamento, recorrente, previsao, simulacao, meta, agenda, relatorio, configuracao, erro (404)
 ├── providers/     ProvedorTema, ProvedorNotificacoes, ProvedorTelas, ProvedorAvisos, ProvedorPeriodo,
 │                  ProvedoresAplicacao
 ├── routes/        RotasAplicacao, caminhos, carregarTela
-├── services/      <pacote>/<pacote>.service.ts: aviso, cartao, categoria, compraparcelada, conta (e
+├── services/      <pacote>/<pacote>.service.ts: agenda, aviso, cartao, categoria, compraparcelada, conta (e
 │                  origensAlteradas), dashboard, fatura, investimento, lancamento, meta, orcamento, previsao,
 │                  recorrente, relatorio, simulacao, sistema, tela
 ├── styles/        tokens.css, global.css
@@ -469,7 +475,7 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
 ## Padroes de tela compartilhados
 
 - **O titulo da tela fica na linha horizontal do "Dashboard" do menu, em toda tela** (pedido do usuario).
-  Nas dezessete telas o centro do `h1` e o do primeiro item do menu diferem 0,1px, porque as duas alturas
+  Nas dezoito telas o centro do `h1` e o do primeiro item do menu diferem 0,1px, porque as duas alturas
   saem dos mesmos tokens (ver "Sidebar e area principal dividem as mesmas linhas"). Toda tela comeca pelo
   `CabecalhoPagina`, sem nada acima nem margem propria. O menu e fixo e o conteudo rola: se a tela passa da
   altura da janela, o titulo sobe e sai da linha.
@@ -1056,7 +1062,7 @@ calculada.
 ## Orcamento, recorrentes e previsao
 
 Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`,
-`/planejamento/previsao` (e `/planejamento/posso-comprar`, com secao propria abaixo).
+`/planejamento/previsao` (e `/planejamento/agenda` e `/planejamento/posso-comprar`, com secao propria abaixo).
 
 **Orcamento**
 
@@ -1066,7 +1072,7 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
 - **"Gasto fora do orçamento"** existe para a soma dos limites nao ser lida como o gasto do mes.
 - **A projecao de ritmo tem piso** (`DIAS_MINIMOS_PROJECAO_ORCAMENTO`, dez dias); antes disso nao
   projeta. As faixas da barra e do selo ficam juntas em `constants/orcamento/orcamento.ts`.
-- **Navega por mes com setas** (`NavegadorMes`), com rotulo de largura fixa.
+- **Navega por mes com setas** (`NavegadorMes`, em `components/comum`), com rotulo de largura fixa.
 
 **Recorrentes**
 
@@ -1124,6 +1130,67 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
   quando esse mes e a ultima linha, a primeira celula (e o item da lista) leva
   `calc(var(--radius-lg) - 1px)` no canto inferior esquerdo, o raio interno da borda. Sem isso a faixa
   de 3px descia reta e passava por fora da curva.
+
+## Agenda
+
+Tela `/planejamento/agenda` (PRM-74), terceira das seis ideias do plano de evolucao. Responde em que dia do mes o
+dinheiro aperta: a Previsao so olha o fim do mes. O calculo e do servidor (`GET /agenda?mes=`), inclusive o saldo de
+cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura.ts`, testada).
+
+- **Arranjo escolhido pelo usuario entre oito imagens** (a "ideia 6" com o modal da 8): calendario a esquerda, com a
+  resposta e quatro numeros no topo, e a direita um painel fixo no dia mais apertado. Recusados: o painel que trocava
+  de dia ao clicar, o grafico do mes na largura toda com cartoes de semana, a lista como extrato, o calendario na
+  largura toda com balao e o grafico pequeno no painel.
+- **Clicar num dia abre o `ModalDoDia`** (pedido do usuario), uma linha do tempo (a "ideia 9", mistura de duas entre dez
+  imagens): um ponto com quanto havia no comeco, um no por movimento com "Fica R$ X" embaixo do valor e um ponto com
+  quanto sobrou. A cor conta o que o movimento e (`tomDoEvento`): verde entra, vermelho sai e amarelo esta pendente ou
+  atrasado (inclusive dinheiro a receber), no icone, no valor e numa legenda no rodape; atrasado deixou de ser vermelho.
+  Cada no e um link com a seta para a origem (`rota`), se a tela dela nao estiver oculta. Dia vazio mostra a linha
+  tracejada. As setas do cabecalho passam de dia sem fechar (`acoes` do `Modal`, ao lado do X) e a altura minima do
+  conteudo segura o modal no lugar. Recusados: as linhas de "Começou"/"Terminou" dentro do respiro do modal ("muito
+  simples"), as linhas de ponta a ponta, os tres numeros no topo e o antes e depois com seta.
+- **Os numeros do topo contam so o que falta** ("Você tem hoje", "Ainda vai receber", "Ainda vai pagar", "Sobra no fim
+  do mês"), e a conta fecha. "Entra no mês" e "Sai no mês" foram recusados. Em mes passado e futuro eles contam o
+  mes inteiro, no tempo do verbo certo.
+- **A celula de hoje pode mostrar menos que "Você tem hoje"**: ela ja desconta o que esta em aberto hoje e o que esta
+  atrasado, que aparece no modal com a data em que venceu.
+- **A cor e a palavra andam juntas**: `NEGATIVO` em vermelho ("Vai faltar dinheiro no dia 22"), `APERTADO` em ambar e
+  `TRANQUILO` em verde ("Nenhum dia apertado em Dezembro"). Com falta de dinheiro o destaque e o primeiro dia negativo,
+  e nao o pior. No mes corrente so contam os dias de hoje em diante.
+- **O bloco de baixo do painel e "O que mais pesa ate o dia 31"** (escolha do usuario entre cinco imagens): as
+  maiores saidas de hoje ate o fim do mes, da maior para a menor, com o total no titulo e "Outras N" com o que nao
+  coube. Em mes fechado, "O que mais pesou em Novembro". **Uma barra so, dividida em cores, fica embaixo do titulo**, e
+  cada conta tem a cor dela e o percentual do total num selo azul antes do valor (`parteDoTotal`; "Outras" em cinza); a
+  "ideia 10", mistura de duas. Antes cada conta tinha a propria barra medida pela maior, e nao dava para saber onde ela
+  comecava e terminava; recusados tambem a barra como parte do total, a regua com escala e o percentual sem barra. Recusados: "Outros dias de menor saldo" (com o saldo folgado
+  as barras ficavam iguais e so repetiam o calendario), a linha do saldo, a diferenca para o pior dia, o menor saldo
+  de cada semana e a folga.
+- **O painel nao deixa espaco sobrando** (pedido do usuario): a lista de "O que mais pesa" e de "Depois disso" e
+  `flex` em coluna com `wrap` e `overflow: hidden`, e o que nao cabe vai para uma coluna cortada. `useQuantosCabem`
+  conta as linhas que ficaram na primeira coluna, e "Outras N" soma o resto. O bloco de contas fica com a sobra;
+  com menos de 380px para os dois, "Depois disso" mostra um item so, e com menos de 244px ele some. Cada conta
+  tem ao menos 48px de altura (42px em janela baixa), pedido do usuario: com 37px ficava tudo junto, e a sobra
+  vira respiro entre as linhas; a barra de cima tem 8px e a linha de "Outras" nao tem respiro, senao a quinta conta nao
+  cabia a 1920x959. Para o nome caber, o painel tem 452px a partir de 1600px de janela (era 392px) e o
+  nome fica com 1,5 parte da linha contra 1 da barra; recusados a barra embaixo do valor, a barra no fundo da linha
+  e tirar a caixa cinza dos blocos.
+- **A celula se arruma pelo proprio tamanho** (container `dia`, com `container-type: size`): baixa, troca os nomes por
+  "3 movimentos" e poe numero e saldo numa linha; estreita, perde o "R$". Assim a tela cabe sem rolagem a partir de
+  1100px, inclusive em mes de seis semanas. Abaixo de 900px vira lista, so com os dias que tem movimento, e os que ja
+  passaram ficam atras de um botao.
+- **So os dias do mes aparecem no calendario** (pedido do usuario): as casas do mes anterior e do seguinte ficam
+  vazias. Os numeros soltos delas, sem quadrado, foram feitos e recusados.
+- **O calendario e um `grid` acessivel**: uma parada de Tab, setas, Home e End, e cada dia lido por extenso.
+- O gasto do dia a dia fica fora do saldo, e a nota do rodape diz quanto ele costuma ser. Sem receita recorrente, a
+  nota pede para cadastrar o salario. Doze meses para a frente e onze para tras.
+- **Entrada e saida em onda pelos dias** (a "ideia 1", escolhida entre quatro gravadas em video). O esqueleto de 650 ms
+  e o de "Posso comprar?", mas a tela pronta nao sobe de novo no lugar dele (entrava duas vezes): os paineis ficam onde
+  o esqueleto estava e so o conteudo chega. Os dias aparecem na ordem do mes (`--ordem` na celula, 16 ms entre eles), o
+  dia em destaque acende um anel na cor da situacao quando a onda passa por ele, a resposta e os numeros chegam da
+  esquerda, os itens do painel da direita (60 ms entre eles) e a barra das contas cresce parte por parte. Trocar de mes
+  repete a onda, porque as semanas tem `key` pelo mes. Na saida, `saidaDaAgenda` (coreografia do `useSaidaAnimada`)
+  recolhe os dias do 31 ao 1 e tira o painel pela direita, cerca de 300 ms, e a proxima tela so entra depois.
+  Recusadas: semana a semana com a tela afundando, a onda a partir de hoje e so o conteudo aparecendo nos paineis.
 
 ## Posso comprar?
 
@@ -1195,7 +1262,9 @@ a frase e da interface (`components/simulacao/resposta.ts`, testada).
   escapavam do corte e criavam uma barra de rolagem durante o fechamento.
 - **Passar o mouse numa forma destaca a linha dela no grafico** e apaga a outra a 22%, por `data-destaque` no
   bloco e CSS nas classes `serie-*`. O `GraficoSimulacao` e `memo` para isso nao redesenhar o Recharts.
-- **Saida** (`useSaidaAnimada`): uma copia da tela, `inert`, some em 130 ms e so depois a proxima aparece. As duas
+- **Saida** (`useSaidaAnimada`): uma copia da tela, `inert`, some em 130 ms e so depois a proxima aparece. O segundo
+  argumento e uma coreografia opcional: anima as partes da copia e devolve quanto dura, e a proxima tela espera esse tempo
+  (a Agenda usa). As duas
   juntas, uma sobre a outra, ficavam embaralhadas. O mesmo hook em `'dissolver'` faz a saida do esqueleto. Como no
   `Modal`, copia de elemento ainda conectado no microtask e o ensaio do `StrictMode`, e e descartada.
 - Sob movimento reduzido nao ha copia, tempo minimo de esqueleto, onda nem brilho.
@@ -1326,7 +1395,7 @@ Tela `/relatorios`, recorte em `SeletorPeriodoRelatorio`.
 ## Telas ocultas
 
 O card "Telas" de Configuracoes (`PainelTelas`) liga e desliga cada tela do menu (as quatro de
-Lancamentos, as quatro de Contas e cartoes, as cinco de Planejamento, Investimentos e Relatorios;
+Lancamentos, as quatro de Contas e cartoes, as seis de Planejamento, Investimentos e Relatorios;
 Dashboard e Configuracoes nao). A escolha mora no PrismaAPI (`GET`/`PUT /telas/ocultas`,
 `TelasOcultasRequestDTO` e `TelasOcultasResponseDTO`, enum `Tela`). Interruptor ligado e tela no menu.
 
@@ -1409,7 +1478,7 @@ O sino abre o `PainelAvisos` (`avisoService`). O servidor deriva os avisos dos m
 faturas nao pagas que vencem dentro da antecedencia escolhida (15 dias por padrao) ou venceram ha ate
 15 dias, despesas pendentes, agendamentos, receitas a receber e recorrentes sem lancamento no mes na
 mesma antecedencia, cartoes a partir do percentual escolhido (70%), orcamentos a partir de 80%, o
-primeiro mes de previsao negativa, e investimentos e metas sem atualizacao ha mais que o lembrete (30
+primeiro dia da Agenda sem dinheiro, o primeiro mes de previsao negativa, e investimentos e metas sem atualizacao ha mais que o lembrete (30
 dias).
 
 - **Cada tipo tem o seu texto**: receita e "a receber"; transferencia agendada diz o destino; fatura
@@ -1451,7 +1520,8 @@ dias).
   `/investimentos?investimento=<id>` (detalhe em "Atualizar saldo", foco no valor); conta vencendo,
   agendamento e receita a receber a `/lancamentos?editar=<id>` (abre o formulario, pelo
   `GET /lancamentos/{id}` quando o lancamento nao esta na pagina). Limite do cartao, orcamento, previsao
-  negativa e recorrente levam a tela (`/cartoes`, `/planejamento/orcamento`, `/planejamento/previsao`,
+  negativa e recorrente levam a tela; o dia sem dinheiro leva a `/planejamento/agenda?dia=<data>`, que abre o
+  modal do dia (`/cartoes`, `/planejamento/orcamento`, `/planejamento/previsao`,
   `/planejamento/recorrentes`).
 - **`INVESTIMENTO_DESATUALIZADO`** aparece quando `dataAtualizacao` tem 30 dias ou mais e fica ate o
   usuario registrar aporte ou saldo — dali a contagem recomeca, sem tarefa agendada. Sempre `ATENCAO`; a
@@ -1474,8 +1544,8 @@ dias).
   interruptor por tipo em tres grupos (`gruposTiposAviso`); "Pagamentos e agenda" vai do rotulo mais
   curto ao mais longo pela largura desenhada (Faturas do cartão, Receitas a receber, Despesas
   pendentes, Lançamentos agendados e Despesas recorrentes sem lançamento), pedido do usuario.
-  "Planejamento" fica fora da regra: Limite do cartão, Orçamento perto do limite e Saldo previsto
-  negativo (ordenar pelo tamanho foi feito e desfeito a pedido do usuario); a dica
+  "Planejamento" fica fora da regra: Limite do cartão, Orçamento perto do limite, Dia sem dinheiro na agenda e
+  Saldo previsto negativo (ordenar pelo tamanho foi feito e desfeito a pedido do usuario); a dica
   sob o titulo sobe a sobra entre a linha do titulo e o alvo de toque (`margin-top` negativo de
   `(--tap-size - --fs-base * --lh-normal) / 2`), com o botao por cima para a area de clique nao encolher; a antecedencia no cabecalho de "Pagamentos e
   agenda", o percentual ao lado de "Limite do cartão" e os lembretes ao lado do tipo — o seletor desliga

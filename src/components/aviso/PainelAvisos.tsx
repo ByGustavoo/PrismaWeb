@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowDownLeft,
   CalendarClock,
+  CalendarX2,
   Check,
   CheckCheck,
   ChevronDown,
@@ -49,6 +50,7 @@ const iconePorTipo: Record<TipoAviso, LucideIcon> = {
   LIMITE_CARTAO: CreditCard,
   INVESTIMENTO_DESATUALIZADO: TrendingUp,
   ORCAMENTO_NO_LIMITE: PiggyBank,
+  DIA_NEGATIVO_PREVISTO: CalendarX2,
   SALDO_NEGATIVO_PREVISTO: TrendingDown,
   META_SEM_PRECO: Tag,
 };

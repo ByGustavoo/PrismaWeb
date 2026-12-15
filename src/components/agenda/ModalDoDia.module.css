@@ -1,0 +1,274 @@
+.step[aria-disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.content {
+  --centro-da-linha: calc(var(--space-2) + 17px);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) calc(var(--space-1) * -1);
+  animation: aparecer var(--duration-base) var(--ease-out) backwards;
+}
+
+.timeline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  position: relative;
+}
+
+.node::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--centro-da-linha) - 1px);
+  width: 2px;
+  background-color: var(--border-strong);
+  content: '';
+}
+
+.node:first-child::after {
+  top: 50%;
+}
+
+.node:last-child::after {
+  bottom: 50%;
+}
+
+.edge,
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+
+.edge {
+  align-items: baseline;
+  padding-block: 10px;
+  color: var(--text-muted);
+}
+
+.dot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  margin-inline: 11px;
+  border: 2px solid var(--text-subtle);
+  border-radius: 50%;
+  background-color: var(--surface-raised);
+}
+
+.edgeLabel {
+  flex: 1;
+}
+
+.edgeValue {
+  font-size: var(--fs-base);
+}
+
+.end {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.end .dot {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.result {
+  font-size: var(--fs-lg);
+}
+
+.quiet {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 150px;
+  padding-left: calc(var(--space-2) + 34px + var(--space-3));
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
+}
+
+.quiet::after {
+  width: 0;
+  border-left: 2px dashed var(--border-strong);
+  background: none;
+}
+
+.icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+}
+
+.icon[data-tom='entrada'] {
+  background-color: var(--positive-soft);
+  color: var(--positive);
+}
+
+.icon[data-tom='saida'] {
+  background-color: var(--negative-soft);
+  color: var(--negative);
+}
+
+.icon[data-tom='pendente'] {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.detail {
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.detail[data-tom='pendente'] {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--warning);
+}
+
+.detail[data-tom='pendente']::before {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: calc((1.35em - 6px) / 2);
+  border-radius: 50%;
+  background-color: currentColor;
+  content: '';
+}
+
+.amounts {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.35;
+}
+
+.value {
+  font-size: var(--fs-base);
+}
+
+.after {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.afterValue {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.link {
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--text-subtle);
+  transition: transform var(--duration-base) var(--ease-spring);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  max-width: none;
+  margin: var(--space-2) var(--space-2) 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendItem::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  content: '';
+}
+
+.legendItem[data-tom='entrada']::before {
+  background-color: var(--positive);
+}
+
+.legendItem[data-tom='saida']::before {
+  background-color: var(--negative);
+}
+
+.legendItem[data-tom='pendente']::before {
+  background-color: var(--warning);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--surface-muted);
+  }
+
+  .link:hover .chevron {
+    transform: translateX(2px);
+  }
+}
+
+@media (hover: none) {
+  .link:active {
+    background-color: var(--surface-muted);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

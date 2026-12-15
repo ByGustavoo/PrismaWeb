@@ -1,0 +1,84 @@
+.tela,
+.layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.layout {
+  gap: var(--space-5);
+}
+
+.mes {
+  container: painel / inline-size;
+  padding: var(--space-5);
+}
+
+.lado {
+  display: flex;
+  min-width: 0;
+}
+
+.destaque {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 599px) {
+  .mes {
+    padding: var(--space-4);
+  }
+}
+
+@media (min-width: 1100px) {
+  .tela {
+    min-height: calc(100dvh - var(--header-height) - 1px - var(--content-padding-top) - var(--space-5));
+    margin-bottom: calc(var(--space-5) - var(--space-12));
+  }
+
+  .layout {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 316px;
+  }
+
+  .lado {
+    position: relative;
+  }
+
+  .destaque {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1280px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 452px;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 769px) {
+  .tela {
+    min-height: calc(100dvh - var(--header-height) - 1px - var(--content-padding-top) - var(--space-3));
+    margin-bottom: calc(var(--space-3) - var(--space-12));
+  }
+
+  .tela > :first-child {
+    margin-bottom: var(--space-3);
+  }
+
+  .layout {
+    gap: var(--space-3);
+  }
+
+  .mes {
+    padding: var(--space-4);
+  }
+}
