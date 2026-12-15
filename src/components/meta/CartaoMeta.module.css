@@ -155,23 +155,17 @@
   color: var(--text-subtle);
 }
 
-.spark {
-  margin: calc(var(--space-1) * -1) 0 auto;
-}
-
-.sparkHint {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  margin: calc(var(--space-1) * -1) 0 auto;
-  max-width: none;
+.firstOnly {
   font-size: var(--fs-xs);
   color: var(--text-subtle);
 }
 
-.firstOnly {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+.curve {
+  margin-top: auto;
+}
+
+.reading {
+  align-self: flex-start;
 }
 
 .bottom {
@@ -182,18 +176,6 @@
   gap: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
-}
-
-.since {
-  margin: calc(var(--space-2) * -1) 0 0;
-  max-width: none;
-  font-size: var(--fs-xs);
-  color: var(--text-subtle);
-}
-
-.inline {
-  display: inline-flex;
-  font-size: inherit;
 }
 
 .actions {

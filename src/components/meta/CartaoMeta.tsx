@@ -2,13 +2,14 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ExternalLink, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
+import { CurvaDoCartao } from '@/components/graficos/CurvaDoCartao';
 import { DicaAcao, Selo } from '@/components/ui';
 import { LEGENDA_VARIACAO_TOTAL_META, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
 import type { AcompanhamentoMetaResponseDTO } from '@/types';
-import { formatarDataNumerica } from '@/utils/formatacao';
+import { formatarDiaEMesNumerico } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { VariacaoPreco } from './VariacaoPreco';
-import { MiniCurvaPreco } from './MiniCurvaPreco';
+import { leituraNoCartao } from './aparencia';
 import styles from './CartaoMeta.module.css';
 
 interface CartaoMetaProps {
@@ -33,6 +34,10 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
   const [imageBroken, setImageBroken] = useState(false);
   const host = goal.url ? dominioDe(goal.url) : null;
   const archived = goal.situacao !== 'ACOMPANHANDO';
+  const leitura = leituraNoCartao(acompanhamento);
+  const LeituraIcone = leitura.icone;
+  const primeiro = goal.historico[0];
+  const ultimo = goal.historico[goal.historico.length - 1];
 
   return (
     <li
@@ -75,7 +80,7 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
 
         <div className={styles.figures}>
           <span className={styles.price}>
-            <span className={styles.figureLabel}>Preço atual</span>
+            <span className={styles.figureLabel}>{goal.situacao === 'COMPRADA' ? 'Preço pago' : 'Preço atual'}</span>
             <ValorMonetario valor={analysis.precoAtual} tamanho="lg" />
           </span>
           {analysis.quantidadeRegistros > 1 ? (
@@ -88,24 +93,25 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
               separarPercentual
             />
           ) : (
-            <span className={styles.firstOnly}>Primeiro registro</span>
+            <span className={styles.firstOnly}>Registre o preço de novo para ver a evolução</span>
           )}
         </div>
 
-        {analysis.quantidadeRegistros > 1 ? (
-          <MiniCurvaPreco
-            className={styles.spark}
-            precos={goal.historico.map((entry) => entry.preco)}
+        {primeiro && ultimo ? (
+          <CurvaDoCartao
+            className={styles.curve}
+            valores={goal.historico.map((entry) => entry.preco)}
             tendencia={analysis.tendencia}
+            media={analysis.precoMedio}
+            inicio={formatarDiaEMesNumerico(primeiro.data)}
+            fim={formatarDiaEMesNumerico(ultimo.data)}
           />
-        ) : (
-          <p className={styles.sparkHint}>Registre o preço de novo para ver a evolução.</p>
-        )}
+        ) : null}
 
-        <p className={styles.since}>
-          Registrado a <ValorMonetario className={styles.inline} valor={analysis.precoInicial} tamanho="sm" tom="muted" /> —
-          Atualizado em <span className="tabular">{formatarDataNumerica(analysis.ultimaAtualizacao)}</span>
-        </p>
+        <Selo tom={leitura.tom} className={styles.reading}>
+          <LeituraIcone size={14} strokeWidth={2} aria-hidden="true" />
+          {leitura.texto}
+        </Selo>
 
         <div className={styles.bottom}>
           <Selo tom={tomSituacaoMeta[goal.situacao]} ponto={goal.situacao === 'ACOMPANHANDO'}>

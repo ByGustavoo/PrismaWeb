@@ -31,7 +31,10 @@ A faixa "Livre para gastar" do Dashboard e o painel "Limite de gastos" de Config
 `livreParaGastar` e `/limite-gastos`, que o PrismaAPI passa a mandar na PRM-72 de la; numa API anterior a faixa
 nao aparece e o painel abre com "Tentar de novo". A Agenda (PRM-74) le `GET /agenda`, a tela `AGENDA` e o aviso
 `DIA_NEGATIVO_PREVISTO`, que o PrismaAPI passa a ter na PRM-73 de la: publique a API antes, senao a tela abre com
-"Tentar de novo" e ocultar a tela ou desligar o aviso responde erro. Ao mudar um tipo em
+"Tentar de novo" e ocultar a tela ou desligar o aviso responde erro. O Raio-X das assinaturas (PRM-75) le `custoAnual`,
+`assinatura`, `historico`, `aumentos` e `aumentoAnual` de `GET /recorrentes` e o aviso `ASSINATURA_MAIS_CARA`, que o
+PrismaAPI passa a ter na PRM-74 de la: publique a API antes, senao os cartoes de Recorrentes ficam sem custo por ano nem
+historico e desligar o aviso responde erro. Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
@@ -85,7 +88,9 @@ graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso c
 (`components/dashboard/contaDoLivre.test.ts`), a conta do limite de gastos
 (`components/limitegasto/calculoLimite.test.ts`), os passos da barra de arrastar
 (`components/ui/passosDaBarra.test.ts`) e os textos, o dia em destaque, as semanas, as cores e o percentual da Agenda
-(`components/agenda/leitura.test.ts`). A CI ainda nao
+(`components/agenda/leitura.test.ts`), a geometria do grafico dos cartoes de Metas e de assinatura
+(`components/graficos/geometriaDaCurva.test.ts`), as frases das recorrentes (`components/recorrente/leitura.test.ts`) e as
+proximas cobrancas (`constants/recorrente/recorrente.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -135,7 +140,7 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
 5. **Rotas so em `src/routes/caminhos.ts`.** Links usam `caminhos.x`. A raiz `/` redireciona para
    `caminhos.dashboard` (`/dashboard`), para toda tela ter endereco com nome. O mesmo arquivo guarda os
    query params (`busca`, `categoria`, `conta`, `cartao`, `compra`, `fatura`, `investimento`, `meta`,
-   `dia`, `novo`, `editar`), que sao contrato entre telas. Todos sao transitorios: a tela os le e limpa a URL
+   `recorrente`, `dia`, `novo`, `editar`), que sao contrato entre telas. Todos sao transitorios: a tela os le e limpa a URL
    (`setSearchParams({}, { replace: true })`), para voltar no historico nao reabrir formulario nem
    refiltrar. Estado de filtro e de visualizacao nunca vai para a query string.
 
@@ -203,7 +208,8 @@ src/
 │   │              Paginacao, PartesCampo (rotulo, dica, erro e contador dos campos; fora do barril)
 │   ├── comum/     ValorMonetario, MarcaPrisma, IndicadorVariacao, BarraResumo, HistoricoMovimentacoes, VooMovimentacao,
 │   │              ResultadoFiltros, NavegadorMes (setas de mes do Orcamento e da Agenda)
-│   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado), PulsoGrafico (pulso do ultimo ponto)
+│   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado), PulsoGrafico (pulso do ultimo ponto),
+│   │              CurvaDoCartao e geometriaDaCurva (grafico dos cartoes de Metas e de assinatura)
 │   ├── layout/    MenuLateral, Cabecalho, EspacoCabecalho, CabecalhoPagina, BuscaGlobal, SeletorPeriodo
 │   ├── boasVindas/ TelaBoasVindas, LinhaDoSaldo (fundo), transicaoBoasVindas (saida por View Transitions)
 │   ├── erro/      MolduraDeErro, SerieInterrompida (cena), LimiteDeErro, TelaDeFalha, FalhaNaTela
@@ -230,10 +236,10 @@ src/
 │   │              PainelDestaque (dia mais apertado), ModalDoDia, EventoDaAgenda, EsqueletoAgenda,
 │   │              leitura (textos, dia em destaque, faixas e semanas), aparencia (icone e tom), saidaDaAgenda
 │   ├── orcamento/ LinhaOrcamento, ModalFormularioOrcamento
-│   ├── recorrente/ CartaoRecorrente, ModalFormularioRecorrente, lancamentoAutomatico (dica e explicacao,
-│   │              usadas tambem no formulario de lancamento)
+│   ├── recorrente/ CartaoRecorrente, ModalDetalheRecorrente, ModalFormularioRecorrente, leitura (selo e frase),
+│   │              lancamentoAutomatico (dica e explicacao, usadas tambem no formulario de lancamento)
 │   ├── meta/      CartaoMeta, ModalFormularioMeta, ModalDetalheMeta, FiltrosMetas, VariacaoPreco,
-│   │              MiniCurvaPreco, GraficoHistoricoPreco, aparencia, consulta
+│   │              GraficoHistoricoPreco, aparencia, consulta
 │   ├── previsao/  GraficoPrevisao, TabelaPrevisao, ListaPrevisao (versao compacta)
 │   ├── simulacao/ FormularioSimulacao, EsqueletoSimulacao, GraficoSimulacao (com RespostaDaSimulacao no topo e MarcasDoGrafico),
 │   │              FormasDePagamento (uma linha por forma), entrada (validacao e filtro), resposta (frase e tom),
@@ -1105,7 +1111,37 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
   `--surface-muted` (`aria-expanded`), e nao tooltip — que nao existiria no toque nem no teclado. O
   texto muda com a origem.
 - **Pausar existe para nao apagar**: a pausada sai do custo e da previsao e volta com um clique, por
-  botao proprio no cartao.
+  botao proprio no cartao e no detalhe. A despesa pausada diz "Você economiza R$ X por ano".
+- **Raio-X das assinaturas** (PRM-75, item 4 do plano de evolucao). Decisoes do usuario: so a categoria
+  "Assinaturas" acompanha aumento (luz e agua variam todo mes e virariam alarme falso); clicar no cartao abre o
+  detalhe, com "Editar" dentro; e o sino avisa. As cobrancas sao os lancamentos ligados a recorrente nos ultimos 12
+  meses, contadas no servidor, e a ultima mudanca de valor ignora a cobranca isolada que voltou ao normal na seguinte.
+  - **As assinaturas tem secao propria**, entre Receitas e Despesas, com o cartao da "ideia 9" (o mesmo de Metas):
+    "Por cobrança" com as etiquetas, o valor e "R$ X por ano" na mesma linha, a variacao desde a primeira cobranca,
+    a curva em degrau (`CurvaDoCartao`, com a media tracejada e as datas nas pontas) e um selo com a leitura
+    (`leituraDaAssinatura`: "Subiu em Março e não voltou"...). As outras despesas ganham so a linha
+    "R$ X por ano" (a "ideia 1"). Recusados: o bloco em tabela, a faixa vermelha de aumento no topo, o cartao com mes e
+    ano lado a lado e, para o grafico, a regua do menor ao maior, as barras por cobranca e os numeros com grafico ao lado.
+  - **Sem gráfico, sem espaço vazio** (a "ideia 19", mistura da 16 com a 17 entre seis imagens): a curva so aparece
+    quando o valor mudou. Pausada, um quadro tracejado ocupa a sobra, com "Retomar assinatura"; sem cobranca ou com o
+    mesmo valor em todas, as tres proximas cobrancas (`proximasOcorrencias`, a partir do dia do proximo vencimento) e,
+    se ela nao lanca sozinha, "Ligar “Lança sozinha”", que abre a edicao com o interruptor ligado para o usuario
+    conferir. Os dois blocos crescem (`flex: 1`), entao os cartoes da fileira terminam juntos sem vao. O selo da leitura
+    so vai com o grafico. Recusados: o quadro tracejado do tamanho do grafico com o vao acima, a faixa cinza baixa e a
+    curva prevista tracejada.
+  - **As cobrancas contam tambem o lancamento solto com a mesma descricao e o mesmo tipo** (como o aviso de recorrente
+    sem lancamento): quem lanca a assinatura a mao tambem ganha a curva e o "Subiu".
+  - **A `BarraResumo` tem cinco itens**: custo mensal, custo por ano (a soma do `custoAnual` de cada despesa ativa, entao
+    bate com os cartoes), entradas, "Aumentos em 12 meses" e proximo vencimento. "Ativas" saiu para caber.
+  - **O detalhe (`ModalDetalheRecorrente`) copia o da meta** (pedido do usuario: "igualzinho", inclusive entrada e
+    saida, que vem do `Modal`): valor e variacao, a frase (`fraseDaRecorrente`), os seis numeros, o
+    `GraficoHistoricoPreco` das metas e, a direita, as cobrancas com a variacao de uma para outra e "Ver em
+    Lançamentos". No lugar de "Registrar preço" fica a proxima cobranca com "Pausar"/"Retomar". Vale para toda
+    recorrente; a variacao e o tom de alarme so aparecem na assinatura, e a receita fala em "recebimentos".
+  - **O aviso `ASSINATURA_MAIS_CARA`** aparece por 30 dias depois do aumento, em "Pedem atenção", com o nome da
+    assinatura no titulo e, no lugar da data, quanto ela passou a custar a mais por ano ("R$ +48,00 Por ano"). Leva a
+    `/planejamento/recorrentes?recorrente=<id>`, que abre o detalhe. O interruptor "Assinatura mais cara" fica em
+    Planejamento, em Configuracoes.
 
 **Previsao**
 
@@ -1308,11 +1344,13 @@ vitrine.
   Escape, no clique, ao sair, ao rolar e ao redimensionar; e `aria-hidden`, porque o `aria-label` do
   botao ja diz mais. No toque nao aparece.
 - **Cartao da meta**: preco logo abaixo do titulo e variacao sempre abaixo do preco (lado a lado nao
-  cabia em 324px); a sobra de altura vai para baixo da curva (`margin-bottom: auto` em `.spark` e
-  `.sparkHint`). A 320px o `.content` leva `min-width: 0` e o rodape quebra (`flex-wrap`, acoes em
-  `margin-left: auto`); a partir de 360px fica numa linha. A minicurva e SVG a mao (`MiniCurvaPreco`,
-  `currentColor`; o ponto final e um traco de comprimento zero com ponta redonda e `non-scaling-stroke`,
-  porque um `circle` virava elipse no SVG esticado); o grafico do detalhe e Recharts com a media tracejada e eixo de marcas redondas
+  cabia em 324px). Embaixo, o grafico da "ideia 9" (PRM-75, escolhida entre quatro para Metas e assinaturas, porque a
+  linha verde ou vermelha de antes era "muito simples"): `CurvaDoCartao` em SVG a mao, com area, um ponto por registro,
+  a media tracejada com o valor, o primeiro preco escrito e as datas nas pontas, medido por `ResizeObserver` (sem
+  esticar o SVG, entao o circulo continua redondo). A curva desce para a base (`margin-top: auto`), e um selo diz o que o
+  preco significa (`leituraNoCartao`: "Menor preço já registrado", "Comprada no menor preço"). A linha "Registrado a...
+  — Atualizado em..." saiu. A 320px o `.content` leva `min-width: 0` e o rodape quebra (`flex-wrap`, acoes em
+  `margin-left: auto`); a partir de 360px fica numa linha. O grafico do detalhe e Recharts com a media tracejada e eixo de marcas redondas
   (`eixoRedondo`, em `utils/eixoGrafico.ts`).
 - **No detalhe, a situacao fica ao lado do nome, no titulo do modal** (`seloTitulo` do `Modal`); no
   celular desce para baixo do nome.
@@ -1478,8 +1516,8 @@ O sino abre o `PainelAvisos` (`avisoService`). O servidor deriva os avisos dos m
 faturas nao pagas que vencem dentro da antecedencia escolhida (15 dias por padrao) ou venceram ha ate
 15 dias, despesas pendentes, agendamentos, receitas a receber e recorrentes sem lancamento no mes na
 mesma antecedencia, cartoes a partir do percentual escolhido (70%), orcamentos a partir de 80%, o
-primeiro dia da Agenda sem dinheiro, o primeiro mes de previsao negativa, e investimentos e metas sem atualizacao ha mais que o lembrete (30
-dias).
+primeiro dia da Agenda sem dinheiro, o primeiro mes de previsao negativa, investimentos e metas sem atualizacao ha mais que o lembrete (30
+dias) e as assinaturas que ficaram mais caras nos ultimos 30 dias.
 
 - **Cada tipo tem o seu texto**: receita e "a receber"; transferencia agendada diz o destino; fatura
   aberta diz ate quando recebe compras. Aviso de limite e de investimento nao tem `valor` (um numero

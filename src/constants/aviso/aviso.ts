@@ -64,6 +64,7 @@ export const gruposTiposAviso: GrupoTiposAviso[] = [
       { tipo: 'ORCAMENTO_NO_LIMITE', rotulo: 'Orçamento perto do limite', dica: 'A partir de 80% do limite da categoria no mês' },
       { tipo: 'DIA_NEGATIVO_PREVISTO', rotulo: 'Dia sem dinheiro na agenda', dica: 'Quando o saldo de um dia deste mês ou do próximo fica abaixo de zero' },
       { tipo: 'SALDO_NEGATIVO_PREVISTO', rotulo: 'Saldo previsto negativo', dica: 'Quando a previsão dos próximos seis meses fica abaixo de zero' },
+      { tipo: 'ASSINATURA_MAIS_CARA', rotulo: 'Assinatura mais cara', dica: 'Quando uma assinatura passa a cobrar mais que antes' },
     ],
   },
   {

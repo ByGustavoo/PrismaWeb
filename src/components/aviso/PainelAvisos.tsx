@@ -3,6 +3,7 @@ import type { AnimationEvent, CSSProperties, KeyboardEvent as KeyboardEventReact
 import { Link } from 'react-router-dom';
 import {
   ArrowDownLeft,
+  BadgeDollarSign,
   CalendarClock,
   CalendarX2,
   Check,
@@ -53,6 +54,7 @@ const iconePorTipo: Record<TipoAviso, LucideIcon> = {
   DIA_NEGATIVO_PREVISTO: CalendarX2,
   SALDO_NEGATIVO_PREVISTO: TrendingDown,
   META_SEM_PRECO: Tag,
+  ASSINATURA_MAIS_CARA: BadgeDollarSign,
 };
 
 const classePorSeveridade: Record<SeveridadeAviso, string> = {
@@ -516,6 +518,7 @@ export function PainelAvisos({ aberto, aoFechar, aoMudarQuantidade }: PainelAvis
 function ConteudoDoAviso({ aviso }: { aviso: AvisoResponseDTO }) {
   const Icon = iconePorTipo[aviso.tipo];
   const stateLabel = rotuloDoEstado(aviso);
+  const aumentoPorAno = aviso.tipo === 'ASSINATURA_MAIS_CARA';
 
   return (
     <>
@@ -530,8 +533,10 @@ function ConteudoDoAviso({ aviso }: { aviso: AvisoResponseDTO }) {
       </span>
 
       <span className={styles.meta}>
-        {aviso.valor === undefined ? null : <ValorMonetario valor={aviso.valor} tamanho="sm" />}
-        <span className={juntarClasses(styles.date, 'tabular')}>{formatarDataCurta(aviso.data)}</span>
+        {aviso.valor === undefined ? null : (
+          <ValorMonetario valor={aviso.valor} tamanho="sm" {...(aumentoPorAno ? { sinal: 'plus', tom: 'negative' } : {})} />
+        )}
+        <span className={juntarClasses(styles.date, 'tabular')}>{aumentoPorAno ? 'Por ano' : formatarDataCurta(aviso.data)}</span>
       </span>
     </>
   );

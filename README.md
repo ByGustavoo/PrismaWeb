@@ -125,6 +125,7 @@ A imagem é publicada no Docker Hub pela esteira, com versão e data visíveis e
 🔹 **Planejamento**
 * Orçamento mensal por categoria, com consumo, projeção de ritmo e o que ficou fora do orçamento.
 * Receitas e despesas recorrentes com custo mensal e entradas por mês, próximos vencimentos, pausa sem exclusão e lançamento automático na data — inclusive direto na fatura do cartão e no saldo do vale.
+* Raio-X das assinaturas: o custo por ano de cada recorrente, as cobranças dos últimos 12 meses num gráfico, quanto e quando uma assinatura ficou mais cara (com aviso no sino) e as próximas cobranças quando ainda não há histórico.
 * Previsão financeira: o resto do mês corrente e os próximos seis meses, com recorrentes, parcelas, compras no cartão, gasto variável, agendados e aportes em colunas próprias, e o método declarado com os números da base.
 * Agenda financeira: calendário com o saldo e os movimentos de cada dia, o dia mais apertado do mês em destaque e aviso no sino quando vai faltar dinheiro.
 * Posso comprar?: simulação de uma compra à vista e parcelada sobre o saldo previsto, com a resposta, o gráfico dos próximos meses, quanto dá para gastar em cada forma e o cadastro já preenchido.

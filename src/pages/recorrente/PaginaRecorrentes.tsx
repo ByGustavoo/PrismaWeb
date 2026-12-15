@@ -1,20 +1,24 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Repeat } from 'lucide-react';
 import { ValorMonetario, BarraResumo } from '@/components/comum';
 import { CabecalhoPagina } from '@/components/layout';
-import { CartaoRecorrente, ModalFormularioRecorrente } from '@/components/recorrente';
+import { CartaoRecorrente, ModalDetalheRecorrente, ModalFormularioRecorrente } from '@/components/recorrente';
 import { Botao, Painel, DialogoConfirmacao, EstadoVazio, BlocoCarregando } from '@/components/ui';
 import { DIAS_VENCIMENTO_PROXIMO, rotuloFrequencia } from '@/constants/recorrente/recorrente';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useCatalogo } from '@/hooks/useCatalogo';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { PARAMETRO_RECORRENTE } from '@/routes/caminhos';
 import { recorrenteService } from '@/services';
 import type { RecorrenteRequestDTO, RecorrenteResponseDTO, ResumoRecorrentesResponseDTO, TipoRecorrente } from '@/types';
 import { capitalizar, formatarRotuloVencimento } from '@/utils/formatacao';
 import styles from './PaginaRecorrentes.module.css';
 
 interface AcoesDoCartao {
-  aoEditar: (recurring: RecorrenteResponseDTO) => void;
+  aoAbrir: (recurring: RecorrenteResponseDTO) => void;
+  aoLigarLancamento: (recurring: RecorrenteResponseDTO) => void;
   aoAlternar: (recurring: RecorrenteResponseDTO) => void;
   aoExcluir: (recurring: RecorrenteResponseDTO) => void;
 }
@@ -42,6 +46,17 @@ function ativas(lista: RecorrenteResponseDTO[]): RecorrenteResponseDTO[] {
 
 function vencimentoPorExtenso(item: RecorrenteResponseDTO): string {
   return capitalizar(formatarRotuloVencimento(item.proximoVencimento));
+}
+
+function dicaDosAumentos(summary: ResumoRecorrentesResponseDTO) {
+  if (summary.aumentos === 0) return 'Nenhuma assinatura ficou mais cara';
+  const subiram = ativas(summary.itens).filter((item) => item.historico?.mudanca && item.historico.mudanca.diferenca > 0);
+  const quem = subiram.length === 1 && subiram[0] ? subiram[0].descricao : `${summary.aumentos} assinaturas`;
+  return (
+    <>
+      {quem} — <ValorMonetario valor={summary.aumentoAnual} tamanho="sm" tom="negative" sinal="plus" /> por ano
+    </>
+  );
 }
 
 function dicaDasEntradas(receitasAtivas: number): string {
@@ -135,7 +150,12 @@ function ResumoDasRecorrentes({ summary }: { summary: ResumoRecorrentesResponseD
         {
           rotulo: 'Custo mensal',
           valor: <ValorMonetario valor={summary.custoMensal} tamanho="lg" animar contarAoAparecer />,
-          dica: 'Despesas por mês, com anuais e semestrais diluídas',
+          dica: 'Anuais e semestrais diluídas',
+        },
+        {
+          rotulo: 'Custo por ano',
+          valor: <ValorMonetario valor={summary.custoAnual} animar contarAoAparecer />,
+          dica: 'Despesas ativas em 12 meses',
         },
         {
           rotulo: 'Entradas por mês',
@@ -143,9 +163,9 @@ function ResumoDasRecorrentes({ summary }: { summary: ResumoRecorrentesResponseD
           dica: dicaDasEntradas(receitasAtivas),
         },
         {
-          rotulo: 'Ativas',
-          valor: <span className={styles.count}>{ativas(items).length}</span>,
-          dica: `${items.length} ${items.length === 1 ? 'recorrente cadastrada' : 'recorrentes cadastradas'}`,
+          rotulo: 'Aumentos em 12 meses',
+          valor: <span className={styles.count}>{summary.aumentos}</span>,
+          dica: dicaDosAumentos(summary),
         },
         {
           rotulo: 'Próximo vencimento',
@@ -180,7 +200,7 @@ function SecaoDeRecorrentes({
   acoes,
 }: {
   titulo: string;
-  descricao: string;
+  descricao: ReactNode;
   lista: RecorrenteResponseDTO[];
   acoes: AcoesDoCartao;
 }) {
@@ -197,7 +217,8 @@ function SecaoDeRecorrentes({
           <CartaoRecorrente
             key={recurring.id}
             recorrente={recurring}
-            aoEditar={acoes.aoEditar}
+            aoAbrir={acoes.aoAbrir}
+            aoLigarLancamento={acoes.aoLigarLancamento}
             aoAlternar={acoes.aoAlternar}
             aoExcluir={acoes.aoExcluir}
           />
@@ -219,6 +240,29 @@ function ConteudoDaExclusao({ removing }: { removing: RecorrenteResponseDTO }) {
   );
 }
 
+function useDetalheDaRecorrente(items: RecorrenteResponseDTO[], carregado: boolean) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [pedido, setPedido] = useState<string | null>(null);
+
+  useEffect(() => {
+    const requested = searchParams.get(PARAMETRO_RECORRENTE);
+    if (!requested) return;
+    setPedido(requested);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!pedido || !carregado) return;
+    if (items.some((item) => item.id === pedido)) setDetailId(pedido);
+    setPedido(null);
+  }, [pedido, carregado, items]);
+
+  const detalhe = detailId ? (items.find((item) => item.id === detailId) ?? null) : null;
+
+  return { detalhe, abrir: (recurring: RecorrenteResponseDTO) => setDetailId(recurring.id), fechar: () => setDetailId(null) };
+}
+
 export function PaginaRecorrentes() {
   const [editing, setEditing] = useState<RecorrenteResponseDTO | null>(null);
   const [creating, setCreating] = useState(false);
@@ -229,7 +273,9 @@ export function PaginaRecorrentes() {
 
   const items = useMemo(() => summary?.itens ?? [], [summary]);
   const incomes = useMemo(() => items.filter((item) => item.tipo === 'RECEITA'), [items]);
-  const expenses = useMemo(() => items.filter((item) => item.tipo === 'DESPESA'), [items]);
+  const subscriptions = useMemo(() => items.filter((item) => item.tipo === 'DESPESA' && item.assinatura), [items]);
+  const expenses = useMemo(() => items.filter((item) => item.tipo === 'DESPESA' && !item.assinatura), [items]);
+  const detalhe = useDetalheDaRecorrente(items, summary !== null);
 
   const closeForm = () => {
     setCreating(false);
@@ -245,7 +291,13 @@ export function PaginaRecorrentes() {
     recarregar,
   );
 
-  const acoes: AcoesDoCartao = { aoEditar: setEditing, aoAlternar: gravacao.handleToggle, aoExcluir: gravacao.setRemoving };
+  const acoes: AcoesDoCartao = {
+    aoAbrir: detalhe.abrir,
+    aoLigarLancamento: (recurring) => setEditing({ ...recurring, lancarAutomaticamente: true }),
+    aoAlternar: gravacao.handleToggle,
+    aoExcluir: gravacao.setRemoving,
+  };
+  const subscriptionsCost = ativas(subscriptions).reduce((total, item) => total + item.custoAnual, 0);
   const removing = gravacao.removing;
 
   return (
@@ -292,9 +344,34 @@ export function PaginaRecorrentes() {
           <ResumoDasRecorrentes summary={summary} />
           <VencendoEmBreve vencendo={summary.vencendoEmBreve} />
           <SecaoDeRecorrentes titulo="Receitas" descricao="Salário, vales e o que chega sempre na mesma data" lista={incomes} acoes={acoes} />
-          <SecaoDeRecorrentes titulo="Despesas" descricao="Contas fixas e assinaturas" lista={expenses} acoes={acoes} />
+          <SecaoDeRecorrentes
+            titulo="Assinaturas"
+            descricao={
+              <>
+                O valor de cada cobrança ao longo do tempo — <ValorMonetario valor={subscriptionsCost} tamanho="sm" /> por ano nas ativas
+              </>
+            }
+            lista={subscriptions}
+            acoes={acoes}
+          />
+          <SecaoDeRecorrentes titulo="Despesas" descricao="Contas fixas e o resto do mês" lista={expenses} acoes={acoes} />
         </div>
       )}
+
+      <ModalDetalheRecorrente
+        recorrente={detalhe.detalhe}
+        salvando={gravacao.saving}
+        aoFechar={detalhe.fechar}
+        aoEditar={(recurring) => {
+          detalhe.fechar();
+          setEditing(recurring);
+        }}
+        aoExcluir={(recurring) => {
+          detalhe.fechar();
+          gravacao.setRemoving(recurring);
+        }}
+        aoAlternar={gravacao.handleToggle}
+      />
 
       <ModalFormularioRecorrente
         aberto={creating || editing !== null}

@@ -77,6 +77,9 @@ export type { BaseCalculoPrevisaoResponseDTO } from './dto/previsao/BaseCalculoP
 export type { MenorSaldoResponseDTO } from './dto/previsao/MenorSaldoResponseDTO';
 export type { MesPrevisaoResponseDTO } from './dto/previsao/MesPrevisaoResponseDTO';
 export type { PrevisaoResponseDTO } from './dto/previsao/PrevisaoResponseDTO';
+export type { CobrancaRecorrenteResponseDTO } from './dto/recorrente/CobrancaRecorrenteResponseDTO';
+export type { HistoricoRecorrenteResponseDTO } from './dto/recorrente/HistoricoRecorrenteResponseDTO';
+export type { MudancaPrecoRecorrenteResponseDTO } from './dto/recorrente/MudancaPrecoRecorrenteResponseDTO';
 export type { RecorrenteRequestDTO } from './dto/recorrente/RecorrenteRequestDTO';
 export type { RecorrenteResponseDTO } from './dto/recorrente/RecorrenteResponseDTO';
 export type { ResumoRecorrentesResponseDTO } from './dto/recorrente/ResumoRecorrentesResponseDTO';

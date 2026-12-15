@@ -3,6 +3,7 @@ import type { Frequencia } from '@/types/enums/Frequencia';
 import type { ID } from '@/types/comum/ID';
 import type { SituacaoRecorrente } from '@/types/enums/SituacaoRecorrente';
 import type { TipoRecorrente } from '@/types/enums/TipoRecorrente';
+import type { HistoricoRecorrenteResponseDTO } from './HistoricoRecorrenteResponseDTO';
 
 export interface RecorrenteResponseDTO {
   id: ID;
@@ -17,4 +18,7 @@ export interface RecorrenteResponseDTO {
   situacao: SituacaoRecorrente;
   lancarAutomaticamente: boolean;
   observacoes?: string;
+  assinatura: boolean;
+  custoAnual: number;
+  historico?: HistoricoRecorrenteResponseDTO;
 }

@@ -45,4 +45,6 @@ export const PARAMETRO_INVESTIMENTO = 'investimento';
 
 export const PARAMETRO_META = 'meta';
 
+export const PARAMETRO_RECORRENTE = 'recorrente';
+
 export const PARAMETRO_DIA = 'dia';

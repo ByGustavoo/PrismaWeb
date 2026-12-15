@@ -58,6 +58,7 @@ const formatadorMesCurto = new Intl.DateTimeFormat(LOCALIDADE, {
   month: 'short',
 });
 
+const formatadorDiaEMesNumerico = new Intl.DateTimeFormat(LOCALIDADE, { day: '2-digit', month: '2-digit' });
 const formatadorDataNumerica = new Intl.DateTimeFormat(LOCALIDADE, {
   day: '2-digit',
   month: '2-digit',
@@ -168,6 +169,10 @@ export function formatarInstanteCompleto(instante: string): string | null {
 
 export function formatarDataNumerica(isoDate: string): string {
   return formatadorDataNumerica.format(deDataISO(isoDate));
+}
+
+export function formatarDiaEMesNumerico(isoDate: string): string {
+  return formatadorDiaEMesNumerico.format(deDataISO(isoDate));
 }
 
 export function formatarHora(value: Date = new Date()): string {
