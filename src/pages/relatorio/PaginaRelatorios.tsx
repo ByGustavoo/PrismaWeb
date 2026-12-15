@@ -3,19 +3,20 @@ import { ChartPie } from 'lucide-react';
 import { ValorMonetario, IndicadorVariacao, BarraResumo } from '@/components/comum';
 import { GraficoFluxoCaixa, DistribuicaoCategorias } from '@/components/dashboard';
 import { CabecalhoPagina } from '@/components/layout';
-import { GraficoEvolucaoSaldo, GraficoPatrimonio, SeletorPeriodoRelatorio, DistribuicaoOrigens } from '@/components/relatorio';
+import { GraficoEvolucaoSaldo, GraficoPatrimonio, SeletorPeriodoRelatorio, DistribuicaoOrigens, MapaDoDinheiro, saidaDosRelatorios } from '@/components/relatorio';
 import { Botao, Painel, EstadoVazio, BlocoCarregando } from '@/components/ui';
 import { legendaVariacaoGasto } from '@/constants/lancamento/lancamento';
 import { periodoRelatorioDe } from '@/constants/relatorio/relatorio';
 import type { ChavePeriodoRelatorio } from '@/constants/relatorio/relatorio';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useEhTablet } from '@/hooks/useConsultaMidia';
+import { useSaidaAnimada } from '@/hooks/useSaidaAnimada';
 import { relatorioService } from '@/services';
 import type { RelatorioRequestDTO, RelatorioResponseDTO } from '@/types';
 import { formatarDataNumerica } from '@/utils/formatacao';
 import styles from './PaginaRelatorios.module.css';
 
-const LINHAS_MINIMAS_GASTOS = 6;
+const LINHAS_MINIMAS_GASTOS = 10;
 
 const CHAVE_INICIAL = 'month' satisfies Exclude<ChavePeriodoRelatorio, 'custom'>;
 
@@ -116,10 +117,9 @@ function ComposicaoDoPeriodo({ dados, empilhado }: { dados: RelatorioResponseDTO
           titulo="Receitas por categoria"
           descricao="Participação no total de receitas do período"
           rotuloVazio="Nenhuma receita com categoria neste período."
-          preencherAltura
           className="card-hover-accent"
         />
-        <DistribuicaoOrigens dados={dados.despesasPorOrigem} />
+        <DistribuicaoOrigens dados={dados.despesasPorOrigem} preencherAltura={!empilhado} />
       </div>
     </div>
   );
@@ -127,7 +127,7 @@ function ComposicaoDoPeriodo({ dados, empilhado }: { dados: RelatorioResponseDTO
 
 function ConteudoDoRelatorio({ dados, carregando, empilhado }: { dados: RelatorioResponseDTO; carregando: boolean; empilhado: boolean }) {
   return (
-    <div className={`${styles.stack} refreshing`} aria-busy={carregando}>
+    <div className={`${styles.stack} ${styles.chegada} refreshing`} aria-busy={carregando} data-saida="blocos">
       <ResumoDoRelatorio dados={dados} />
 
       <GraficoFluxoCaixa
@@ -137,6 +137,8 @@ function ConteudoDoRelatorio({ dados, carregando, empilhado }: { dados: Relatori
         larguraMaximaBarra={dados.fluxoCaixa.length <= 6 ? 56 : 32}
         className="card-hover-accent"
       />
+
+      <MapaDoDinheiro dados={dados} />
 
       <ComposicaoDoPeriodo dados={dados} empilhado={empilhado} />
 
@@ -149,6 +151,7 @@ function ConteudoDoRelatorio({ dados, carregando, empilhado }: { dados: Relatori
 }
 
 export function PaginaRelatorios() {
+  const telaRef = useSaidaAnimada<HTMLDivElement>('dar-lugar', saidaDosRelatorios);
   const { rangeKey, range, handleSelect, handleRangeChange } = usePeriodoDoRelatorio();
   const empilhado = useEhTablet();
 
@@ -160,7 +163,7 @@ export function PaginaRelatorios() {
   const { dados, carregando, erro, recarregar } = useDadosAssincronos(fetchData, [range.dataInicial, range.dataFinal]);
 
   return (
-    <>
+    <div ref={telaRef}>
       <CabecalhoPagina
         titulo="Relatórios"
         descricao={`Análise de ${formatarDataNumerica(range.dataInicial)} a ${formatarDataNumerica(range.dataFinal)}`}
@@ -199,6 +202,6 @@ export function PaginaRelatorios() {
       ) : (
         <ConteudoDoRelatorio dados={dados} carregando={carregando} empilhado={empilhado} />
       )}
-    </>
+    </div>
   );
 }

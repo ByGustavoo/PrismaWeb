@@ -34,7 +34,9 @@ nao aparece e o painel abre com "Tentar de novo". A Agenda (PRM-74) le `GET /age
 "Tentar de novo" e ocultar a tela ou desligar o aviso responde erro. O Raio-X das assinaturas (PRM-75) le `custoAnual`,
 `assinatura`, `historico`, `aumentos` e `aumentoAnual` de `GET /recorrentes` e o aviso `ASSINATURA_MAIS_CARA`, que o
 PrismaAPI passa a ter na PRM-74 de la: publique a API antes, senao os cartoes de Recorrentes ficam sem custo por ano nem
-historico e desligar o aviso responde erro. Ao mudar um tipo em
+historico e desligar o aviso responde erro. O Mapa do dinheiro de Relatorios (PRM-76) le `investidoNoPeriodo` de
+`GET /relatorios/resumo`, que o PrismaAPI passa a mandar na PRM-75 de la: numa API anterior o campo falta, o mapa o
+conta como zero e o que foi investido aparece dentro de "Sobrou". Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
@@ -89,8 +91,9 @@ graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso c
 (`components/limitegasto/calculoLimite.test.ts`), os passos da barra de arrastar
 (`components/ui/passosDaBarra.test.ts`) e os textos, o dia em destaque, as semanas, as cores e o percentual da Agenda
 (`components/agenda/leitura.test.ts`), a geometria do grafico dos cartoes de Metas e de assinatura
-(`components/graficos/geometriaDaCurva.test.ts`), as frases das recorrentes (`components/recorrente/leitura.test.ts`) e as
-proximas cobrancas (`constants/recorrente/recorrente.test.ts`). A CI ainda nao
+(`components/graficos/geometriaDaCurva.test.ts`), as frases das recorrentes (`components/recorrente/leitura.test.ts`), as
+proximas cobrancas (`constants/recorrente/recorrente.test.ts`) e as pontas e a geometria do Mapa do dinheiro
+(`components/relatorio/montagemDoMapa.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -140,7 +143,7 @@ Invariantes do projeto. Quebra-las e o erro mais caro que se pode cometer aqui.
 5. **Rotas so em `src/routes/caminhos.ts`.** Links usam `caminhos.x`. A raiz `/` redireciona para
    `caminhos.dashboard` (`/dashboard`), para toda tela ter endereco com nome. O mesmo arquivo guarda os
    query params (`busca`, `categoria`, `conta`, `cartao`, `compra`, `fatura`, `investimento`, `meta`,
-   `recorrente`, `dia`, `novo`, `editar`), que sao contrato entre telas. Todos sao transitorios: a tela os le e limpa a URL
+   `recorrente`, `dia`, `novo`, `editar`, `dataInicial`, `dataFinal`), que sao contrato entre telas. Todos sao transitorios: a tela os le e limpa a URL
    (`setSearchParams({}, { replace: true })`), para voltar no historico nao reabrir formulario nem
    refiltrar. Estado de filtro e de visualizacao nunca vai para a query string.
 
@@ -244,7 +247,8 @@ src/
 │   ├── simulacao/ FormularioSimulacao, EsqueletoSimulacao, GraficoSimulacao (com RespostaDaSimulacao no topo e MarcasDoGrafico),
 │   │              FormasDePagamento (uma linha por forma), entrada (validacao e filtro), resposta (frase e tom),
 │   │              lugarDoRotulo (onde cabe o rotulo do minimo)
-│   └── relatorio/ SeletorPeriodoRelatorio, DistribuicaoOrigens, GraficoEvolucaoSaldo, GraficoPatrimonio
+│   └── relatorio/ SeletorPeriodoRelatorio, DistribuicaoOrigens, GraficoEvolucaoSaldo, GraficoPatrimonio,
+│                  MapaDoDinheiro, montagemDoMapa (pontas e geometria do mapa), saidaDosRelatorios
 ├── constants/     ambiente, aplicacao, navegacao, validacao, notificacoes, cores (gerais, na raiz) e
 │                  <pacote>/<pacote>.ts: agenda, aviso, cartao, compraparcelada (compraParcelada.ts), conta,
 │                  fatura, investimento, lancamento, meta, orcamento, previsao, recorrente, relatorio, tela
@@ -1426,18 +1430,62 @@ Tela `/relatorios`, recorte em `SeletorPeriodoRelatorio`.
 - **Cada origem de "Gastos por conta e cartão" tem uma cor** (barra e icone), por `coresDasOrigens`: um
   hash de grupo e id escolhe em `TOKENS_COR_ORIGEM` (oito matizes, sem vermelho nem cinzas), com colisao
   indo para o proximo token livre.
-- **Ordem dos blocos por pergunta**: resumo; "Receitas e despesas" em largura total; a composicao, com
+- **Ordem dos blocos por pergunta**: resumo; "Receitas e despesas" em largura total; o "Mapa do dinheiro"; a composicao, com
   "Gastos por categoria" a esquerda e, a direita, uma coluna com "Receitas por categoria" e "Gastos por
   conta e cartão" (`.column > * { align-self: stretch }`); por ultimo "Evolução do saldo" e "Evolução do
   patrimônio" lado a lado.
-- **Os dois lados da composicao terminam na mesma linha**: a `.split` estica as celulas e as duas listas
-  de categoria recebem `preencherAltura` — o cartao ocupa a altura que sobra, lista tudo sem "Ver mais"
-  e rola por dentro. A moldura tem `contain: size` e um piso: 8rem em receitas e, em gastos, a altura
-  medida das seis primeiras linhas (`linhasMinimas`, `--altura-minima-lista`). Abaixo de 1100px,
-  empilhados, receitas mostra tudo e gastos volta ao "Ver mais".
+- **Os dois lados da composicao terminam na mesma linha, e a sobra vai para "Gastos por conta e cartão"** (pedido do
+  usuario, a "ideia 1" entre tres imagens): "Gastos por categoria" recebe `preencherAltura`, lista tudo sem "Ver mais",
+  rola por dentro e tem de piso a altura medida das dez primeiras linhas (`linhasMinimas`, `--altura-minima-lista`), que
+  e quem decide a altura da linha. "Receitas por categoria" tem o tamanho do conteudo (com uma receita so, sobrava um vao
+  embaixo dela), com "Ver mais" a partir da setima, e `DistribuicaoOrigens` com `preencherAltura` cresce ate o fim, com as
+  linhas repartindo a altura (`justify-content: space-between`). Recusados: as receitas numa faixa baixa ao lado do titulo
+  (o card mudava de formato com o numero de receitas) e os dois cards num so. Abaixo de 1100px, empilhados, cada card
+  volta a sua altura e gastos volta ao "Ver mais".
 - **A variacao fica dentro da `BarraResumo`**, no item a que pertence (`variacao` entre valor e dica).
   Com variacao, a barra fica em duas colunas entre 768 e 1099px e o item ocupa a linha abaixo de 600px;
   o `IndicadorVariacao` quebra a frase inteira (`flex-wrap`).
+- **Mapa do dinheiro** (PRM-76, item 5 do plano de evolucao): de cada real que entrou no periodo, para onde foi. Arranjo
+  escolhido pelo usuario entre quatro imagens (a "ideia 1"): tres colunas, com as receitas a esquerda, o total que entrou no
+  meio e os destinos a direita, cada um com valor e parte do total. Recusados: a coluna a mais com "Gastou / Investido /
+  Sobrou" antes das categorias (a parte das categorias passava a ser do gasto), o mapa estreito com o painel "De cada
+  R$ 100" ao lado (os destinos apareciam duas vezes) e o leque de cima para baixo com a legenda embaixo.
+  - **A direita, os gastos vao da menor parte para a maior, de cima para baixo** (pedido do usuario, a "ideia 4" entre tres
+    imagens), com "Outras categorias" pelo valor dela; "Investido" e "Sobrou" ficam no fim, depois de um vao. Recusados:
+    "Sobrou" na ordem pelo valor, misturado aos gastos, e "Sobrou" no topo. A lista do celular segue a mesma ordem, e
+    "Gastos por categoria" continua da maior para a menor.
+  - **Cada destino da direita e "35% Moradia — R$ 2.200,00"**: a parte primeiro, em negrito e na cor do bloco ("Sobrou" em
+    `--positive`, "Outras" em `--text-muted`), o nome, o travessao e o valor em cinza (a "ideia 16", mistura de duas, com o
+    travessao pedido depois). Foram 19 imagens: recusadas as colunas alinhadas com a parte num selo, o nome em cima do valor,
+    a tabela com cabecalho, as etiquetas com fundo e borda (em quatro desenhos), a barra da parte embaixo do nome e os
+    rotulos espacados por igual com linhas-guia.
+  - **Cada destino tem uma linha so dele, da altura do bloco** (`linhaMinimaSaidas` de 58px, ou o bloco mais 12px), com o
+    rotulo no meio dela: o rotulo nunca se afasta do bloco, e a altura do mapa sai da soma das linhas (`geometria.altura`).
+  - As pontas saem de `montarMapaDoDinheiro` (`montagemDoMapa.ts`, testada) e **somam sempre o mesmo valor dos dois lados**:
+    **o que tem menos de 5% do que entrou vai para "Outras categorias"** (com a lista ao passar o mouse ou focar; se so uma
+    ficar abaixo, ela aparece sozinha), o que nao tem categoria em "Sem categoria", "Investido" e "Sobrou". Antes eram as
+    sete maiores, e as categorias pequenas ficavam grudadas. Saiu mais do que entrou, a diferenca vai a
+    esquerda como "Saiu do saldo" e "Sobrou" some; resgatou mais do que aportou, o liquido vai a esquerda como "Resgatado".
+    Receitas e despesas sao as da barra do topo, para os numeros baterem.
+  - "Investido" e `investidoNoPeriodo` do servidor (transferencias que saem do saldo total menos as que voltam), com
+    `--palette-12`, e fica separado dos gastos por um vao maior. "Investimentos" continua sendo uma categoria de despesa.
+  - **Faixas neutras e translucidas, cor so nos blocos das pontas** (o usuario achou "muito forte" o Sankey da boas-vindas):
+    o mouse ou o foco num rotulo, num bloco ou numa faixa acende o caminho dele na cor da categoria e esmaece os outros
+    rotulos. SVG a mao (o `Sankey` do Recharts nao da rotulo nem foco acessiveis); os rotulos sao HTML com `ValorMonetario`.
+  - **Clicar numa categoria abre Lancamentos filtrado por ela e pelo periodo** (`/lancamentos/despesas?categoria=<id>&
+    dataInicial=&dataFinal=`, ou receitas): `periodoDaUrl` (`components/lancamento/consulta.ts`, testada) so aceita duas
+    datas reais, ate 2100 e com o inicio antes do fim, e vira "Período personalizado". "Investido" e "Resgatado" levam a
+    Investimentos. Destino em tela oculta deixa o rotulo sem link.
+  - Abaixo de 900px o desenho vira uma lista de barras com os mesmos numeros ("De onde veio" e "Para onde foi"), com as
+    categorias de "Outras" abertas embaixo dela, e as linhas entram em cascata (`.list-item-in`).
+  - **Entrada fio a fio** (a "ideia 4" entre tres gravadas em video): o mapa espera fora da tela (`data-chegada`, por
+    `IntersectionObserver` com 25% a vista) e, ao aparecer, o Salario cresce, a faixa corre ate o meio, o "Entrou" sobe e
+    cada destino chega na sua vez, de cima para baixo, a 75 ms um do outro: a faixa se desenha, o bloco cresce e o rotulo
+    desliza, em cerca de 2,2 s. So na primeira vez; trocar de periodo nao repete. Recusadas: todas as faixas juntas com um
+    brilho e as faixas abrindo do meio para fora. Sob movimento reduzido o mapa aparece pronto.
+- **A tela entra e sai em cascata**: os blocos sobem 16px com 70 ms entre eles, e na saida (`saidaDosRelatorios`, a
+  coreografia do `useSaidaAnimada`) os rotulos do mapa somem de baixo para cima, faixas e blocos se recolhem para a direita e
+  os cards descem e somem, cerca de 400 ms, antes de a proxima tela entrar.
 - **Reusa `GraficoFluxoCaixa` e `DistribuicaoCategorias` do dashboard**, com titulo e descricao por prop.
   Saldo, variacao e agrupamento seguem as mesmas regras do dashboard no servidor.
 

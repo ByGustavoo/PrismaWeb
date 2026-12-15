@@ -9,5 +9,5 @@ export { AlternadorVisualizacao } from './AlternadorVisualizacao';
 export type { VisualizacaoLancamentos } from './AlternadorVisualizacao';
 export { ModalFormularioTransferencia } from './ModalFormularioTransferencia';
 export { iconePorTipo, sinalPorTipo, tomPorTipo } from './aparencia';
-export { consultaVazia, direcaoInicialOrdenacao, paraFiltroDoServidor, temFiltrosAtivos } from './consulta';
+export { consultaVazia, direcaoInicialOrdenacao, paraFiltroDoServidor, periodoDaUrl, temFiltrosAtivos } from './consulta';
 export type { ConsultaLancamento } from './consulta';

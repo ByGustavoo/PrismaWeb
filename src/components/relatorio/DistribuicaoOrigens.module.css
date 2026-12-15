@@ -2,6 +2,21 @@
   align-self: start;
 }
 
+.fill {
+  flex: 1;
+}
+
+.fillBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.listFill {
+  flex: 1;
+  justify-content: space-between;
+}
+
 .empty {
   font-size: var(--fs-base);
   color: var(--text-subtle);

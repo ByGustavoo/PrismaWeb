@@ -4,6 +4,26 @@
   gap: var(--space-5);
 }
 
+.chegada > * {
+  animation: subirBloco var(--duration-slow) var(--ease-out) backwards;
+}
+
+.chegada > :nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.chegada > :nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.chegada > :nth-child(4) {
+  animation-delay: 210ms;
+}
+
+.chegada > :nth-child(5) {
+  animation-delay: 280ms;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -38,5 +58,12 @@
   .grid,
   .split {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes subirBloco {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
