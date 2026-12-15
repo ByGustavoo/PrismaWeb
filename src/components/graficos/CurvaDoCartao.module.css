@@ -1,0 +1,175 @@
+.curva {
+  --cor-serie: var(--text-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--cor-serie);
+}
+
+.up {
+  --cor-serie: var(--chart-3);
+}
+
+.down {
+  --cor-serie: var(--chart-2);
+}
+
+.area {
+  height: 84px;
+  margin-inline: -4px;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.linha {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guia {
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 4;
+}
+
+.media {
+  stroke: var(--text-subtle);
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+.ponto {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.halo {
+  fill: currentColor;
+  opacity: 0.18;
+}
+
+.cabeca {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.eixo {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.regua {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.regua[data-com-media='true'] {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.marco {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.marco:nth-child(2) {
+  align-items: center;
+}
+
+.marco:last-child {
+  align-items: flex-end;
+}
+
+.nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.valor {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.amostraLinha,
+.amostraMedia {
+  width: 12px;
+  height: 0;
+}
+
+.amostraLinha {
+  border-top: 2px solid var(--cor-serie);
+  border-radius: var(--radius-pill);
+}
+
+.amostraMedia {
+  border-top: 1.5px dashed var(--text-subtle);
+}
+
+.amostraPonto {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  margin-inline: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--cor-serie);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cor-serie) 20%, transparent);
+  animation: piscarPonto 1800ms var(--ease-out) infinite;
+}
+
+.amostraPonto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--cor-serie);
+  opacity: 0;
+  animation: ondaPonto 1800ms var(--ease-out) infinite;
+}
+
+@keyframes piscarPonto {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes ondaPonto {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amostraPonto,
+  .amostraPonto::after {
+    animation: none;
+  }
+}

@@ -10,7 +10,7 @@ import { formatadorEixoMoeda, formatarMoeda, formatarDataNumerica } from '@/util
 import styles from './GraficoHistoricoPreco.module.css';
 
 interface GraficoHistoricoPrecoProps {
-  historico: MetaPrecoResponseDTO[];
+  historico: Array<Pick<MetaPrecoResponseDTO, 'id' | 'data' | 'preco'>>;
   precoMedio: number;
   tendencia: Tendencia;
   pulsoNoUltimo?: number;

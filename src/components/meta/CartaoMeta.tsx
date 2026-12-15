@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ExternalLink, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { ExternalLink, History, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
-import { DicaAcao, Selo } from '@/components/ui';
+import { CurvaDoCartao } from '@/components/graficos/CurvaDoCartao';
+import { Botao, DicaAcao, Selo } from '@/components/ui';
 import { LEGENDA_VARIACAO_TOTAL_META, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
-import type { AcompanhamentoMetaResponseDTO } from '@/types';
+import type { AcompanhamentoMetaResponseDTO, MetaPrecoResponseDTO } from '@/types';
+import { diasEntre, hojeISO } from '@/utils/data';
 import { formatarDataNumerica } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { VariacaoPreco } from './VariacaoPreco';
-import { MiniCurvaPreco } from './MiniCurvaPreco';
+import { leituraNoCartao } from './aparencia';
 import styles from './CartaoMeta.module.css';
 
 interface CartaoMetaProps {
@@ -32,11 +34,14 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
   const { meta: goal, analise: analysis } = acompanhamento;
   const [imageBroken, setImageBroken] = useState(false);
   const host = goal.url ? dominioDe(goal.url) : null;
-  const archived = goal.situacao !== 'ACOMPANHANDO';
+  const leitura = leituraNoCartao(acompanhamento);
+  const LeituraIcone = leitura.icone;
+  const primeiro = goal.historico[0];
+  const ultimo = goal.historico[goal.historico.length - 1];
 
   return (
     <li
-      className={juntarClasses(styles.card, archived && styles.archived, 'list-item-in', chamado && styles.called)}
+      className={juntarClasses(styles.card, 'list-item-in', chamado && styles.called)}
       style={{ '--i': indice } as CSSProperties}
       data-meta-id={goal.id}
     >
@@ -75,7 +80,7 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
 
         <div className={styles.figures}>
           <span className={styles.price}>
-            <span className={styles.figureLabel}>Preço atual</span>
+            <span className={styles.figureLabel}>{goal.situacao === 'COMPRADA' ? 'Preço pago' : 'Preço atual'}</span>
             <ValorMonetario valor={analysis.precoAtual} tamanho="lg" />
           </span>
           {analysis.quantidadeRegistros > 1 ? (
@@ -87,25 +92,30 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
               legendaAbaixo
               separarPercentual
             />
-          ) : (
-            <span className={styles.firstOnly}>Primeiro registro</span>
-          )}
+          ) : null}
         </div>
 
-        {analysis.quantidadeRegistros > 1 ? (
-          <MiniCurvaPreco
-            className={styles.spark}
-            precos={goal.historico.map((entry) => entry.preco)}
-            tendencia={analysis.tendencia}
-          />
-        ) : (
-          <p className={styles.sparkHint}>Registre o preço de novo para ver a evolução.</p>
-        )}
+        {analysis.quantidadeRegistros === 1 && primeiro ? (
+          <HistoricoDeUmPreco registro={primeiro} aoRegistrar={() => aoRegistrarPreco(acompanhamento)} />
+        ) : null}
 
-        <p className={styles.since}>
-          Registrado a <ValorMonetario className={styles.inline} valor={analysis.precoInicial} tamanho="sm" tom="muted" /> —
-          Atualizado em <span className="tabular">{formatarDataNumerica(analysis.ultimaAtualizacao)}</span>
-        </p>
+        {analysis.quantidadeRegistros > 1 && primeiro && ultimo ? (
+          <CurvaDoCartao
+            className={styles.curve}
+            valores={goal.historico.map((entry) => entry.preco)}
+            tendencia={analysis.tendencia}
+            media={analysis.precoMedio}
+            nomeDoPrimeiro="Primeiro"
+            contagem={`${goal.historico.length} registros`}
+            inicio={formatarDataNumerica(primeiro.data)}
+            fim={formatarDataNumerica(ultimo.data)}
+          />
+        ) : null}
+
+        <Selo tom={leitura.tom} className={styles.reading}>
+          <LeituraIcone size={14} strokeWidth={2} aria-hidden="true" />
+          {leitura.texto}
+        </Selo>
 
         <div className={styles.bottom}>
           <Selo tom={tomSituacaoMeta[goal.situacao]} ponto={goal.situacao === 'ACOMPANHANDO'}>
@@ -152,5 +162,40 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
         </div>
       </div>
     </li>
+  );
+}
+
+function textoDoTempoSemRegistro(data: string): string {
+  const dias = diasEntre(data, hojeISO());
+  if (dias <= 0) return 'Registrado hoje';
+  return dias === 1 ? 'Há 1 dia sem registro' : `Há ${dias} dias sem registro`;
+}
+
+function HistoricoDeUmPreco({ registro, aoRegistrar }: { registro: MetaPrecoResponseDTO; aoRegistrar: () => void }) {
+  return (
+    <div className={styles.history}>
+      <span className={styles.historyTitle}>
+        <History size={14} strokeWidth={2} aria-hidden="true" />
+        Histórico de preços
+      </span>
+      <ol className={styles.historyList}>
+        <li>
+          <span className={styles.historyDot} aria-hidden="true" />
+          <span className={`${styles.historyDate} tabular`}>{formatarDataNumerica(registro.data)}</span>
+          <ValorMonetario valor={registro.preco} tamanho="sm" tom="muted" />
+        </li>
+        <li className={styles.historyNext}>
+          <span className={styles.historyDot} aria-hidden="true" />
+          <span className={styles.historyDate}>Próximo registro</span>
+          <span aria-hidden="true">—</span>
+        </li>
+      </ol>
+      <div className={styles.historyFoot}>
+        <span>{textoDoTempoSemRegistro(registro.data)}</span>
+        <Botao className={styles.historyButton} variante="secondary" tamanho="sm" icone={Plus} onClick={aoRegistrar}>
+          Registrar preço
+        </Botao>
+      </div>
+    </div>
   );
 }

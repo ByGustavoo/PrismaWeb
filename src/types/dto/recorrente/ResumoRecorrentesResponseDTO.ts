@@ -6,4 +6,6 @@ export interface ResumoRecorrentesResponseDTO {
   custoAnual: number;
   receitaMensal: number;
   vencendoEmBreve: RecorrenteResponseDTO[];
+  aumentos: number;
+  aumentoAnual: number;
 }

@@ -88,3 +88,20 @@ export function proximaOcorrenciaAPartirDeHoje(iso: string, frequencia: Frequenc
 
   return next;
 }
+
+function ocorrenciaDepois(iso: string, frequencia: Frequencia, vezes: number): string {
+  const date = deDataISO(iso);
+
+  if (frequencia === 'SEMANAL' || frequencia === 'QUINZENAL') {
+    const days = (frequencia === 'SEMANAL' ? 7 : 14) * vezes;
+    return paraDataISO(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
+  }
+
+  const months = (mesesPorFrequencia[frequencia] ?? 1) * vezes;
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + months + 1, 0).getDate();
+  return paraDataISO(new Date(date.getFullYear(), date.getMonth() + months, Math.min(date.getDate(), lastDay)));
+}
+
+export function proximasOcorrencias(proximoVencimento: string, frequencia: Frequencia, quantidade: number): string[] {
+  return Array.from({ length: quantidade }, (_, vezes) => ocorrenciaDepois(proximoVencimento, frequencia, vezes));
+}
