@@ -1,0 +1,156 @@
+.tela {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.rolavel {
+  position: relative;
+  inset: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+.grade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--chart-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--chart-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 20%, transparent 75%);
+  pointer-events: none;
+}
+
+.brilho {
+  position: absolute;
+  right: -200px;
+  top: -300px;
+  z-index: -1;
+  width: 900px;
+  height: 900px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.topo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 76px;
+  padding: 0 max(var(--space-10), env(safe-area-inset-right)) 0 max(var(--space-10), env(safe-area-inset-left));
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.marca strong {
+  font-family: var(--font-figure);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-surface);
+}
+
+.titulo {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.acoes {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dicaSair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.tecla {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-2xs);
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  width: max(38px, var(--tap-size));
+  height: max(38px, var(--tap-size));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.fechar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 899px) {
+  .topo {
+    min-height: 60px;
+    padding-inline: var(--space-4);
+  }
+
+  .dicaSair {
+    display: none;
+  }
+
+  .brilho {
+    width: 520px;
+    height: 520px;
+    right: -260px;
+    top: -260px;
+  }
+}
+
+@media (max-width: 599px) {
+  .titulo {
+    display: none;
+  }
+}

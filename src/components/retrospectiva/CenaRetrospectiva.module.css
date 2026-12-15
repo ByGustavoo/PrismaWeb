@@ -1,0 +1,368 @@
+.cena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+
+.comLado {
+  grid-template-columns: minmax(0, 760px) minmax(0, 1fr);
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.olho {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: chegar 500ms var(--ease-out) both;
+}
+
+.titulo {
+  margin: var(--space-3) 0 var(--space-3);
+  max-width: 1120px;
+  font-family: var(--font-figure);
+  font-size: clamp(1.875rem, min(1.1rem + 2.3vw, 6.4dvh), 3.5rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  animation: chegar 600ms var(--ease-out) 60ms both;
+}
+
+.abertura .titulo {
+  font-size: clamp(2.25rem, min(1.2rem + 3.4vw, 8.4dvh), 4.75rem);
+}
+
+.sub {
+  margin: 0;
+  max-width: 720px;
+  color: var(--text-muted);
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.125rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+  animation: chegar 600ms var(--ease-out) 120ms both;
+}
+
+.texto .reais,
+.lado .reais {
+  font-size: inherit;
+}
+
+.titulo .reais,
+.sub .reais {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: clamp(var(--space-4), 3.4dvh, var(--space-8)) 0 0;
+}
+
+.numero {
+  min-width: 0;
+  animation: chegar 600ms var(--ease-out) calc(220ms + var(--i, 0) * 80ms) both;
+}
+
+.numero dt {
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+}
+
+.numero dd {
+  margin: var(--space-1) 0 0;
+  font-size: clamp(1.5rem, min(1.2rem + 1vw, 4.4dvh), 2.5rem);
+  line-height: 1.1;
+}
+
+.numero dd .reais {
+  font-weight: 600;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  animation: chegar 600ms var(--ease-out) 200ms both;
+}
+
+.lado {
+  min-width: 0;
+  padding-top: var(--space-6);
+}
+
+.categorias,
+.conquistas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categoria {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) minmax(80px, 1fr) auto 64px;
+  align-items: center;
+  gap: var(--space-4);
+  animation: chegar 600ms var(--ease-out) calc(200ms + var(--i, 0) * 80ms) both;
+}
+
+.nomeCategoria {
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.categoria:first-child .nomeCategoria {
+  font-weight: 600;
+}
+
+.trilho {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.categoria:first-child .trilho {
+  height: 20px;
+  border-radius: 10px;
+}
+
+.preenchido {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: crescer 900ms var(--ease-out) calc(300ms + var(--i, 0) * 80ms) both;
+}
+
+.valorCategoria {
+  font-size: var(--fs-lg);
+  text-align: right;
+}
+
+.parte {
+  color: var(--text-muted);
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+  text-align: right;
+}
+
+.conquista {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  animation: chegar 600ms var(--ease-out) calc(200ms + var(--i, 0) * 90ms) both;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.textoConquista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.textoConquista strong {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.textoConquista span {
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+}
+
+.conquista > :last-child {
+  font-size: var(--fs-lg);
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+  animation: chegar 700ms var(--ease-out) 160ms both;
+}
+
+.itemResumo {
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+.itemResumo:nth-child(-n + 3) {
+  border-top: 0;
+}
+
+.itemResumo:not(:nth-child(3n + 1)) {
+  border-left: 1px solid var(--border);
+}
+
+.itemResumo dt {
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+}
+
+.valorResumo {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-figure);
+  font-size: clamp(1.375rem, 1rem + 0.7vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.notaResumo {
+  margin: 2px 0 0;
+  color: var(--text-subtle);
+  font-size: var(--fs-sm);
+}
+
+.notaResumo .reais {
+  color: inherit;
+}
+
+@keyframes chegar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes crescer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 1399px) {
+  .comLado {
+    grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .itemResumo:nth-child(-n + 3) {
+    border-top: 1px solid var(--border);
+  }
+
+  .itemResumo:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .itemResumo:not(:nth-child(3n + 1)) {
+    border-left: 0;
+  }
+
+  .itemResumo:nth-child(2n) {
+    border-left: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 1099px) {
+  .comLado {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .lado {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .numeros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    width: 100%;
+  }
+
+  .numero dt {
+    font-size: var(--fs-sm);
+  }
+
+  .categoria {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .parte {
+    display: none;
+  }
+
+  .conquista {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .check {
+    width: 32px;
+    height: 32px;
+  }
+
+  .conquista > :last-child {
+    grid-column: 2;
+    font-size: var(--fs-md);
+  }
+
+  .itemResumo {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .olho,
+  .titulo,
+  .sub,
+  .numero,
+  .acoes,
+  .categoria,
+  .preenchido,
+  .conquista,
+  .resumo {
+    animation: none;
+  }
+}

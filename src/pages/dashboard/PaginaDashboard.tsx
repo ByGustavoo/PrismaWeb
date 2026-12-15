@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { CreditCard, PiggyBank, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
 import { CabecalhoPagina, SeletorPeriodo } from '@/components/layout';
+import { ConviteRetrospectiva } from '@/components/retrospectiva/ConviteRetrospectiva';
 import {
   PainelSaldo,
   LivreParaGastar,
@@ -185,6 +186,8 @@ export function PaginaDashboard() {
           </>
         }
       />
+
+      <ConviteRetrospectiva />
 
       {erro ? (
         <Painel espacamento="none">

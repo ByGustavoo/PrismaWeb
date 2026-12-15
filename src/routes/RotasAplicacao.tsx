@@ -19,6 +19,7 @@ const PaginaAgenda = carregarTela(() => import('@/pages/agenda/PaginaAgenda').th
 const PaginaMetas = carregarTela(() => import('@/pages/meta/PaginaMetas').then((modulo) => modulo.PaginaMetas));
 const PaginaRelatorios = carregarTela(() => import('@/pages/relatorio/PaginaRelatorios').then((modulo) => modulo.PaginaRelatorios));
 const PaginaConfiguracoes = carregarTela(() => import('@/pages/configuracao/PaginaConfiguracoes').then((modulo) => modulo.PaginaConfiguracoes));
+const PaginaRetrospectiva = carregarTela(() => import('@/pages/retrospectiva/PaginaRetrospectiva').then((modulo) => modulo.PaginaRetrospectiva));
 const PaginaNaoEncontrada = carregarTela(() => import('@/pages/erro/PaginaNaoEncontrada').then((modulo) => modulo.PaginaNaoEncontrada));
 
 const telaPorCaminho: Record<string, { precarregar: () => Promise<void> }> = {
@@ -39,6 +40,7 @@ const telaPorCaminho: Record<string, { precarregar: () => Promise<void> }> = {
   [caminhos.agenda]: PaginaAgenda,
   [caminhos.relatorios]: PaginaRelatorios,
   [caminhos.configuracoes]: PaginaConfiguracoes,
+  [caminhos.retrospectiva]: PaginaRetrospectiva,
 };
 
 const caminhoInicial = window.location.pathname;
@@ -104,6 +106,7 @@ export function RotasAplicacao() {
           <Route path={caminhos.configuracoes} element={<PaginaConfiguracoes />} />
         </Route>
 
+        <Route path={caminhos.retrospectiva} element={<PaginaRetrospectiva />} />
         <Route path="*" element={<PaginaNaoEncontrada />} />
       </Routes>
     </Suspense>

@@ -1,0 +1,474 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { Check, LineChart, RotateCcw } from 'lucide-react';
+import { Botao } from '@/components/ui/Botao';
+import { ValorMonetario } from '@/components/comum/ValorMonetario';
+import { corDaPaleta } from '@/constants/cores';
+import {
+  categoriasEmDestaque,
+  fracaoDoMes,
+  indiceDoMes,
+  nomeCenaRetrospectiva,
+} from '@/constants/retrospectiva/retrospectiva';
+import type { IdCenaRetrospectiva } from '@/constants/retrospectiva/retrospectiva';
+import type { MesRetrospectivaResponseDTO, RetrospectivaResponseDTO } from '@/types';
+import { formatarDataCompleta, formatarDiaEMes, formatarNomeMes, formatarPercentual } from '@/utils/formatacao';
+import { juntarClasses } from '@/utils/juntarClasses';
+import type { ConfiguracaoDaLinha } from './LinhaDoAno';
+import styles from './CenaRetrospectiva.module.css';
+
+interface CenaRetrospectivaProps {
+  cena: IdCenaRetrospectiva;
+  dados: RetrospectivaResponseDTO;
+  posicao: number;
+  total: number;
+  aoVerDeNovo: () => void;
+  aoVerRelatorios: () => void;
+  idTitulo?: string;
+  avancaSozinha?: boolean;
+}
+
+export function CenaRetrospectiva({ cena, dados, posicao, total, aoVerDeNovo, aoVerRelatorios, idTitulo, avancaSozinha = true }: CenaRetrospectivaProps) {
+  const conteudo = conteudoDaCena(cena, dados, { aoVerDeNovo, aoVerRelatorios }, avancaSozinha);
+
+  return (
+    <div className={juntarClasses(styles.cena, Boolean(conteudo.lado) && styles.comLado, cena === 'abertura' && styles.abertura)}>
+      <div className={styles.texto}>
+        <p className={styles.olho}>
+          {cena === 'abertura' ? `Retrospectiva de ${dados.ano}` : `${posicao} de ${total} — ${nomeCenaRetrospectiva[cena]}`}
+        </p>
+        <h1 id={idTitulo} className={styles.titulo}>
+          {conteudo.titulo}
+        </h1>
+        <p className={styles.sub}>{conteudo.sub}</p>
+        {conteudo.numeros ? <Numeros itens={conteudo.numeros} /> : null}
+        {conteudo.acoes ?? null}
+      </div>
+      {conteudo.lado ? <div className={styles.lado}>{conteudo.lado}</div> : null}
+    </div>
+  );
+}
+
+interface ItemNumero {
+  rotulo: ReactNode;
+  valor: ReactNode;
+  nota?: ReactNode;
+}
+
+interface ConteudoDaCena {
+  titulo: ReactNode;
+  sub: ReactNode;
+  numeros?: ItemNumero[];
+  lado?: ReactNode;
+  acoes?: ReactNode;
+}
+
+interface AcoesDoFechamento {
+  aoVerDeNovo: () => void;
+  aoVerRelatorios: () => void;
+}
+
+function conteudoDaCena(cena: IdCenaRetrospectiva, dados: RetrospectivaResponseDTO, acoes: AcoesDoFechamento, avancaSozinha: boolean): ConteudoDaCena {
+  if (cena === 'abertura') return abertura(dados, avancaSozinha);
+  if (cena === 'numeros') return numeros(dados);
+  if (cena === 'melhorMes') return melhorMes(dados);
+  if (cena === 'paraOndeFoi') return paraOndeFoi(dados);
+  if (cena === 'diaMaisCaro') return diaMaisCaro(dados);
+  if (cena === 'concluido') return concluido(dados);
+  if (cena === 'patrimonio') return patrimonio(dados);
+  return fechamento(dados, acoes);
+}
+
+function Reais({ valor, tom = 'default', sinal = 'none' }: { valor: number; tom?: 'default' | 'positive' | 'negative'; sinal?: 'none' | 'auto' }) {
+  return <ValorMonetario valor={valor} tom={tom} sinal={sinal} className={styles.reais} />;
+}
+
+function periodo(dados: RetrospectivaResponseDTO): string {
+  const fim = formatarDataCompleta(dados.dataFinal).replace(/ de \d{4}$/, '');
+  return dados.emAndamento ? `De 1º de Janeiro até hoje, ${fim}` : `De 1º de Janeiro a ${fim}`;
+}
+
+function abertura(dados: RetrospectivaResponseDTO, avancaSozinha = true): ConteudoDaCena {
+  const comoVer = avancaSozinha ? ' A retrospectiva avança sozinha — Segure a tela para pausar.' : '';
+
+  return {
+    titulo: `Seu ${dados.ano} em dinheiro`,
+    sub: `${periodo(dados)}, contado pela linha do seu saldo.${comoVer}`,
+  };
+}
+
+function numeros(dados: RetrospectivaResponseDTO): ConteudoDaCena {
+  const numerosDoAno = dados.numeros;
+  if (!numerosDoAno) return abertura(dados);
+  const sobrou = numerosDoAno.ficou >= 0;
+
+  return {
+    titulo: sobrou ? (
+      <>
+        Sobraram <Reais valor={numerosDoAno.ficou} /> do que entrou em {dados.ano}
+      </>
+    ) : (
+      <>
+        Saíram <Reais valor={Math.abs(numerosDoAno.ficou)} /> a mais do que entrou em {dados.ano}
+      </>
+    ),
+    sub: `${periodo(dados)}. Transferências entre as suas contas ficam de fora.`,
+    numeros: [
+      { rotulo: 'Entrou', valor: <Reais valor={numerosDoAno.entrou} /> },
+      { rotulo: 'Saiu', valor: <Reais valor={numerosDoAno.saiu} /> },
+      { rotulo: sobrou ? 'Ficou' : 'Faltou', valor: <Reais valor={numerosDoAno.ficou} tom={sobrou ? 'positive' : 'negative'} sinal="auto" /> },
+    ],
+  };
+}
+
+function melhorMes(dados: RetrospectivaResponseDTO): ConteudoDaCena {
+  const mes = dados.melhorMes;
+  if (!mes) return abertura(dados);
+  const nome = formatarNomeMes(mes.mes);
+
+  return {
+    titulo: `${nome} foi o mês em que mais sobrou`,
+    sub: (
+      <>
+        Entraram <Reais valor={mes.entrou} /> e saíram <Reais valor={mes.saiu} />.
+        {dados.emAndamento ? ` ${formatarNomeMes(dados.dataFinal.slice(0, 7))} ainda está em andamento e não entra na disputa.` : null}
+      </>
+    ),
+    numeros: [
+      { rotulo: `Sobrou em ${nome}`, valor: <Reais valor={mes.sobrou} tom={mes.sobrou >= 0 ? 'positive' : 'negative'} sinal="auto" /> },
+      { rotulo: `Saldo no fim de ${nome}`, valor: <Reais valor={mes.saldo} /> },
+      { rotulo: `Entrou em ${nome}`, valor: <Reais valor={mes.entrou} /> },
+    ],
+  };
+}
+
+function paraOndeFoi(dados: RetrospectivaResponseDTO): ConteudoDaCena {
+  const categorias = dados.paraOndeFoi ?? [];
+  const destaque = categoriasEmDestaque(categorias);
+  const maior = destaque.principais[0];
+  if (!maior) return abertura(dados);
+
+  return {
+    titulo: `${maior.categoria.nome} levou a maior parte do que saiu`,
+    sub: (
+      <>
+        {formatarPercentual(maior.participacao * 100)} de tudo o que saiu em {dados.ano} foi para {maior.categoria.nome}:{' '}
+        <Reais valor={maior.valor} />.
+      </>
+    ),
+    lado: (
+      <ol className={styles.categorias}>
+        {destaque.principais.map((item, indice) => (
+          <li key={item.categoria.id} className={styles.categoria} style={{ '--i': indice } as CSSProperties}>
+            <span className={styles.nomeCategoria}>{item.categoria.nome}</span>
+            <span className={styles.trilho}>
+              <span
+                className={styles.preenchido}
+                style={{ width: `${(item.participacao / maior.participacao) * 100}%`, background: corDaPaleta(item.categoria.tokenCor) }}
+              />
+            </span>
+            <span className={styles.valorCategoria}>
+              <Reais valor={item.valor} />
+            </span>
+            <span className={styles.parte}>{formatarPercentual(item.participacao * 100)}</span>
+          </li>
+        ))}
+        {destaque.outras ? (
+          <li className={styles.categoria} style={{ '--i': destaque.principais.length } as CSSProperties}>
+            <span className={styles.nomeCategoria}>
+              Outras {destaque.outras.quantidade} {destaque.outras.quantidade === 1 ? 'categoria' : 'categorias'}
+            </span>
+            <span className={styles.trilho}>
+              <span
+                className={styles.preenchido}
+                style={{ width: `${Math.min(destaque.outras.participacao / maior.participacao, 1) * 100}%`, background: 'var(--palette-13)' }}
+              />
+            </span>
+            <span className={styles.valorCategoria}>
+              <Reais valor={destaque.outras.valor} />
+            </span>
+            <span className={styles.parte}>{formatarPercentual(destaque.outras.participacao * 100)}</span>
+          </li>
+        ) : null}
+      </ol>
+    ),
+  };
+}
+
+function diaMaisCaro(dados: RetrospectivaResponseDTO): ConteudoDaCena {
+  const dia = dados.diaMaisCaro;
+  if (!dia) return abertura(dados);
+  const gastos = dia.gastos.slice(0, 3);
+
+  return {
+    titulo: `${formatarDiaEMes(dia.data)} foi o dia mais caro do ano`,
+    sub: (
+      <>
+        Saíram <Reais valor={dia.valor} /> nesse dia
+        {dia.gastos.length > 3 ? `, em ${dia.gastos.length} despesas` : ''}.
+      </>
+    ),
+    numeros: gastos.map((gasto) => ({
+      rotulo: gasto.categoria ? `${gasto.descricao} — ${gasto.categoria.nome}` : gasto.descricao,
+      valor: <Reais valor={gasto.valor} />,
+    })),
+  };
+}
+
+function concluido(dados: RetrospectivaResponseDTO): ConteudoDaCena {
+  const compras = dados.concluido?.comprasQuitadas ?? [];
+  const metas = dados.concluido?.metasCompradas ?? [];
+
+  return {
+    titulo: fraseDoConcluido(compras.length, metas.length),
+    sub: `Parcelas que acabaram e desejos que saíram da lista em ${dados.ano}.`,
+    lado: (
+      <ul className={styles.conquistas}>
+        {compras.map((compra, indice) => (
+          <li key={compra.id} className={styles.conquista} style={{ '--i': indice } as CSSProperties}>
+            <span className={styles.check}>
+              <Check size={18} strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            <span className={styles.textoConquista}>
+              <strong>{compra.descricao}</strong>
+              <span>
+                {compra.parcelas} de {compra.parcelas} {compra.parcelas === 1 ? 'parcela' : 'parcelas'} — Quitada em{' '}
+                {formatarNomeMes(compra.quitadaEm.slice(0, 7))}
+              </span>
+            </span>
+            <Reais valor={compra.valorTotal} />
+          </li>
+        ))}
+        {metas.map((meta, indice) => (
+          <li key={meta.id} className={styles.conquista} style={{ '--i': compras.length + indice } as CSSProperties}>
+            <span className={styles.check}>
+              <Check size={18} strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            <span className={styles.textoConquista}>
+              <strong>{meta.nome}</strong>
+              <span>{notaDaMeta(meta.precoInicial, meta.precoFinal)}</span>
+            </span>
+            <Reais valor={meta.precoFinal} />
+          </li>
+        ))}
+      </ul>
+    ),
+  };
+}
+
+function fraseDoConcluido(compras: number, metas: number): string {
+  const textoCompras = compras === 1 ? '1 compra parcelada' : `${compras} compras parceladas`;
+  const textoMetas = metas === 1 ? '1 meta' : `${metas} metas`;
+
+  if (compras > 0 && metas > 0) return `Você quitou ${textoCompras} e realizou ${textoMetas}`;
+  if (compras > 0) return `Você quitou ${textoCompras}`;
+  return `Você realizou ${textoMetas}`;
+}
+
+function notaDaMeta(inicial: number, final: number): ReactNode {
+  const diferenca = inicial - final;
+  if (diferenca > 0) {
+    return (
+      <>
+        Comprada por menos — <Reais valor={diferenca} /> abaixo do primeiro preço
+      </>
+    );
+  }
+  if (diferenca < 0) {
+    return (
+      <>
+        Comprada — <Reais valor={Math.abs(diferenca)} /> acima do primeiro preço
+      </>
+    );
+  }
+  return 'Comprada pelo primeiro preço registrado';
+}
+
+function patrimonio(dados: RetrospectivaResponseDTO): ConteudoDaCena {
+  const valores = dados.patrimonio;
+  if (!valores) return abertura(dados);
+  const cresceu = valores.diferenca >= 0;
+
+  return {
+    titulo: (
+      <>
+        Seu patrimônio {cresceu ? 'cresceu' : 'diminuiu'} <Reais valor={Math.abs(valores.diferenca)} />
+      </>
+    ),
+    sub: (
+      <>
+        Somando contas e investimentos: <Reais valor={valores.inicio} /> no fim de {dados.ano - 1} e <Reais valor={valores.fim} />{' '}
+        {dados.emAndamento ? 'hoje' : `no fim de ${dados.ano}`}.
+      </>
+    ),
+    numeros: [
+      { rotulo: 'Nas contas', valor: <Reais valor={valores.contas} /> },
+      { rotulo: 'Investido', valor: <Reais valor={valores.investimentos} /> },
+      { rotulo: 'Patrimônio', valor: <Reais valor={valores.fim} /> },
+    ],
+  };
+}
+
+function fechamento(dados: RetrospectivaResponseDTO, { aoVerDeNovo, aoVerRelatorios }: AcoesDoFechamento): ConteudoDaCena {
+  const fim = formatarDataCompleta(dados.dataFinal).replace(/ de \d{4}$/, '');
+
+  return {
+    titulo: `Esse foi o seu ${dados.ano}`,
+    sub: dados.emAndamento
+      ? `Os números vão até ${fim} e continuam mudando até o fim do ano.`
+      : `De 1º de Janeiro a ${fim}. Os detalhes de cada mês continuam em Relatórios.`,
+    acoes: (
+      <div className={styles.acoes}>
+        <Botao icone={LineChart} onClick={aoVerRelatorios}>
+          Ver os relatórios
+        </Botao>
+        <Botao variante="secondary" icone={RotateCcw} onClick={aoVerDeNovo}>
+          Ver de novo
+        </Botao>
+      </div>
+    ),
+    lado: <Resumo dados={dados} />,
+  };
+}
+
+function Resumo({ dados }: { dados: RetrospectivaResponseDTO }) {
+  const itens = itensDoResumo(dados);
+
+  return (
+    <dl className={styles.resumo}>
+      {itens.map((item) => (
+        <div key={item.chave} className={styles.itemResumo}>
+          <dt>{item.rotulo}</dt>
+          <dd className={styles.valorResumo}>{item.valor}</dd>
+          <dd className={styles.notaResumo}>{item.nota}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+interface ItemDoResumo {
+  chave: string;
+  rotulo: string;
+  valor: ReactNode;
+  nota: ReactNode;
+}
+
+function itensDoResumo(dados: RetrospectivaResponseDTO): ItemDoResumo[] {
+  const itens: ItemDoResumo[] = [];
+  const numerosDoAno = dados.numeros;
+
+  if (numerosDoAno) {
+    itens.push(
+      { chave: 'entrou', rotulo: 'Entrou', valor: <Reais valor={numerosDoAno.entrou} />, nota: `Em ${numerosDoAno.quantidadeLancamentos} lançamentos no ano` },
+      { chave: 'saiu', rotulo: 'Saiu', valor: <Reais valor={numerosDoAno.saiu} />, nota: 'Sem as transferências entre contas' },
+      {
+        chave: 'ficou',
+        rotulo: numerosDoAno.ficou >= 0 ? 'Ficou' : 'Faltou',
+        valor: <Reais valor={numerosDoAno.ficou} tom={numerosDoAno.ficou >= 0 ? 'positive' : 'negative'} sinal="auto" />,
+        nota: numerosDoAno.entrou > 0 ? `${formatarPercentual((numerosDoAno.ficou / numerosDoAno.entrou) * 100)} do que entrou` : 'Sem receitas no ano',
+      },
+    );
+  }
+
+  if (dados.melhorMes) {
+    itens.push({
+      chave: 'melhor',
+      rotulo: 'Melhor mês',
+      valor: formatarNomeMes(dados.melhorMes.mes),
+      nota: (
+        <>
+          Sobrou <Reais valor={dados.melhorMes.sobrou} />
+        </>
+      ),
+    });
+  }
+
+  const maior = dados.paraOndeFoi?.[0];
+  if (maior) {
+    itens.push({
+      chave: 'categoria',
+      rotulo: 'Para onde mais foi',
+      valor: maior.categoria.nome,
+      nota: `${formatarPercentual(maior.participacao * 100)} do que saiu`,
+    });
+  }
+
+  if (dados.patrimonio) {
+    itens.push({
+      chave: 'patrimonio',
+      rotulo: 'Patrimônio',
+      valor: <Reais valor={dados.patrimonio.fim} />,
+      nota: (
+        <>
+          <Reais valor={dados.patrimonio.diferenca} sinal="auto" /> no ano
+        </>
+      ),
+    });
+  }
+
+  return itens;
+}
+
+function Numeros({ itens }: { itens: ItemNumero[] }) {
+  return (
+    <dl className={styles.numeros}>
+      {itens.map((item, indice) => (
+        <div key={indice} className={styles.numero} style={{ '--i': indice } as CSSProperties}>
+          <dt>{item.rotulo}</dt>
+          <dd>{item.valor}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function linhaDaCena(cena: IdCenaRetrospectiva, dados: RetrospectivaResponseDTO): ConfiguracaoDaLinha {
+  const meses = dados.meses ?? [];
+
+  if (cena === 'melhorMes' && dados.melhorMes) return linhaDoMelhorMes(meses, dados.melhorMes);
+  if (cena === 'diaMaisCaro' && dados.diaMaisCaro) return linhaDoDiaMaisCaro(meses, dados.diaMaisCaro.data, dados.diaMaisCaro.valor);
+  if (cena === 'paraOndeFoi' || cena === 'concluido') return { serie: 'saldo', esmaecida: true };
+  if (cena === 'patrimonio' || cena === 'fechamento') return { serie: 'patrimonio', legenda: legendaDoPatrimonio(dados), esmaecida: cena === 'fechamento' };
+
+  return { serie: 'saldo', legenda: cena === 'abertura' ? null : `Saldo das contas em ${dados.ano}` };
+}
+
+function linhaDoMelhorMes(meses: MesRetrospectivaResponseDTO[], melhor: MesRetrospectivaResponseDTO): ConfiguracaoDaLinha {
+  const destaque = indiceDoMes(meses, melhor.mes);
+
+  return {
+    serie: 'saldo',
+    destaque: destaque >= 0 ? destaque : undefined,
+    rotulo: (
+      <>
+        {formatarNomeMes(melhor.mes)} — <ValorMonetario valor={melhor.sobrou} sinal="auto" />
+      </>
+    ),
+  };
+}
+
+function linhaDoDiaMaisCaro(meses: MesRetrospectivaResponseDTO[], data: string, valor: number): ConfiguracaoDaLinha {
+  const indice = indiceDoMes(meses, data);
+  if (indice < 0) return { serie: 'saldo' };
+
+  return {
+    serie: 'saldo',
+    destaque: indice,
+    ponto: { indice, fracao: fracaoDoMes(data) },
+    rotulo: (
+      <>
+        {formatarDiaEMes(data)} — <ValorMonetario valor={-valor} sinal="auto" />
+      </>
+    ),
+  };
+}
+
+function legendaDoPatrimonio(dados: RetrospectivaResponseDTO): ReactNode {
+  if (!dados.patrimonio) return null;
+
+  return (
+    <>
+      Patrimônio em {dados.ano} — De <ValorMonetario valor={dados.patrimonio.inicio} /> para <ValorMonetario valor={dados.patrimonio.fim} />
+    </>
+  );
+}

@@ -73,6 +73,9 @@ export const rotasApi = {
   relatorios: {
     resumo: '/relatorios/resumo',
   },
+  retrospectivas: {
+    porAno: (ano: number) => `/retrospectivas/${ano}`,
+  },
   avisos: {
     listar: '/avisos',
     leitura: (id: string) => `/avisos/${id}/leitura`,

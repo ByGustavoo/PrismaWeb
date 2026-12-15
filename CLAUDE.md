@@ -36,7 +36,9 @@ nao aparece e o painel abre com "Tentar de novo". A Agenda (PRM-74) le `GET /age
 PrismaAPI passa a ter na PRM-74 de la: publique a API antes, senao os cartoes de Recorrentes ficam sem custo por ano nem
 historico e desligar o aviso responde erro. O Mapa do dinheiro de Relatorios (PRM-76) le `investidoNoPeriodo` de
 `GET /relatorios/resumo`, que o PrismaAPI passa a mandar na PRM-75 de la: numa API anterior o campo falta, o mapa o
-conta como zero e o que foi investido aparece dentro de "Sobrou". Ao mudar um tipo em
+conta como zero e o que foi investido aparece dentro de "Sobrou". A Retrospectiva do ano (PRM-77) lê
+`GET /retrospectivas/{ano}`, que o PrismaAPI passa a ter na PRM-76 de lá: publique a API antes, senão o convite do
+Dashboard não aparece e a tela abre com "Tentar de novo". Ao mudar um tipo em
 `src/types/dto/`, uma rota em `src/api/rotasApi.ts` ou uma regra que o backend aplica, recrie-o
 com a pendencia no mesmo trabalho. O `README.md` documenta instalacao e variaveis. Tres documentos que
 divergem valem menos que um so.
@@ -93,7 +95,8 @@ graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso c
 (`components/agenda/leitura.test.ts`), a geometria do grafico dos cartoes de Metas e de assinatura
 (`components/graficos/geometriaDaCurva.test.ts`), as frases das recorrentes (`components/recorrente/leitura.test.ts`), as
 proximas cobrancas (`constants/recorrente/recorrente.test.ts`) e as pontas e a geometria do Mapa do dinheiro
-(`components/relatorio/montagemDoMapa.test.ts`). A CI ainda nao
+(`components/relatorio/montagemDoMapa.test.ts`) e o ano, o período do convite, as cenas e as categorias em destaque da
+Retrospectiva (`constants/retrospectiva/retrospectiva.test.ts`). A CI ainda nao
 roda `npm test`.
 
 O script usa `tsc -b`, e nao `tsc --noEmit`: o `tsconfig.json` da raiz e uma solucao com `references` e
@@ -247,11 +250,13 @@ src/
 │   ├── simulacao/ FormularioSimulacao, EsqueletoSimulacao, GraficoSimulacao (com RespostaDaSimulacao no topo e MarcasDoGrafico),
 │   │              FormasDePagamento (uma linha por forma), entrada (validacao e filtro), resposta (frase e tom),
 │   │              lugarDoRotulo (onde cabe o rotulo do minimo)
+│   ├── retrospectiva/ HistoriaDoAno (cenas em sequência), PaginaUnicaDoAno (movimento reduzido), CenaRetrospectiva,
+│   │              LinhaDoAno (o palco das cenas), MolduraRetrospectiva, ConviteRetrospectiva (faixa do Dashboard)
 │   └── relatorio/ SeletorPeriodoRelatorio, DistribuicaoOrigens, GraficoEvolucaoSaldo, GraficoPatrimonio,
 │                  MapaDoDinheiro, montagemDoMapa (pontas e geometria do mapa), saidaDosRelatorios
 ├── constants/     ambiente, aplicacao, navegacao, validacao, notificacoes, cores (gerais, na raiz) e
 │                  <pacote>/<pacote>.ts: agenda, aviso, cartao, compraparcelada (compraParcelada.ts), conta,
-│                  fatura, investimento, lancamento, meta, orcamento, previsao, recorrente, relatorio, tela
+│                  fatura, investimento, lancamento, meta, orcamento, previsao, recorrente, relatorio, retrospectiva, tela
 ├── hooks/         gerais na raiz (useDadosAssincronos, useConsultaMidia, useArmazenamentoLocal,
 │                  useTravarRolagem, usePaletaGrafico, useContagem, useValidacaoFormulario,
 │                  useIndicadoresRolagem, useTabelaCabe, useLarguraEixoMoeda, useValorComAtraso,
@@ -260,13 +265,13 @@ src/
 │                  compraparcelada/useQuitacaoRecente, conta/useVersaoOrigens
 ├── layouts/       LayoutAplicacao (sidebar + header + conteudo)
 ├── pages/         <pacote>/Pagina*: dashboard, lancamento, conta, cartao, fatura, compraparcelada,
-│                  investimento, orcamento, recorrente, previsao, simulacao, meta, agenda, relatorio, configuracao, erro (404)
+│                  investimento, orcamento, recorrente, previsao, simulacao, meta, agenda, relatorio, retrospectiva, configuracao, erro (404)
 ├── providers/     ProvedorTema, ProvedorNotificacoes, ProvedorTelas, ProvedorAvisos, ProvedorPeriodo,
 │                  ProvedoresAplicacao
 ├── routes/        RotasAplicacao, caminhos, carregarTela
 ├── services/      <pacote>/<pacote>.service.ts: agenda, aviso, cartao, categoria, compraparcelada, conta (e
 │                  origensAlteradas), dashboard, fatura, investimento, lancamento, meta, orcamento, previsao,
-│                  recorrente, relatorio, simulacao, sistema, tela
+│                  recorrente, relatorio, retrospectiva, simulacao, sistema, tela
 ├── styles/        tokens.css, global.css
 ├── types/         comum/ (ID, TokenCor, Opcao), dto/<pacote>/<Nome>(Request|Response)DTO.ts, enums/<Nome>.ts, index.ts
 └── utils/         juntarClasses, data, formatacao, validacao, foco, mascaraValor, falhaDeTela, paginacao,
@@ -1311,6 +1316,41 @@ a frase e da interface (`components/simulacao/resposta.ts`, testada).
   `Modal`, copia de elemento ainda conectado no microtask e o ensaio do `StrictMode`, e e descartada.
 - Sob movimento reduzido nao ha copia, tempo minimo de esqueleto, onda nem brilho.
 
+## Retrospectiva do ano
+
+Tela `/retrospectiva` (PRM-77), sexta e última ideia do plano de evolução. Conta o ano em cenas, em tela cheia, fora do
+`LayoutAplicacao` (como a 404, dentro dos provedores e carregada sob demanda). O cálculo é do servidor
+(`GET /retrospectivas/{ano}`); quais cenas entram, o ano e o período do convite são da interface
+(`constants/retrospectiva/retrospectiva.ts`, testada).
+
+- **Arranjo escolhido pelo usuário entre treze imagens: a "ideia 11"**, mistura da 8 com a 9 sobre a 2. A linha do saldo do
+  ano ocupa a largura toda embaixo, em todas as cenas, e cada cena acende o pedaço de que fala (o mês, o dia); em cima, as
+  barras de progresso com o número e o nome de cada parte (check nas vistas), clicáveis para pular. O texto fica à esquerda,
+  com os números soltos, sem cartão. Recusadas: as histórias centradas com o gráfico num cartão (1), a linha sozinha (2), o
+  índice de capítulos à esquerda (3 e 10), o cartão flutuante (4), o painel de números à direita que disputava com a linha (8)
+  e a linha dentro de um painel (9).
+- **Oito cenas, e a que não tem dado não aparece** (`cenasDaRetrospectiva`): abertura, o ano em três números, o melhor mês
+  (só meses fechados), para onde foi (quatro categorias e "Outras N"), o dia mais caro, o que você concluiu (compras
+  quitadas e metas compradas no ano), patrimônio (a linha troca para o patrimônio) e fechamento (resumo, "Ver os relatórios" e
+  "Ver de novo"). Com menos de três meses de lançamentos não há retrospectiva, e a tela diz por quê.
+- **Qual ano**: em dezembro, o próprio ano até hoje (Q1 do plano: atualiza a cada dia); de janeiro a novembro, o anterior.
+- **Avança sozinha a cada 7 s** (`DURACAO_CENA_RETROSPECTIVA_MS`): a barra da parte atual enche por animação de CSS e o
+  `animationend` passa para a seguinte, então pausar é só `animation-play-state`. Pausam o botão do topo, a barra de espaço,
+  segurar a tela (220 ms) e a aba oculta. Toque ou clique curto no palco anda (o terço da esquerda volta), as setas e o
+  teclado também; Esc sai para a tela anterior (ou o Dashboard, sem histórico). O fechamento não avança.
+- **Movimento reduzido vira uma página que rola** (`PaginaUnicaDoAno`), sem avanço, com a linha só nas cenas de tempo.
+- **A linha do ano é SVG à mão** (`LinhaDoAno`), medida por `ResizeObserver`; a troca de série anima o `d` por transição de
+  CSS. Abaixo de 1400px a linha some no fechamento (o resumo a cobriria), e abaixo de 900px ela sai de baixo do texto, que
+  rola sozinho.
+- **O convite é a "ideia 5"** (`ConviteRetrospectiva`): uma faixa entre o título do Dashboard e o painel de saldo, de 15 de
+  dezembro a 31 de janeiro, só quando a retrospectiva existe. O X a dispensa para aquele ano
+  (`CHAVE_RETROSPECTIVA_DISPENSADA`, `prisma:retrospective-dismissed`, lista de anos) e leva o foco ao conteúdo. Recusados:
+  a pílula no cabeçalho (6) e a faixa com a prévia do ano (7).
+- **Em Relatórios a mesma faixa fica o ano todo, sem o X** (`ConviteRetrospectiva fixo`, a "ideia 13"), entre o título e
+  os números, com "Retrospectiva de 2026" no título; é o caminho depois do período do convite. Recusado: o botão ao lado do
+  seletor de período (12).
+- Não entra no card "Telas" de Configurações (Q3) e não salva imagem (Q2).
+
 ## Metas e desejos
 
 Tela `/planejamento/metas`, "Metas" na sidebar e "Metas e desejos" no titulo — e planejamento, nao
@@ -1762,7 +1802,7 @@ a marca fica em `sessionStorage` (`CHAVE_BOAS_VINDAS_VISTA`, `prisma:welcome-see
 
 ## Pagina 404
 
-A rota `*` e a unica fora do `LayoutAplicacao` (sem sidebar nem header), dentro do
+A rota `*` fica fora do `LayoutAplicacao` (sem sidebar nem header), como a Retrospectiva, dentro do
 `ProvedoresAplicacao` para herdar o tema. A marca no topo leva ao dashboard e quatro atalhos em pilula
 levam as telas de entrada.
 

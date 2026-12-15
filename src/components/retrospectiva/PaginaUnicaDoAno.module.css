@@ -1,0 +1,38 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-10) var(--space-12);
+  outline: none;
+}
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--border);
+}
+
+.secao:last-child {
+  border-bottom: 0;
+}
+
+.linha {
+  height: 280px;
+  --recuo-legenda: 0px;
+}
+
+@media (max-width: 899px) {
+  .pagina {
+    padding: var(--space-6) var(--space-4) var(--space-10);
+    gap: var(--space-8);
+  }
+
+  .linha {
+    height: 200px;
+  }
+}

@@ -14,6 +14,7 @@ export { orcamentoService } from '@/services/orcamento/orcamento.service';
 export { previsaoService } from '@/services/previsao/previsao.service';
 export { recorrenteService } from '@/services/recorrente/recorrente.service';
 export { relatorioService } from '@/services/relatorio/relatorio.service';
+export { retrospectivaService } from '@/services/retrospectiva/retrospectiva.service';
 export { simulacaoService } from '@/services/simulacao/simulacao.service';
 export { sistemaService } from '@/services/sistema/sistema.service';
 export { telaService } from '@/services/tela/tela.service';
