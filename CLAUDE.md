@@ -1118,13 +1118,14 @@ Telas sob "Planejamento": `/planejamento/orcamento`, `/planejamento/recorrentes`
   meses, contadas no servidor, e a ultima mudanca de valor ignora a cobranca isolada que voltou ao normal na seguinte.
   - **As assinaturas tem secao propria**, entre Receitas e Despesas, com o cartao da "ideia 9" (o mesmo de Metas):
     "Por cobrança" com as etiquetas, o valor e "R$ X por ano" na mesma linha, a variacao desde a primeira cobranca,
-    a curva em degrau (`CurvaDoCartao`, com a media tracejada e as datas nas pontas) e um selo com a leitura
+    a curva em degrau (`CurvaDoCartao`, com a media tracejada e as datas nas pontas, com o ano) e um selo com a leitura
     (`leituraDaAssinatura`: "Subiu em Março e não voltou"...). As outras despesas ganham so a linha
     "R$ X por ano" (a "ideia 1"). Recusados: o bloco em tabela, a faixa vermelha de aumento no topo, o cartao com mes e
     ano lado a lado e, para o grafico, a regua do menor ao maior, as barras por cobranca e os numeros com grafico ao lado.
   - **Sem gráfico, sem espaço vazio** (a "ideia 19", mistura da 16 com a 17 entre seis imagens): a curva so aparece
     quando o valor mudou. Pausada, um quadro tracejado ocupa a sobra, com "Retomar assinatura"; sem cobranca ou com o
-    mesmo valor em todas, as tres proximas cobrancas (`proximasOcorrencias`, a partir do dia do proximo vencimento) e,
+    mesmo valor em todas, as tres proximas cobrancas (`proximasOcorrencias`, a partir do dia do proximo vencimento; o ponto da
+    primeira pisca e solta uma onda, o mesmo gesto do selo "Atual" das parcelas, pedido do usuario) e,
     se ela nao lanca sozinha, "Ligar “Lança sozinha”", que abre a edicao com o interruptor ligado para o usuario
     conferir. Os dois blocos crescem (`flex: 1`), entao os cartoes da fileira terminam juntos sem vao. O selo da leitura
     so vai com o grafico. Recusados: o quadro tracejado do tamanho do grafico com o vao acima, a faixa cinza baixa e a
@@ -1346,7 +1347,8 @@ vitrine.
 - **Cartao da meta**: preco logo abaixo do titulo e variacao sempre abaixo do preco (lado a lado nao
   cabia em 324px). Embaixo, o grafico da "ideia 9" (PRM-75, escolhida entre quatro para Metas e assinaturas, porque a
   linha verde ou vermelha de antes era "muito simples"): `CurvaDoCartao` em SVG a mao, com area, um ponto por registro,
-  a media tracejada com o valor, o primeiro preco escrito e as datas nas pontas, medido por `ResizeObserver` (sem
+  a media tracejada com o valor, o primeiro preco escrito e as datas nas pontas ("07/01/2026", com o ano, pedido do
+  usuario), medido por `ResizeObserver` (sem
   esticar o SVG, entao o circulo continua redondo). A curva desce para a base (`margin-top: auto`), e um selo diz o que o
   preco significa (`leituraNoCartao`: "Menor preço já registrado", "Comprada no menor preço"). A linha "Registrado a...
   — Atualizado em..." saiu. A 320px o `.content` leva `min-width: 0` e o rodape quebra (`flex-wrap`, acoes em

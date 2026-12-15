@@ -332,8 +332,51 @@
 }
 
 .upcomingList li:first-child .upcomingDot {
+  position: relative;
   border-color: var(--accent);
   background-color: var(--accent);
+  animation: piscarProxima 1800ms var(--ease-out) infinite;
+}
+
+.upcomingList li:first-child .upcomingDot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background-color: var(--accent);
+  opacity: 0;
+  animation: ondaProxima 1800ms var(--ease-out) infinite;
+}
+
+@keyframes piscarProxima {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes ondaProxima {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upcomingList li:first-child .upcomingDot,
+  .upcomingList li:first-child .upcomingDot::after {
+    animation: none;
+  }
 }
 
 .upcomingDate {

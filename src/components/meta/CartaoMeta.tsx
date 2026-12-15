@@ -6,7 +6,7 @@ import { CurvaDoCartao } from '@/components/graficos/CurvaDoCartao';
 import { DicaAcao, Selo } from '@/components/ui';
 import { LEGENDA_VARIACAO_TOTAL_META, rotuloSituacaoMeta, tomSituacaoMeta } from '@/constants/meta/meta';
 import type { AcompanhamentoMetaResponseDTO } from '@/types';
-import { formatarDiaEMesNumerico } from '@/utils/formatacao';
+import { formatarDataNumerica } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { VariacaoPreco } from './VariacaoPreco';
 import { leituraNoCartao } from './aparencia';
@@ -103,8 +103,8 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
             valores={goal.historico.map((entry) => entry.preco)}
             tendencia={analysis.tendencia}
             media={analysis.precoMedio}
-            inicio={formatarDiaEMesNumerico(primeiro.data)}
-            fim={formatarDiaEMesNumerico(ultimo.data)}
+            inicio={formatarDataNumerica(primeiro.data)}
+            fim={formatarDataNumerica(ultimo.data)}
           />
         ) : null}
 

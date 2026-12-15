@@ -15,7 +15,7 @@ import {
 } from '@/constants/recorrente/recorrente';
 import type { RecorrenteResponseDTO } from '@/types';
 import { diasEntre, hojeISO } from '@/utils/data';
-import { capitalizar, formatarDataNumerica, formatarDiaEMesNumerico, formatarRotuloRecebimento, formatarRotuloVencimento } from '@/utils/formatacao';
+import { capitalizar, formatarDataNumerica, formatarRotuloRecebimento, formatarRotuloVencimento } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { leituraDaAssinatura } from './leitura';
 import styles from './CartaoRecorrente.module.css';
@@ -180,8 +180,8 @@ function CorpoDaAssinatura({ recorrente, aoAlternar, aoLigarLancamento }: AcoesD
             valores={historico.cobrancas.map((cobranca) => cobranca.valor)}
             tendencia={historico.tendencia}
             media={historico.valorMedio}
-            inicio={formatarDiaEMesNumerico(primeira.data)}
-            fim={formatarDiaEMesNumerico(ultima.data)}
+            inicio={formatarDataNumerica(primeira.data)}
+            fim={formatarDataNumerica(ultima.data)}
             degrau
           />
           <Selo tom={leitura.tom} className={styles.reading}>
