@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -11,14 +12,16 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import { tomDaSituacao } from './aparencia';
 import { EventoDaAgenda } from './EventoDaAgenda';
 import {
+  maioresSaidas,
   momentoDoMes,
   movimentosSeguintes,
+  nomeCurto,
   nomeDoDia,
   numeroDoDia,
-  outrosDiasComPouco,
   quandoCai,
   rotuloDoDestaque,
   situacaoCurta,
+  tituloDasSaidas,
 } from './leitura';
 import styles from './PainelDestaque.module.css';
 
@@ -30,20 +33,38 @@ interface PainelDestaqueProps {
 }
 
 const EVENTOS_NO_PAINEL = 3;
-const ITENS_NOS_BLOCOS = 7;
-const SEGUINTES_SEM_SOBRA = 2;
-const FAIXAS_SEM_SOBRA = 3;
+const SEGUINTES_NO_PAINEL = 4;
+const SAIDAS_NO_PAINEL = 6;
 
-function pesoDoBloco(quantidade: number, semSobra: number): CSSProperties {
-  return { '--peso': quantidade > semSobra ? 1000 : 1 } as CSSProperties;
+function useQuantosCabem(chave: string) {
+  const listaRef = useRef<HTMLUListElement>(null);
+  const [quantos, setQuantos] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const lista = listaRef.current;
+    if (!lista) return;
+
+    const medir = () => {
+      const itens = [...lista.children].filter((item): item is HTMLElement => item instanceof HTMLElement && item.offsetParent !== null);
+      const coluna = itens[0]?.offsetLeft;
+      setQuantos(itens.filter((item) => item.offsetLeft === coluna).length);
+    };
+
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(lista);
+    return () => observador.disconnect();
+  }, [chave]);
+
+  return { listaRef, quantos };
 }
 
 function Seguintes({ agenda, destaque }: { agenda: AgendaResponseDTO; destaque: string }) {
-  const seguintes = movimentosSeguintes(agenda, destaque).slice(0, ITENS_NOS_BLOCOS);
+  const seguintes = movimentosSeguintes(agenda, destaque).slice(0, SEGUINTES_NO_PAINEL);
   if (seguintes.length === 0) return null;
 
   return (
-    <section className={juntarClasses(styles.block, styles.nextBlock)} style={pesoDoBloco(seguintes.length, SEGUINTES_SEM_SOBRA)}>
+    <section className={juntarClasses(styles.block, styles.nextBlock)}>
       <h4 className={styles.blockTitle}>Depois disso</h4>
       <ul className={styles.next}>
         {seguintes.map(({ data, evento }, indice) => (
@@ -58,26 +79,43 @@ function Seguintes({ agenda, destaque }: { agenda: AgendaResponseDTO; destaque: 
   );
 }
 
-function OutrosDias({ agenda, destaque }: { agenda: AgendaResponseDTO; destaque: string }) {
-  const faixas = outrosDiasComPouco(agenda, destaque).slice(0, ITENS_NOS_BLOCOS);
-  if (faixas.length === 0) return null;
+function OQueMaisPesa({ agenda }: { agenda: AgendaResponseDTO }) {
+  const { total, itens } = maioresSaidas(agenda);
+  const mostrados = itens.slice(0, SAIDAS_NO_PAINEL);
+  const { listaRef, quantos } = useQuantosCabem(`${agenda.mes}-${mostrados.length}-${total}`);
+  if (itens.length === 0) return null;
+
+  const maior = -(itens[0]?.evento.valor ?? 0);
+  const visiveis = itens.slice(0, quantos ?? mostrados.length);
+  const outras = itens.slice(visiveis.length);
+  const valorDasOutras = -outras.reduce((soma, item) => soma + item.evento.valor, 0);
 
   return (
-    <section className={juntarClasses(styles.block, styles.rangesBlock)} style={pesoDoBloco(faixas.length, FAIXAS_SEM_SOBRA)}>
-      <h4 className={styles.blockTitle}>
-        {agenda.menorSaldo.situacao === 'TRANQUILO' ? 'Outros dias de menor saldo' : 'Outros dias com pouco dinheiro'}
+    <section className={juntarClasses(styles.block, styles.weightBlock)}>
+      <h4 className={juntarClasses(styles.blockTitle, styles.weightTitle)}>
+        <span>{tituloDasSaidas(agenda)}</span>
+        <ValorMonetario className={styles.weightTotal} valor={total} />
       </h4>
-      <ul className={styles.ranges}>
-        {faixas.map((faixa) => (
-          <li key={faixa.rotulo} className={styles.range}>
-            <span className={styles.rangeName}>{faixa.rotulo}</span>
-            <span className={styles.track} aria-hidden="true">
-              <span className={styles.fill} style={{ '--proporcao': faixa.proporcao } as CSSProperties} />
+      <ul ref={listaRef} className={styles.weights}>
+        {mostrados.map(({ data, evento }, indice) => (
+          <li key={indice} className={styles.weight}>
+            <span className={styles.weightName}>
+              <span className={styles.weightLabel}>{nomeCurto(evento)}</span>
+              <span className={styles.weightDay}>Dia {numeroDoDia(data)}</span>
             </span>
-            <ValorMonetario className={styles.rangeValue} valor={faixa.saldo} tom={faixa.saldo < 0 ? 'negative' : 'default'} />
+            <span className={styles.track} aria-hidden="true">
+              <span className={styles.fill} style={{ '--proporcao': -evento.valor / maior } as CSSProperties} />
+            </span>
+            <ValorMonetario className={styles.weightValue} valor={-evento.valor} />
           </li>
         ))}
       </ul>
+      {outras.length > 0 ? (
+        <p className={styles.others}>
+          <span>{outras.length === 1 ? 'Outra 1' : `Outras ${outras.length}`}</span>
+          <ValorMonetario className={styles.weightValue} valor={valorDasOutras} tom="muted" />
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -163,7 +201,7 @@ export function PainelDestaque({ agenda, dia, aoAbrirDia, className }: PainelDes
 
       <div className={styles.blocks}>
         <Seguintes agenda={agenda} destaque={dia.data} />
-        <OutrosDias agenda={agenda} destaque={dia.data} />
+        <OQueMaisPesa agenda={agenda} />
       </div>
 
       <Observacao agenda={agenda} />

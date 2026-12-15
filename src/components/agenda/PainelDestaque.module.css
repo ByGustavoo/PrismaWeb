@@ -66,7 +66,7 @@
 
 .events,
 .next,
-.ranges {
+.weights {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -117,31 +117,66 @@
 }
 
 .next,
-.ranges {
+.weights {
   display: flex;
   flex: 1;
   flex-direction: column;
   justify-content: space-evenly;
 }
 
-.range {
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) auto;
+.weightTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--space-3);
-  align-items: center;
-  padding-block: 5px;
-  font-size: var(--fs-base);
-  font-weight: 500;
 }
 
-.rangeName {
+.weightTotal {
+  flex-shrink: 0;
+  font-size: var(--fs-base);
+}
+
+.weight {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(24px, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: 3px;
+}
+
+.weightName {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.weightLabel {
+  overflow: hidden;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rangeValue {
+.weightDay {
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.weightValue {
   justify-content: flex-end;
-  min-width: 86px;
   font-size: var(--fs-base);
+}
+
+.others {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  max-width: none;
+  padding-top: 4px;
+  font-size: var(--fs-base);
+  color: var(--text-muted);
 }
 
 .track {
@@ -185,41 +220,40 @@
 
 @media (max-width: 1099px) {
   .next > :nth-child(n + 3),
-  .ranges > :nth-child(n + 4) {
+  .weights > :nth-child(n + 5) {
     display: none;
   }
 }
 
 @media (min-width: 1100px) {
   .blocks {
+    container: blocos / size;
     flex: 1 1 0;
-    flex-wrap: wrap;
-    align-content: flex-start;
     min-height: 0;
-    overflow: hidden;
-    column-gap: var(--space-8);
-  }
-
-  .block {
-    flex: var(--peso) 0 var(--altura-minima);
-    width: 100%;
   }
 
   .nextBlock {
-    --altura-minima: 152px;
+    flex: 0 1 auto;
+    min-height: 100px;
+    overflow: hidden;
   }
 
-  .nextBlock:has(.next > :only-child) {
-    --altura-minima: 100px;
+  .weightBlock {
+    flex: 1 1 0;
+    min-height: 116px;
+    overflow: hidden;
   }
 
-  .rangesBlock {
-    --altura-minima: 112px;
+  .next {
+    flex: 0 1 auto;
+  }
+
+  .weights {
+    flex: 1 1 0;
   }
 
   .next,
-  .ranges {
-    flex: 1 1 0;
+  .weights {
     flex-wrap: wrap;
     align-content: flex-start;
     min-height: 0;
@@ -227,13 +261,24 @@
   }
 
   .next > li,
-  .ranges > li {
-    display: flex;
+  .weights > li {
     width: 100%;
   }
 
-  .ranges > .range {
-    display: grid;
+  .next > li {
+    display: flex;
+  }
+}
+
+@container blocos (max-height: 380px) {
+  .next > :nth-child(n + 2) {
+    display: none;
+  }
+}
+
+@container blocos (max-height: 224px) {
+  .nextBlock {
+    display: none;
   }
 }
 
@@ -272,14 +317,10 @@
   }
 
   .nextBlock {
-    --altura-minima: 124px;
+    min-height: 85px;
   }
 
-  .nextBlock:has(.next > :only-child) {
-    --altura-minima: 85px;
-  }
-
-  .rangesBlock {
-    --altura-minima: 88px;
+  .weightBlock {
+    min-height: 108px;
   }
 }

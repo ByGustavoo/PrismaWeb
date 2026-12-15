@@ -1152,11 +1152,15 @@ cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura
 - **A cor e a palavra andam juntas**: `NEGATIVO` em vermelho ("Vai faltar dinheiro no dia 22"), `APERTADO` em ambar e
   `TRANQUILO` em verde ("Nenhum dia apertado em Dezembro"). Com falta de dinheiro o destaque e o primeiro dia negativo,
   e nao o pior. No mes corrente so contam os dias de hoje em diante.
-- **O painel nao deixa espaco sobrando** (pedido do usuario): "Depois disso" e "Outros dias com pouco dinheiro" recebem
-  ate sete itens e mostram os que cabem. Os dois blocos e as listas deles sao `flex` em coluna com `wrap` e
-  `overflow: hidden`: o que nao cabe vai para uma coluna cortada. `--peso` da a sobra a quem tem mais itens, e
-  `--altura-minima` e a altura de um bloco com dois itens; mudou o corpo ou o respiro da linha, refaca.
-  "Pouco dinheiro" e ate 75% do maior saldo do periodo.
+- **O bloco de baixo do painel e "O que mais pesa ate o dia 31"** (escolha do usuario entre cinco imagens): as
+  maiores saidas de hoje ate o fim do mes, da maior para a menor, com o total no titulo e "Outras N" com o que nao
+  coube. Em mes fechado, "O que mais pesou em Novembro". Recusados: "Outros dias de menor saldo" (com o saldo folgado
+  as barras ficavam iguais e so repetiam o calendario), a linha do saldo, a diferenca para o pior dia, o menor saldo
+  de cada semana e a folga.
+- **O painel nao deixa espaco sobrando** (pedido do usuario): a lista de "O que mais pesa" e de "Depois disso" e
+  `flex` em coluna com `wrap` e `overflow: hidden`, e o que nao cabe vai para uma coluna cortada. `useQuantosCabem`
+  conta as linhas que ficaram na primeira coluna, e "Outras N" soma o resto. O bloco de contas fica com a sobra;
+  com menos de 380px para os dois, "Depois disso" mostra um item so, e com menos de 224px ele some.
 - **A celula se arruma pelo proprio tamanho** (container `dia`, com `container-type: size`): baixa, troca os nomes por
   "3 movimentos" e poe numero e saldo numa linha; estreita, perde o "R$". Assim a tela cabe sem rolagem a partir de
   1100px, inclusive em mes de seis semanas. Abaixo de 900px vira lista, so com os dias que tem movimento, e os que ja

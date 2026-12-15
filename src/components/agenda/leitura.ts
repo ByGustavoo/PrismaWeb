@@ -10,10 +10,9 @@ interface NumeroDoMes {
   entrada?: boolean;
 }
 
-export interface FaixaDeDias {
-  rotulo: string;
-  saldo: number;
-  proporcao: number;
+interface MaioresSaidas {
+  total: number;
+  itens: MovimentoSeguinte[];
 }
 
 export interface MovimentoSeguinte {
@@ -27,7 +26,6 @@ export interface CasaDoMes {
 }
 
 const DIAS_NA_SEMANA = 7;
-const PROPORCAO_MAXIMA_DE_POUCO = 0.75;
 
 export function numeroDoDia(data: string): number {
   return deDataISO(data).getDate();
@@ -113,34 +111,19 @@ export function movimentosSeguintes(agenda: AgendaResponseDTO, destaque: string)
     .flatMap((dia) => dia.eventos.map((evento) => ({ data: dia.data, evento })));
 }
 
-function rotuloDaFaixa(dias: DiaAgendaResponseDTO[]): string {
-  const primeiro = dias[0];
-  const ultimo = dias[dias.length - 1];
-  if (!primeiro || !ultimo) return '';
-  return dias.length === 1
-    ? `Dia ${numeroDoDia(primeiro.data)}`
-    : `Dias ${numeroDoDia(primeiro.data)} a ${numeroDoDia(ultimo.data)}`;
+export function maioresSaidas(agenda: AgendaResponseDTO): MaioresSaidas {
+  const itens = diasQueContam(agenda)
+    .flatMap((dia) => dia.eventos.filter((evento) => evento.valor < 0).map((evento) => ({ data: dia.data, evento })))
+    .sort((a, b) => a.evento.valor - b.evento.valor);
+
+  return { total: -itens.reduce((soma, item) => soma + item.evento.valor, 0), itens };
 }
 
-export function outrosDiasComPouco(agenda: AgendaResponseDTO, destaque: string): FaixaDeDias[] {
-  const dias = diasQueContam(agenda);
-  const maior = Math.max(...dias.map((dia) => dia.saldoFinal), 0);
-  const faixas: DiaAgendaResponseDTO[][] = [];
-
-  dias.forEach((dia) => {
-    const atual = faixas[faixas.length - 1];
-    if (atual?.[0]?.saldoFinal === dia.saldoFinal) atual.push(dia);
-    else faixas.push([dia]);
-  });
-
-  return faixas
-    .filter((faixa) => !faixa.some((dia) => dia.data === destaque))
-    .map((faixa) => {
-      const saldo = faixa[0]?.saldoFinal ?? 0;
-      return { rotulo: rotuloDaFaixa(faixa), saldo, proporcao: maior > 0 ? Math.max(saldo, 0) / maior : 0 };
-    })
-    .filter((faixa) => agenda.menorSaldo.situacao === 'TRANQUILO' || faixa.proporcao <= PROPORCAO_MAXIMA_DE_POUCO)
-    .sort((a, b) => a.saldo - b.saldo);
+export function tituloDasSaidas(agenda: AgendaResponseDTO): string {
+  const momento = momentoDoMes(agenda);
+  if (momento === 'passado') return `O que mais pesou em ${formatarNomeMes(agenda.mes)}`;
+  const ultimo = agenda.dias[agenda.dias.length - 1];
+  return `O que mais pesa até o dia ${ultimo ? numeroDoDia(ultimo.data) : ''}`;
 }
 
 function detalheDaFatura(evento: EventoAgendaResponseDTO): string {

@@ -3,14 +3,15 @@ import type { AgendaResponseDTO, DiaAgendaResponseDTO, EventoAgendaResponseDTO }
 import {
   detalheDoEvento,
   diaEmDestaque,
+  maioresSaidas,
   movimentosSeguintes,
   nomeCurto,
   numerosDoMes,
-  outrosDiasComPouco,
   quandoCai,
   respostaDoMes,
   semanasDoMes,
   situacaoCurta,
+  tituloDasSaidas,
 } from './leitura';
 
 function evento(parcial: Partial<EventoAgendaResponseDTO>): EventoAgendaResponseDTO {
@@ -93,23 +94,30 @@ describe('numerosDoMes', () => {
   });
 });
 
-describe('outrosDiasComPouco', () => {
-  it('junta dias seguidos com o mesmo saldo e ordena do menor para o maior', () => {
-    expect(outrosDiasComPouco(dezembro, '2026-12-22').slice(0, 3).map(({ rotulo, saldo }) => [rotulo, saldo])).toEqual([
-      ['Dias 28 a 31', 1600],
-      ['Dia 21', 1800],
-      ['Dias 23 a 27', 1900],
-    ]);
+describe('maioresSaidas', () => {
+  const comContas = (mes: string) => ({
+    ...dezembro,
+    mes,
+    dias: dezembro.dias.map((dia) => {
+      const numero = Number(dia.data.slice(-2));
+      if (numero === 10) return { ...dia, eventos: [evento({ descricao: 'Aluguel', valor: -2200, situacao: 'PAGO' })] };
+      if (numero === 16) return { ...dia, eventos: [evento({ descricao: 'IPVA', valor: -1280 }), evento({ tipo: 'RECEITA', valor: 500 })] };
+      if (numero === 22) return { ...dia, eventos: [evento({ descricao: 'Seguro', valor: -480 })] };
+      return dia;
+    }),
   });
 
-  it('não chama de pouco um saldo perto do maior do mês', () => {
-    const folgada = agenda('2026-12', 31, { 0: 100, 14: 47000, 22: -1000, 25: 450 });
-    expect(outrosDiasComPouco(folgada, '2026-12-22').map((faixa) => faixa.rotulo)).toEqual(['Dias 25 a 31']);
+  it('no mês corrente soma só o que sai de hoje em diante, da maior para a menor', () => {
+    const { total, itens } = maioresSaidas(comContas('2026-12'));
+    expect(total).toBe(1760);
+    expect(itens.map((item) => item.evento.descricao)).toEqual(['IPVA', 'Seguro']);
   });
 
-  it('não passa de zero na barra de um saldo negativo', () => {
-    const negativa = agenda('2026-12', 31, { 0: 100, 14: 3000, 20: -50, 25: -900 });
-    expect(outrosDiasComPouco(negativa, '2026-12-20')[0]).toEqual({ rotulo: 'Dias 25 a 31', saldo: -900, proporcao: 0 });
+  it('em mês fechado conta o mês inteiro', () => {
+    const agendaPassada = { ...comContas('2026-12'), hoje: '2027-01-14' };
+    expect(maioresSaidas(agendaPassada).total).toBe(3960);
+    expect(tituloDasSaidas(agendaPassada)).toBe('O que mais pesou em Dezembro');
+    expect(tituloDasSaidas(dezembro)).toBe('O que mais pesa até o dia 31');
   });
 });
 
