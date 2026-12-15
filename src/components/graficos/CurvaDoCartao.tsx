@@ -20,6 +20,7 @@ const ALTURA = 84;
 const DISTANCIA_DO_ROTULO = 8;
 const TOPO_DO_ROTULO = 11;
 const ALTURA_DO_ROTULO_DA_MEDIA = 13;
+const RECUO_DO_ROTULO_DA_MEDIA = 12;
 
 const classeDaTendencia: Record<Tendencia, string> = {
   ALTA: 'up',
@@ -74,7 +75,7 @@ export function CurvaDoCartao({ valores, tendencia, inicio, fim, media, degrau =
                 <line className={styles.media} x1={4} x2={largura - 4} y1={curva.mediaY} y2={curva.mediaY} />
                 <text
                   className={styles.rotuloMedia}
-                  x={largura - 4}
+                  x={largura - RECUO_DO_ROTULO_DA_MEDIA}
                   y={curva.ultimo.y < curva.mediaY ? curva.mediaY + ALTURA_DO_ROTULO_DA_MEDIA : curva.mediaY - 5}
                   textAnchor="end"
                 >
