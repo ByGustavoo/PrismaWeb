@@ -228,7 +228,7 @@ src/
 │   │              registroInvestimento (textos, validacao, previas e envio do registro do detalhe)
 │   ├── agenda/    RespostaDoMes (titulo e numeros), GradeAgenda (calendario), ListaAgenda (abaixo de 900px),
 │   │              PainelDestaque (dia mais apertado), ModalDoDia, EventoDaAgenda, EsqueletoAgenda,
-│   │              leitura (textos, dia em destaque, faixas e semanas), aparencia (icone e tom)
+│   │              leitura (textos, dia em destaque, faixas e semanas), aparencia (icone e tom), saidaDaAgenda
 │   ├── orcamento/ LinhaOrcamento, ModalFormularioOrcamento
 │   ├── recorrente/ CartaoRecorrente, ModalFormularioRecorrente, lancamentoAutomatico (dica e explicacao,
 │   │              usadas tambem no formulario de lancamento)
@@ -1183,7 +1183,14 @@ cada dia; a frase e os agrupamentos sao da interface (`components/agenda/leitura
 - **O calendario e um `grid` acessivel**: uma parada de Tab, setas, Home e End, e cada dia lido por extenso.
 - O gasto do dia a dia fica fora do saldo, e a nota do rodape diz quanto ele costuma ser. Sem receita recorrente, a
   nota pede para cadastrar o salario. Doze meses para a frente e onze para tras.
-- Entrada, esqueleto de 650 ms e saida sao os de "Posso comprar?".
+- **Entrada e saida em onda pelos dias** (a "ideia 1", escolhida entre quatro gravadas em video). O esqueleto de 650 ms
+  e o de "Posso comprar?", mas a tela pronta nao sobe de novo no lugar dele (entrava duas vezes): os paineis ficam onde
+  o esqueleto estava e so o conteudo chega. Os dias aparecem na ordem do mes (`--ordem` na celula, 16 ms entre eles), o
+  dia em destaque acende um anel na cor da situacao quando a onda passa por ele, a resposta e os numeros chegam da
+  esquerda, os itens do painel da direita (60 ms entre eles) e a barra das contas cresce parte por parte. Trocar de mes
+  repete a onda, porque as semanas tem `key` pelo mes. Na saida, `saidaDaAgenda` (coreografia do `useSaidaAnimada`)
+  recolhe os dias do 31 ao 1 e tira o painel pela direita, cerca de 300 ms, e a proxima tela so entra depois.
+  Recusadas: semana a semana com a tela afundando, a onda a partir de hoje e so o conteudo aparecendo nos paineis.
 
 ## Posso comprar?
 
@@ -1255,7 +1262,9 @@ a frase e da interface (`components/simulacao/resposta.ts`, testada).
   escapavam do corte e criavam uma barra de rolagem durante o fechamento.
 - **Passar o mouse numa forma destaca a linha dela no grafico** e apaga a outra a 22%, por `data-destaque` no
   bloco e CSS nas classes `serie-*`. O `GraficoSimulacao` e `memo` para isso nao redesenhar o Recharts.
-- **Saida** (`useSaidaAnimada`): uma copia da tela, `inert`, some em 130 ms e so depois a proxima aparece. As duas
+- **Saida** (`useSaidaAnimada`): uma copia da tela, `inert`, some em 130 ms e so depois a proxima aparece. O segundo
+  argumento e uma coreografia opcional: anima as partes da copia e devolve quanto dura, e a proxima tela espera esse tempo
+  (a Agenda usa). As duas
   juntas, uma sobre a outra, ficavam embaralhadas. O mesmo hook em `'dissolver'` faz a saida do esqueleto. Como no
   `Modal`, copia de elemento ainda conectado no microtask e o ensaio do `StrictMode`, e e descartada.
 - Sob movimento reduzido nao ha copia, tempo minimo de esqueleto, onda nem brilho.

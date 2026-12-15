@@ -107,11 +107,11 @@ function OQueMaisPesa({ agenda }: { agenda: AgendaResponseDTO }) {
           <span
             key={indice}
             className={styles.slice}
-            style={{ '--parte': -evento.valor / total, '--cor': corDaSaida(indice) } as CSSProperties}
+            style={{ '--parte': -evento.valor / total, '--cor': corDaSaida(indice), '--indice': indice } as CSSProperties}
           />
         ))}
         {valorDasOutras > 0 ? (
-          <span className={juntarClasses(styles.slice, styles.restSlice)} style={{ '--parte': valorDasOutras / total } as CSSProperties} />
+          <span className={juntarClasses(styles.slice, styles.restSlice)} style={{ '--parte': valorDasOutras / total, '--indice': visiveis.length } as CSSProperties} />
         ) : null}
       </span>
       <ul ref={listaRef} className={styles.weights}>

@@ -5,3 +5,4 @@ export { ModalDoDia } from './ModalDoDia';
 export { PainelDestaque } from './PainelDestaque';
 export { RespostaDoMes } from './RespostaDoMes';
 export { diaEmDestaque } from './leitura';
+export { saidaDaAgenda } from './saidaDaAgenda';

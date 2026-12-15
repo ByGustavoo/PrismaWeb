@@ -28,7 +28,6 @@
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  animation: aparecer var(--duration-slow) var(--ease-out) backwards;
 }
 
 .week {
@@ -37,9 +36,32 @@
 }
 
 .cell {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 0;
+  animation: chegarDoDia 380ms var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--ordem, 0) * 16ms);
+}
+
+.cell:has([data-destaque])::after {
+  --cor-do-anel: var(--positive);
+
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  content: '';
+  animation: acenderDestaque 900ms var(--ease-out) backwards;
+  animation-delay: calc(500ms + var(--ordem, 0) * 16ms);
+}
+
+.cell:has([data-destaque='APERTADO'])::after {
+  --cor-do-anel: var(--warning-graphic);
+}
+
+.cell:has([data-destaque='NEGATIVO'])::after {
+  --cor-do-anel: var(--negative);
 }
 
 .day {
@@ -263,9 +285,20 @@
   }
 }
 
-@keyframes aparecer {
+@keyframes chegarDoDia {
   from {
     opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes acenderDestaque {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cor-do-anel) 55%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 10px transparent;
   }
 }
 

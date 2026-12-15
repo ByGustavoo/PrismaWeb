@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
 import { ValorMonetario } from '@/components/comum';
 import { DIAS_DA_SEMANA } from '@/constants/agenda/agenda';
 import type { AgendaResponseDTO, DiaAgendaResponseDTO } from '@/types';
@@ -121,7 +121,12 @@ export function GradeAgenda({ agenda, destaque, aoAbrirDia }: GradeAgendaProps) 
         {semanas.map((semana, indice) => (
           <div key={indice} className={styles.week} role="row">
             {semana.map(({ data, dia }) => (
-              <div key={data} className={styles.cell} role="gridcell">
+              <div
+                key={data}
+                className={styles.cell}
+                role="gridcell"
+                style={{ '--ordem': dia ? numeroDoDia(data) - 1 : 0 } as CSSProperties}
+              >
                 {dia ? (
                   <CelulaDoDia
                     dia={dia}

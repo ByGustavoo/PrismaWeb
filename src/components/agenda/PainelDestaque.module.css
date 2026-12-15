@@ -159,7 +159,10 @@
   flex: var(--parte) 0 0;
   min-width: 2px;
   background-color: var(--cor);
+  transform-origin: left;
   transition: flex-grow var(--duration-slow) var(--ease-out);
+  animation: crescerDaEsquerda 520ms var(--ease-out) backwards;
+  animation-delay: calc(560ms + var(--indice, 0) * 90ms);
 }
 
 .restSlice,
@@ -224,7 +227,36 @@
   color: var(--text-muted);
 }
 
+.day > *,
+.blocks > *,
 .note {
+  animation: chegarDaDireita 440ms var(--ease-out) backwards;
+  animation-delay: calc(160ms + var(--ordem, 0) * 60ms);
+}
+
+.day > :nth-child(2) {
+  --ordem: 1;
+}
+
+.day > :nth-child(3) {
+  --ordem: 2;
+}
+
+.day > :nth-child(n + 4) {
+  --ordem: 3;
+}
+
+.blocks > :first-child {
+  --ordem: 4;
+}
+
+.blocks > :last-child {
+  --ordem: 5;
+}
+
+.note {
+  --ordem: 6;
+
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -359,5 +391,18 @@
 
   .weight {
     min-height: 42px;
+  }
+}
+
+@keyframes chegarDaDireita {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@keyframes crescerDaEsquerda {
+  from {
+    transform: scaleX(0);
   }
 }

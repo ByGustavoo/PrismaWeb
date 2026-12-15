@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EsqueletoAgenda, GradeAgenda, ListaAgenda, ModalDoDia, PainelDestaque, RespostaDoMes, diaEmDestaque } from '@/components/agenda';
+import {
+  EsqueletoAgenda,
+  GradeAgenda,
+  ListaAgenda,
+  ModalDoDia,
+  PainelDestaque,
+  RespostaDoMes,
+  diaEmDestaque,
+  saidaDaAgenda,
+} from '@/components/agenda';
 import { NavegadorMes } from '@/components/comum';
 import { CabecalhoPagina } from '@/components/layout';
 import { Botao, EstadoVazio, Painel } from '@/components/ui';
@@ -65,12 +73,12 @@ function ConteudoDaAgenda({ agenda, carregando, aberto, aoAbrirDia }: ConteudoDa
 
   return (
     <div className={juntarClasses(styles.layout, 'refreshing')} aria-busy={carregando}>
-      <Painel className={juntarClasses(styles.mes, styles.entrada)}>
+      <Painel className={styles.mes}>
         <RespostaDoMes agenda={agenda} destaque={destaque.data} />
         <Dias agenda={agenda} destaque={destaque.data} aoAbrirDia={aoAbrirDia} />
       </Painel>
 
-      <div className={juntarClasses(styles.lado, styles.entrada)} style={{ '--ordem': 1 } as CSSProperties}>
+      <div className={styles.lado} data-saida="painel">
         <PainelDestaque className={styles.destaque} agenda={agenda} dia={destaque} aoAbrirDia={aoAbrirDia} />
       </div>
 
@@ -87,7 +95,7 @@ function ConteudoDaAgenda({ agenda, carregando, aberto, aoAbrirDia }: ConteudoDa
 
 export function PaginaAgenda() {
   const { mes, setMes, aberto, setAberto } = useDiaAberto();
-  const telaRef = useSaidaAnimada<HTMLDivElement>('dar-lugar');
+  const telaRef = useSaidaAnimada<HTMLDivElement>('dar-lugar', saidaDaAgenda);
   const esqueletoVisto = useEsqueletoVisto();
 
   const fetchAgenda = useCallback((signal: AbortSignal) => agendaService.buscar(mes, signal), [mes]);

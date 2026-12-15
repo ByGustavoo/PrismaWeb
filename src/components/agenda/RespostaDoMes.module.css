@@ -7,6 +7,12 @@
   margin-bottom: var(--space-4);
 }
 
+.answer,
+.number {
+  animation: chegarDaEsquerda 420ms var(--ease-out) backwards;
+  animation-delay: calc(var(--ordem, 0) * 60ms);
+}
+
 .answer {
   display: flex;
   align-items: center;
@@ -110,5 +116,12 @@
 
   .title {
     font-size: var(--fs-md);
+  }
+}
+
+@keyframes chegarDaEsquerda {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
   }
 }

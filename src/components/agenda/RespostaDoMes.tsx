@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { CalendarCheck, TriangleAlert } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
 import type { AgendaResponseDTO } from '@/types';
@@ -26,7 +27,7 @@ export function RespostaDoMes({ agenda, destaque }: RespostaDoMesProps) {
 
       <dl className={styles.numbers}>
         {numerosDoMes(agenda).map((numero, indice) => (
-          <div key={indice} className={styles.number}>
+          <div key={indice} className={styles.number} style={{ '--ordem': indice + 1 } as CSSProperties}>
             <dt>{numero.rotulo}</dt>
             <dd>
               <ValorMonetario

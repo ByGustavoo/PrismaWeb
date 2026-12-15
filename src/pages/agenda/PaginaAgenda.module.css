@@ -13,11 +13,6 @@
   padding: var(--space-5);
 }
 
-.entrada {
-  animation: subir var(--duration-slow) var(--ease-out) backwards;
-  animation-delay: calc(var(--ordem, 0) * 70ms);
-}
-
 .lado {
   display: flex;
   min-width: 0;
@@ -26,13 +21,6 @@
 .destaque {
   flex: 1;
   min-width: 0;
-}
-
-@keyframes subir {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
 }
 
 @media (max-width: 599px) {
