@@ -14,6 +14,7 @@ import {
   AlternadorVisualizacao,
   consultaVazia,
   paraFiltroDoServidor,
+  periodoDaUrl,
   temFiltrosAtivos,
   direcaoInicialOrdenacao,
   espacoEntreFiltros,
@@ -49,6 +50,8 @@ import {
   PARAMETRO_EDITAR_LANCAMENTO,
   PARAMETRO_NOVO_LANCAMENTO,
   PARAMETRO_BUSCA,
+  PARAMETRO_DATA_INICIAL,
+  PARAMETRO_DATA_FINAL,
   valoresNovoLancamento,
 } from '@/routes/caminhos';
 import { lancamentoService } from '@/services';
@@ -115,6 +118,7 @@ function consultaDaUrl(parametros: URLSearchParams): ConsultaLancamento {
     busca: parametros.get(PARAMETRO_BUSCA) ?? consultaVazia.busca,
     idCategoria: parametros.get(PARAMETRO_CATEGORIA) ?? consultaVazia.idCategoria,
     idOrigem: parametros.get(PARAMETRO_CONTA) ?? consultaVazia.idOrigem,
+    ...periodoDaUrl(parametros.get(PARAMETRO_DATA_INICIAL), parametros.get(PARAMETRO_DATA_FINAL)),
   };
 }
 
@@ -124,16 +128,18 @@ function pedidoDaUrl(parametros: URLSearchParams): PedidoDaUrl | null {
   const search = parametros.get(PARAMETRO_BUSCA);
   const categoryId = parametros.get(PARAMETRO_CATEGORIA);
   const accountId = parametros.get(PARAMETRO_CONTA);
+  const periodo = periodoDaUrl(parametros.get(PARAMETRO_DATA_INICIAL), parametros.get(PARAMETRO_DATA_FINAL));
 
-  if (!requestedForm && !requestedEdit && !search && !categoryId && !accountId) return null;
+  if (!requestedForm && !requestedEdit && !search && !categoryId && !accountId && !periodo) return null;
 
   const modo = requestedForm ? valoresNovoLancamento[requestedForm as keyof typeof valoresNovoLancamento] : undefined;
   const filtros =
-    search || categoryId || accountId
+    search || categoryId || accountId || periodo
       ? {
           ...(search ? { busca: search } : {}),
           ...(categoryId ? { idCategoria: categoryId } : {}),
           ...(accountId ? { idOrigem: accountId } : {}),
+          ...periodo,
         }
       : null;
 

@@ -36,6 +36,8 @@ export const PARAMETRO_BUSCA = 'busca';
 export const PARAMETRO_CATEGORIA = 'categoria';
 export const PARAMETRO_CONTA = 'conta';
 export const PARAMETRO_EDITAR_LANCAMENTO = 'editar';
+export const PARAMETRO_DATA_INICIAL = 'dataInicial';
+export const PARAMETRO_DATA_FINAL = 'dataFinal';
 
 export const PARAMETRO_CARTAO = 'cartao';
 export const PARAMETRO_COMPRA = 'compra';

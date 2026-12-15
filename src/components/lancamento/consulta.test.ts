@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { consultaVazia, paraFiltroDoServidor } from './consulta';
+import { consultaVazia, paraFiltroDoServidor, periodoDaUrl } from './consulta';
 
 describe('paraFiltroDoServidor', () => {
   beforeEach(() => {
@@ -67,5 +67,26 @@ describe('paraFiltroDoServidor', () => {
       ordenacao: 'VALOR',
       direcao: 'ASC',
     });
+  });
+});
+
+describe('periodoDaUrl', () => {
+  it('vira período personalizado com as duas datas válidas', () => {
+    expect(periodoDaUrl('2026-10-01', '2026-12-15')).toEqual({ periodo: 'custom', dataInicial: '2026-10-01', dataFinal: '2026-12-15' });
+  });
+
+  it('aceita o mesmo dia no início e no fim', () => {
+    expect(periodoDaUrl('2026-12-15', '2026-12-15')).not.toBeNull();
+  });
+
+  it('recusa data que falta, que não existe, fora do formato ou depois de 2100', () => {
+    expect(periodoDaUrl(null, '2026-12-15')).toBeNull();
+    expect(periodoDaUrl('2026-02-30', '2026-03-10')).toBeNull();
+    expect(periodoDaUrl('15/12/2026', '2026-12-20')).toBeNull();
+    expect(periodoDaUrl('2026-01-01', '2101-01-01')).toBeNull();
+  });
+
+  it('recusa o início depois do fim', () => {
+    expect(periodoDaUrl('2026-12-16', '2026-12-15')).toBeNull();
   });
 });

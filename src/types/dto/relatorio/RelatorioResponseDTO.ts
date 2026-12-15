@@ -11,6 +11,7 @@ export interface RelatorioResponseDTO {
   receitas: number;
   despesas: number;
   resultado: number;
+  investidoNoPeriodo: number;
   variacaoReceitas: VariacaoResponseDTO;
   variacaoDespesas: VariacaoResponseDTO;
   quantidadeLancamentos: number;

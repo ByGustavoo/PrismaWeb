@@ -6,7 +6,8 @@ import type {
   SituacaoLancamento,
   TipoLancamento,
 } from '@/types';
-import { periodoUltimosDias, periodoDoMes, periodoDoAno } from '@/utils/data';
+import { DATA_MAXIMA } from '@/constants/validacao';
+import { periodoUltimosDias, periodoDoMes, periodoDoAno, deDataISO, paraDataISO } from '@/utils/data';
 
 export const TODOS = 'all';
 
@@ -81,6 +82,16 @@ function resolverPeriodo(query: ConsultaLancamento): { from?: string; to?: strin
     default:
       return {};
   }
+}
+
+function ehDataDaUrl(valor: string | null): valor is string {
+  if (!valor || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor > DATA_MAXIMA) return false;
+  return paraDataISO(deDataISO(valor)) === valor;
+}
+
+export function periodoDaUrl(dataInicial: string | null, dataFinal: string | null): Pick<ConsultaLancamento, 'periodo' | 'dataInicial' | 'dataFinal'> | null {
+  if (!ehDataDaUrl(dataInicial) || !ehDataDaUrl(dataFinal) || dataInicial > dataFinal) return null;
+  return { periodo: 'custom', dataInicial, dataFinal };
 }
 
 export function temFiltrosAtivos(query: ConsultaLancamento): boolean {
