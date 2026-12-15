@@ -1,0 +1,118 @@
+.recolhe {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+
+.aberta {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  animation: abrir 480ms var(--ease-out);
+}
+
+.dentro {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.convite {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.texto strong {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.texto span {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.dispensar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dispensar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@keyframes abrir {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .convite {
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+
+  .texto {
+    flex-basis: calc(100% - 40px - var(--space-4) - var(--control-height-sm) - var(--space-4));
+  }
+
+  .semDispensa .texto {
+    flex-basis: calc(100% - 40px - var(--space-4));
+  }
+
+  .convite > :global(button):first-of-type {
+    order: 4;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dispensar {
+    order: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recolhe,
+  .aberta {
+    transition: none;
+    animation: none;
+  }
+}

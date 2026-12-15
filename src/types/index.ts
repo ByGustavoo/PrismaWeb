@@ -87,6 +87,15 @@ export type { GastoOrigemResponseDTO } from './dto/relatorio/GastoOrigemResponse
 export type { PatrimonioResponseDTO } from './dto/relatorio/PatrimonioResponseDTO';
 export type { RelatorioRequestDTO } from './dto/relatorio/RelatorioRequestDTO';
 export type { RelatorioResponseDTO } from './dto/relatorio/RelatorioResponseDTO';
+export type { CompraQuitadaResponseDTO } from './dto/retrospectiva/CompraQuitadaResponseDTO';
+export type { ConclusoesRetrospectivaResponseDTO } from './dto/retrospectiva/ConclusoesRetrospectivaResponseDTO';
+export type { DiaMaisCaroResponseDTO } from './dto/retrospectiva/DiaMaisCaroResponseDTO';
+export type { GastoDoDiaResponseDTO } from './dto/retrospectiva/GastoDoDiaResponseDTO';
+export type { MesRetrospectivaResponseDTO } from './dto/retrospectiva/MesRetrospectivaResponseDTO';
+export type { MetaCompradaResponseDTO } from './dto/retrospectiva/MetaCompradaResponseDTO';
+export type { NumerosRetrospectivaResponseDTO } from './dto/retrospectiva/NumerosRetrospectivaResponseDTO';
+export type { PatrimonioRetrospectivaResponseDTO } from './dto/retrospectiva/PatrimonioRetrospectivaResponseDTO';
+export type { RetrospectivaResponseDTO } from './dto/retrospectiva/RetrospectivaResponseDTO';
 export type { LimiteSimulacaoResponseDTO } from './dto/simulacao/LimiteSimulacaoResponseDTO';
 export type { MesSimulacaoResponseDTO } from './dto/simulacao/MesSimulacaoResponseDTO';
 export type { OpcaoCompraResponseDTO } from './dto/simulacao/OpcaoCompraResponseDTO';

@@ -3,6 +3,7 @@ import { ChartPie } from 'lucide-react';
 import { ValorMonetario, IndicadorVariacao, BarraResumo } from '@/components/comum';
 import { GraficoFluxoCaixa, DistribuicaoCategorias } from '@/components/dashboard';
 import { CabecalhoPagina } from '@/components/layout';
+import { ConviteRetrospectiva } from '@/components/retrospectiva/ConviteRetrospectiva';
 import { GraficoEvolucaoSaldo, GraficoPatrimonio, SeletorPeriodoRelatorio, DistribuicaoOrigens, MapaDoDinheiro, saidaDosRelatorios } from '@/components/relatorio';
 import { Botao, Painel, EstadoVazio, BlocoCarregando } from '@/components/ui';
 import { legendaVariacaoGasto } from '@/constants/lancamento/lancamento';
@@ -176,6 +177,8 @@ export function PaginaRelatorios() {
           />
         }
       />
+
+      <ConviteRetrospectiva fixo />
 
       {carregando && !dados ? (
         <EsqueletoRelatorio />

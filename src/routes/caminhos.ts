@@ -22,6 +22,8 @@ export const caminhos = {
 
   relatorios: '/relatorios',
   configuracoes: '/configuracoes',
+
+  retrospectiva: '/retrospectiva',
 } as const;
 
 export const PARAMETRO_NOVO_LANCAMENTO = 'novo';
