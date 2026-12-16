@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Cabecalho, MenuLateral } from '@/components/layout';
+import { Cabecalho, MenuLateral, TelaEmOnda } from '@/components/layout';
 import { FalhaNaTela } from '@/components/erro/FalhaNaTela';
 import { LimiteDeErro } from '@/components/erro/LimiteDeErro';
 import { TelaOculta } from '@/components/tela/TelaOculta';
@@ -10,10 +10,17 @@ import { useArmazenamentoLocal } from '@/hooks/useArmazenamentoLocal';
 import { useEhTablet } from '@/hooks/useConsultaMidia';
 import { useTravarRolagem } from '@/hooks/useTravarRolagem';
 import { useTelas } from '@/providers/ProvedorTelas';
+import { caminhos } from '@/routes/caminhos';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './LayoutAplicacao.module.css';
 
 const ID_CONTEUDO = 'conteudo';
+const TELAS_COM_ENTRADA_PROPRIA: ReadonlySet<string> = new Set([
+  caminhos.agenda,
+  caminhos.simulacaoCompra,
+  caminhos.relatorios,
+  caminhos.configuracoes,
+]);
 
 export function LayoutAplicacao() {
   const [collapsed, setCollapsed] = useArmazenamentoLocal(CHAVE_MENU_LATERAL, false);
@@ -63,9 +70,11 @@ export function LayoutAplicacao() {
           <div className={styles.container}>
             {tela && !carregado ? null : tela && telasOcultas.includes(tela) ? <TelaOculta tela={tela} /> : (
               <LimiteDeErro key={location.pathname} alternativa={(erro) => <FalhaNaTela erro={erro} />}>
-                <Suspense fallback={null}>
-                  <Outlet />
-                </Suspense>
+                <TelaEmOnda ativa={!TELAS_COM_ENTRADA_PROPRIA.has(location.pathname)}>
+                  <Suspense fallback={null}>
+                    <Outlet />
+                  </Suspense>
+                </TelaEmOnda>
               </LimiteDeErro>
             )}
           </div>

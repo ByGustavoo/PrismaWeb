@@ -32,6 +32,7 @@ export function ListaPrevisao({ restante, meses, mesMaisBaixo }: ListaPrevisaoPr
           return (
             <li
               key={`${month.mes}-${partial ? 'restante' : 'mes'}`}
+              data-onda="peca"
               className={juntarClasses(lowest && styles.lowest, partial && styles.partial)}
             >
               <CorpoPainel className={styles.item}>

@@ -9,7 +9,7 @@ interface PainelProps extends HTMLAttributes<HTMLDivElement> {
 
 export function Painel({ tom = 'default', espacamento = 'md', className, children, ...rest }: PainelProps) {
   return (
-    <div className={juntarClasses(styles.card, styles[tom], styles[`padding-${espacamento}`], className)} {...rest}>
+    <div data-onda="bloco" className={juntarClasses(styles.card, styles[tom], styles[`padding-${espacamento}`], className)} {...rest}>
       {children}
     </div>
   );

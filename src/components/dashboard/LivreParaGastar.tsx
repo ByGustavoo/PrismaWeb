@@ -45,7 +45,7 @@ function FaixaDoLivre({ livre }: { livre: LivreParaGastarResponseDTO }) {
   const trechos = trechosDaConta(livre);
 
   return (
-    <section className={`${styles.panel} card-hover-accent`} aria-labelledby={titleId}>
+    <section data-onda="bloco" className={`${styles.panel} card-hover-accent`} aria-labelledby={titleId}>
       <h2 id={titleId} className="visually-hidden">
         Livre para gastar
       </h2>

@@ -41,6 +41,7 @@ export function CartaoMeta({ acompanhamento, indice, chamado = false, aoAbrir, a
 
   return (
     <li
+      data-onda="peca"
       className={juntarClasses(styles.card, 'list-item-in', chamado && styles.called)}
       style={{ '--i': indice } as CSSProperties}
       data-meta-id={goal.id}

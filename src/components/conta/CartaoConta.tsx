@@ -18,7 +18,7 @@ export function CartaoConta({ conta, participacao, aoEditar, aoExcluir }: Cartao
   const inactive = conta.situacao === 'INATIVO';
 
   return (
-    <li className={styles.card}>
+    <li data-onda="peca" className={styles.card}>
       <button type="button" className={styles.open} onClick={() => aoEditar(conta)}>
         <span className="visually-hidden">Editar {conta.nome}</span>
       </button>

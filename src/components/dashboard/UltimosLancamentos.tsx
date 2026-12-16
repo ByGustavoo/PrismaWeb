@@ -80,7 +80,7 @@ function ItemLancamentoCompacto({ lancamento, indice = 0 }: LinhaLancamentoProps
   const Icon = iconePorTipo[lancamento.tipo];
 
   return (
-    <li className={`${styles.item} list-item-in`} style={{ '--i': indice } as CSSProperties}>
+    <li data-onda="peca" className={`${styles.item} list-item-in`} style={{ '--i': indice } as CSSProperties}>
       <span className={`${styles.kindIcon} ${styles[classePorTipo[lancamento.tipo]]}`} aria-hidden="true">
         <Icon size={15} strokeWidth={2} />
       </span>

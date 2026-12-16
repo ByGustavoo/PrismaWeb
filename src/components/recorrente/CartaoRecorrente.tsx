@@ -239,7 +239,7 @@ export function CartaoRecorrente({ recorrente, aoAbrir, aoAlternar, aoExcluir, a
   const paused = recorrente.situacao === 'PAUSADO';
 
   return (
-    <li className={juntarClasses(styles.card, recorrente.assinatura && styles.subscription)} data-origem-modal="">
+    <li data-onda="peca" className={juntarClasses(styles.card, recorrente.assinatura && styles.subscription)} data-origem-modal="">
       <button type="button" className={styles.open} onClick={() => aoAbrir(recorrente)}>
         <span className="visually-hidden">Ver o detalhe de {recorrente.descricao}</span>
       </button>

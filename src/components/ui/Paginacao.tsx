@@ -33,7 +33,7 @@ export function Paginacao({
   };
 
   return (
-    <nav className={juntarClasses(styles.paginacao, className)} aria-label={rotulo}>
+    <nav data-onda="peca" className={juntarClasses(styles.paginacao, className)} aria-label={rotulo}>
       <p className={styles.resumo} aria-live="polite">
         <span className="tabular">
           {formatarInteiro(primeiro)}–{formatarInteiro(ultimo)}

@@ -111,7 +111,7 @@ function MesesDaPrevisao({ dados }: { dados: PrevisaoResponseDTO }) {
 
 function MetodoDaPrevisao({ dados }: { dados: PrevisaoResponseDTO }) {
   return (
-    <section className={styles.method} aria-labelledby="titulo-metodo">
+    <section data-onda="peca" className={styles.method} aria-labelledby="titulo-metodo">
       <h2 id="titulo-metodo" className={styles.methodTitle}>
         Como a previsão é feita
       </h2>

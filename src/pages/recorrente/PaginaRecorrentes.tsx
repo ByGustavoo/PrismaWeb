@@ -181,7 +181,7 @@ function VencendoEmBreve({ vencendo }: { vencendo: RecorrenteResponseDTO[] }) {
   if (vencendo.length === 0) return null;
 
   return (
-    <div className={styles.dueSoon} role="status">
+    <div data-onda="peca" className={styles.dueSoon} role="status">
       <span className={styles.dueSoonTitle}>
         {vencendo.length === 1 ? '1 despesa vence nos próximos' : `${vencendo.length} despesas vencem nos próximos`}{' '}
         {DIAS_VENCIMENTO_PROXIMO} dias
@@ -208,7 +208,7 @@ function SecaoDeRecorrentes({
 
   return (
     <section className={styles.section}>
-      <div className={styles.sectionText}>
+      <div data-onda="peca" className={styles.sectionText}>
         <h2 className={styles.sectionTitle}>{titulo}</h2>
         <span className={styles.sectionMeta}>{descricao}</span>
       </div>

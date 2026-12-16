@@ -114,7 +114,7 @@ export function DistribuicaoCategorias({
                 {...(scroll.rolavel ? { tabIndex: 0, 'aria-label': titulo } : {})}
               >
                 {visible.map((entry) => (
-                  <li key={entry.categoria.id} className={styles.row}>
+                  <li key={entry.categoria.id} data-onda="peca" className={styles.row}>
                     <div className={styles.info}>
                       <span
                         className={styles.marker}

@@ -15,7 +15,7 @@ export function EstadoVazio({ icone: Icon = Inbox, titulo, descricao, acao, nive
   const Titulo = nivelTitulo === 1 ? 'h1' : 'h3';
 
   return (
-    <div className={styles.empty}>
+    <div data-onda="peca" className={styles.empty}>
       <span className={styles.iconBox} aria-hidden="true">
         <Icon size={20} strokeWidth={1.75} />
       </span>

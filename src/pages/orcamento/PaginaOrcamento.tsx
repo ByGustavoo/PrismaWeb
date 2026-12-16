@@ -184,7 +184,7 @@ function GastoForaDoOrcamento({ overview }: { overview: VisaoGeralOrcamentoRespo
       <CorpoPainel>
         <ul className={styles.unplanned}>
           {overview.foraDoOrcamento.map((entry) => (
-            <li key={entry.categoria.id} className={styles.unplannedItem}>
+            <li key={entry.categoria.id} data-onda="peca" className={styles.unplannedItem}>
               <span
                 className={styles.marker}
                 style={{ backgroundColor: corDaPaleta(entry.categoria.tokenCor) }}

@@ -19,7 +19,7 @@ export function LinhaOrcamento({ consumo, mostrarProjecao, aoEditar, aoExcluir }
   const exceeded = status === 'ESTOURADO';
 
   return (
-    <li className={styles.row}>
+    <li data-onda="peca" className={styles.row}>
       <button type="button" className={styles.open} onClick={() => aoEditar(consumo)}>
         <span className="visually-hidden">Editar o limite de {budget.categoria.nome}</span>
       </button>

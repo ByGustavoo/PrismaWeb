@@ -21,7 +21,7 @@ export function CartaoInvestimento({ posicao, aoAbrir, aoAdicionarAporte, aoExcl
   const stock = ehAcaoPorQuantidade(investment) ? investment : null;
 
   return (
-    <li className={styles.card}>
+    <li data-onda="peca" className={styles.card}>
       <button type="button" className={styles.open} onClick={() => aoAbrir(posicao)}>
         <span className="visually-hidden">Ver histórico de {name}</span>
       </button>
