@@ -23,7 +23,7 @@ export function DestaqueFatura({ fatura, aoAbrir }: EntradaFaturaProps) {
   const changed = difference !== undefined && Math.abs(difference) >= 0.01;
 
   return (
-    <article className={`${styles.highlight} card-hover-accent`}>
+    <article data-onda="peca" className={`${styles.highlight} card-hover-accent`}>
       <header className={styles.highlightHeader}>
         <span className={styles.cardName}>{fatura.nomeCartao}</span>
         <Selo tom={tomDaFatura(fatura)} ponto>
@@ -96,7 +96,7 @@ export function DestaqueFatura({ fatura, aoAbrir }: EntradaFaturaProps) {
 
 export function LinhaFatura({ fatura, aoAbrir }: EntradaFaturaProps) {
   return (
-    <li>
+    <li data-onda="peca">
       <button type="button" className={styles.row} onClick={() => aoAbrir(fatura)}>
         <span className={styles.rowIdentity}>
           <span className={styles.rowMonth}>{capitalizar(formatarRotuloMes(fatura.mes))}</span>

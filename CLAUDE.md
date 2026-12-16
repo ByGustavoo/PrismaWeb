@@ -95,7 +95,8 @@ graficos de reais (`utils/eixoGrafico.test.ts`), a frase da resposta de "Posso c
 (`components/agenda/leitura.test.ts`), a geometria do grafico dos cartoes de Metas e de assinatura
 (`components/graficos/geometriaDaCurva.test.ts`), as frases das recorrentes (`components/recorrente/leitura.test.ts`), as
 proximas cobrancas (`constants/recorrente/recorrente.test.ts`) e as pontas e a geometria do Mapa do dinheiro
-(`components/relatorio/montagemDoMapa.test.ts`) e o ano, o período do convite, as cenas e as categorias em destaque da
+(`components/relatorio/montagemDoMapa.test.ts`), os atrasos da onda de entrada e saída das telas
+(`components/layout/ondaDaTela.test.ts`) e o ano, o período do convite, as cenas e as categorias em destaque da
 Retrospectiva (`constants/retrospectiva/retrospectiva.test.ts`). A CI ainda nao
 roda `npm test`.
 
@@ -216,7 +217,8 @@ src/
 │   │              ResultadoFiltros, NavegadorMes (setas de mes do Orcamento e da Agenda)
 │   ├── graficos/  DicaGrafico, GraficoEvolucao (valor x aportado), PulsoGrafico (pulso do ultimo ponto),
 │   │              CurvaDoCartao e geometriaDaCurva (grafico dos cartoes de Metas e de assinatura)
-│   ├── layout/    MenuLateral, Cabecalho, EspacoCabecalho, CabecalhoPagina, BuscaGlobal, SeletorPeriodo
+│   ├── layout/    MenuLateral, Cabecalho, EspacoCabecalho, CabecalhoPagina, BuscaGlobal, SeletorPeriodo,
+│   │              TelaEmOnda (entrada e saída de toda tela), ondaDaTela (atrasos da onda)
 │   ├── boasVindas/ TelaBoasVindas, LinhaDoSaldo (fundo), transicaoBoasVindas (saida por View Transitions)
 │   ├── erro/      MolduraDeErro, SerieInterrompida (cena), LimiteDeErro, TelaDeFalha, FalhaNaTela
 │   ├── aviso/     PainelAvisos (sino), PainelPreferenciasAvisos
@@ -488,6 +490,28 @@ de altura reserva a maior (`alturaCartaoRetrato`), senao o titulo centrado com e
   abaixo, "Transferência" ocupa a segunda linha).
 
 ## Padroes de tela compartilhados
+
+- **Toda tela entra e sai em onda** (`TelaEmOnda`, pedido do usuario: "animacoes de entrada, transicao e saida na
+  pagina inteira"). Escolhida entre sete ideias gravadas em video: a "ideia 7", a onda da 3 no ritmo da 1. Cada peca
+  aparece na ordem da distancia ate o canto de cima a esquerda (`atrasosDaOnda`, a horizontal pesa 0,55 da
+  vertical): a onda atravessa a tela em 360 ms e cada peca sobe 10px de 98% com mola suave em 440 ms. Na saida uma
+  copia da tela (`useSaidaAnimada('dissolver')`) faz a onda ao contrario em 230 ms, e a proxima so entra depois. Recusadas:
+  a cascata de blocos sozinha (1, discreta), a direcao pelo menu (2), a onda longa de 800 ms (3), a cortina nos paineis
+  (4), a profundidade com desfoque (5) e os paineis em cascata com o conteudo em onda (6).
+  - **O involucro fica no `LayoutAplicacao`**, em volta do `Outlet`, e vale para toda tela nova. Agenda, Posso
+    comprar?, Relatorios e Configuracoes tem coreografia propria e ficam de fora (`TELAS_COM_ENTRADA_PROPRIA`); indo
+    para uma delas, a tela seguinte espera a saida terminar (`segurarTelaSemOnda`).
+  - **As pecas sao marcadas, nao adivinhadas**: `data-onda="peca"` no que entra sozinho (`CabecalhoPagina`, linha da
+    `Tabela`, item da `BarraResumo`, cartoes de cada tela, `Paginacao`, `EstadoVazio`, cabecalho de secao com o
+    subtitulo) e `data-onda="bloco"` na moldura (`Painel`, `BarraResumo`, `PainelSaldo`, `LivreParaGastar`). Bloco com
+    peca dentro so aparece (99% e opacidade) e as pecas fazem a onda; bloco sem peca faz a onda inteiro. `h2` solto
+    tambem conta. Peca dentro de peca nao anima. Cartao ou bloco novo de tela leva a marca, senao aparece de uma vez
+    no inicio da onda.
+  - **A onda espera os dados**: a tela fica invisivel ate ter o `h1` e nenhum `[aria-busy="true"]` (o esqueleto de
+    toda tela usa) e entao entra em onda. Se os dados passam de 300 ms, o esqueleto aparece num esmaecimento de 200 ms
+    e a onda vem com o conteudo, sem repetir o titulo. So na chegada a tela: trocar periodo, filtro ou pagina nao
+    repete a onda. So as pecas na janela animam.
+  - Sob movimento reduzido nada disso acontece: a tela aparece pronta e sai sem copia.
 
 - **O titulo da tela fica na linha horizontal do "Dashboard" do menu, em toda tela** (pedido do usuario).
   Nas dezoito telas o centro do `h1` e o do primeiro item do menu diferem 0,1px, porque as duas alturas

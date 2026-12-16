@@ -199,7 +199,7 @@ function SecaoDeDestaques({
 
   return (
     <section className={styles.section}>
-      <div className={styles.sectionHeader}>
+      <div data-onda="peca" className={styles.sectionHeader}>
         <div className={styles.sectionText}>
           <h2 className={styles.sectionTitle}>{titulo}</h2>
           <span className={styles.sectionMeta}>{descricao}</span>
@@ -217,7 +217,7 @@ function SecaoDeDestaques({
 function SecaoDeLinhas({ titulo, faturas, opcoes, janela, rotuloJanela, vazio, aoMudarJanela, aoAbrir }: SecaoDeLinhasProps) {
   return (
     <section className={styles.section}>
-      <div className={styles.sectionHeader}>
+      <div data-onda="peca" className={styles.sectionHeader}>
         <div className={styles.sectionText}>
           <h2 className={styles.sectionTitle}>{titulo}</h2>
           <span className={styles.sectionMeta}>

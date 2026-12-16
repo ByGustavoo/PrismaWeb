@@ -30,7 +30,7 @@ export function BlocoIndicador({
   const tomIcone = iconeSegueVariacao && variacao ? TOM_ICONE[tomDaVariacao(variacao, sentidoFavoravel)] : 'accent';
 
   return (
-    <article className={`${styles.tile} card-hover-accent`}>
+    <article data-onda="peca" className={`${styles.tile} card-hover-accent`}>
       <header className={styles.header}>
         <span className={styles.label}>{rotulo}</span>
         <span className={styles.iconBox} data-tom={tomIcone} aria-hidden="true">

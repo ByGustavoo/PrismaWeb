@@ -36,7 +36,7 @@ interface LinhaTabelaProps extends HTMLAttributes<HTMLTableRowElement> {
 
 export function LinhaTabela({ interativo = false, className, children, ...rest }: LinhaTabelaProps) {
   return (
-    <tr className={juntarClasses(styles.row, interativo && styles.interactive, className)} {...rest}>
+    <tr data-onda="peca" className={juntarClasses(styles.row, interativo && styles.interactive, className)} {...rest}>
       {children}
     </tr>
   );

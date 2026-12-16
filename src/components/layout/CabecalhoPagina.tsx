@@ -9,7 +9,7 @@ interface CabecalhoPaginaProps {
 
 export function CabecalhoPagina({ titulo, descricao, acoes }: CabecalhoPaginaProps) {
   return (
-    <div className={styles.pageHeader}>
+    <div data-onda="peca" className={styles.pageHeader}>
       <div className={styles.text}>
         <h1 className={styles.title}>{titulo}</h1>
         {descricao ? <p className={styles.description}>{descricao}</p> : null}

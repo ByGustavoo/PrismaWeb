@@ -178,6 +178,7 @@ export function CartaoParcelamento({ plano, aoEditar, aoExcluir, aoAbrirParcelas
   return (
     <li
       ref={cardRef}
+      data-onda="peca"
       data-origem-modal
       className={juntarClasses(styles.card, 'card-hover-accent', quitacao.recente && styles.quitou)}
       onAnimationEnd={terminarQuitacao}
