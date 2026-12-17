@@ -32,6 +32,7 @@ describe('anoDaRetrospectiva', () => {
   });
 
   it('em janeiro mostra o ano que acabou', () => {
+    expect(anoDaRetrospectiva(new Date(2027, 0, 2))).toBe(2026);
     expect(anoDaRetrospectiva(new Date(2027, 0, 10))).toBe(2026);
   });
 
@@ -46,9 +47,20 @@ describe('conviteNoPeriodo', () => {
     expect(conviteNoPeriodo(new Date(2026, 11, 15))).toBe(true);
   });
 
-  it('vai até 31 de janeiro', () => {
-    expect(conviteNoPeriodo(new Date(2027, 0, 31))).toBe(true);
-    expect(conviteNoPeriodo(new Date(2027, 1, 1))).toBe(false);
+  it('continua até o fim de dezembro', () => {
+    expect(conviteNoPeriodo(new Date(2026, 11, 31))).toBe(true);
+  });
+
+  it('vai até 7 de janeiro', () => {
+    expect(conviteNoPeriodo(new Date(2027, 0, 1))).toBe(true);
+    expect(conviteNoPeriodo(new Date(2027, 0, 7))).toBe(true);
+    expect(conviteNoPeriodo(new Date(2027, 0, 8))).toBe(false);
+  });
+
+  it('não aparece no resto do ano', () => {
+    expect(conviteNoPeriodo(new Date(2027, 0, 31))).toBe(false);
+    expect(conviteNoPeriodo(new Date(2027, 5, 15))).toBe(false);
+    expect(conviteNoPeriodo(new Date(2027, 10, 30))).toBe(false);
   });
 });
 

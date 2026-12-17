@@ -684,6 +684,9 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
 - **A partir de 1100px a linha da lista encontra a do menu**: o cartao estica ate o `border-top` do rodape
   do `MenuLateral`, a `Paginacao` fica fora do cartao na faixa do botao de recolher o menu, e pagina cheia
   divide a sobra entre as linhas (`.preencher`, `.preencherCartoes`); a ultima pagina nao estica.
+  **Com uma pagina so a faixa continua reservada** (a `Paginacao` devolve `null`, entao entra o `div` vazio
+  de `.paginacao`): sem ela o cartao esticava ate o fim da janela e as linhas de uma pagina cheia passavam de
+  58px para 65px. Foi o defeito de excluir um resultado da busca e a lista cair de duas paginas para uma.
 - **Cada registro tem altura fixa, para nenhuma pagina rolar**: nota gerada e observacao vao na linha da
   data e da conta (cartoes) ou numa linha abaixo da descricao (tabela), em `--lh-snug`, e descricao,
   categoria e conta levam `.umaLinha` (`line-clamp` 1). Verificado pagina por pagina nas quatro telas, de
@@ -1005,7 +1008,9 @@ quais cenas entram, o ano e o periodo do convite sao da interface
   pagina que rola** (`PaginaUnicaDoAno`).
 - **A linha do ano e SVG a mao** (`LinhaDoAno`), medida por `ResizeObserver`.
 - **O convite e a "ideia 5"** (`ConviteRetrospectiva`): uma faixa entre o titulo do Dashboard e o painel de
-  saldo, de 15 de dezembro a 31 de janeiro, so quando a retrospectiva existe. O X a dispensa para aquele
+  saldo, de 15 de dezembro a 7 de janeiro, so quando a retrospectiva existe. Em janeiro ela e a do ano
+  anterior inteiro, de janeiro a dezembro (o PrismaAPI fecha o ano em 31 de dezembro); ficar ate 31 de janeiro
+  foi recusado, a primeira semana basta para rever. O X a dispensa para aquele
   ano (`prisma:retrospective-dismissed`) e leva o foco ao conteudo. Recusados: a pilula no cabecalho e a
   faixa com a previa do ano. **Em Relatorios a mesma faixa fica o ano todo, sem o X** (a "ideia 13").
   - **O convite entra e sai com a tela** (pedido do usuario: ele aparecia sozinho antes do Dashboard e
@@ -1014,6 +1019,16 @@ quais cenas entram, o ano e o periodo do convite sao da interface
     cascata de `saidaDosRelatorios` (`data-saida="convite"`). A resposta fica guardada no modulo durante a
     sessao, entao a faixa ja esta no lugar nas visitas seguintes e nao abre de novo; so na primeira visita
     a Relatorios, sem resposta guardada, ela abre (`grid-template-rows`).
+- **Entrar pelo convite: o "2026" vira o titulo** (a "ideia 10" entre dez em video). No clique,
+  `partirDoConvite` (`chegadaPeloConvite.ts`) guarda onde esta o ano do convite e cobre a tela com uma copia
+  dela (`copiarNoLugar`, de `utils/copiaNoLugar.ts`, a mesma da `useSaidaAnimada`); quando a `HistoriaDoAno`
+  monta, `chegarPeloConvite` apaga a copia, faz o ano voar e crescer ate o "2026" do `h1` e segura as outras
+  animacoes da cena (`segurarAnimacoes`) ate o pouso. Mede o titulo com a animacao dele desligada (o
+  `translateY` de entrada deixava o pouso 14px abaixo). Uma camada de fonte so: duas cruzando duplicavam o ano.
+  Sem a tela em 1,5 s a copia some sozinha; Esc no meio do voo desfaz tudo; sob movimento reduzido nada
+  acontece. Recusadas: o convite crescendo ate a tela, a linha do saldo voando ate a linha do ano, a folha
+  subindo, o circulo do botao, a onda com as partes acendendo, o mergulho pelo botao, o traco que abre a tela,
+  os meses passando e as doze colunas.
 - Nao entra no card "Telas" de Configuracoes e nao salva imagem.
 
 ## Metas e desejos

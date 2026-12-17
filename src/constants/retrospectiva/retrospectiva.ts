@@ -3,6 +3,8 @@ import type { GastoCategoriaResponseDTO, RetrospectivaResponseDTO } from '@/type
 export const MINIMO_DE_MESES_RETROSPECTIVA = 3;
 export const DURACAO_CENA_RETROSPECTIVA_MS = 7000;
 const CATEGORIAS_EM_DESTAQUE_RETROSPECTIVA = 4;
+const PRIMEIRO_DIA_DO_CONVITE_EM_DEZEMBRO = 15;
+const ULTIMO_DIA_DO_CONVITE_EM_JANEIRO = 7;
 
 export type IdCenaRetrospectiva =
   | 'abertura'
@@ -30,7 +32,8 @@ export function anoDaRetrospectiva(hoje: Date = new Date()): number {
 }
 
 export function conviteNoPeriodo(hoje: Date = new Date()): boolean {
-  return (hoje.getMonth() === 11 && hoje.getDate() >= 15) || hoje.getMonth() === 0;
+  const dia = hoje.getDate();
+  return (hoje.getMonth() === 11 && dia >= PRIMEIRO_DIA_DO_CONVITE_EM_DEZEMBRO) || (hoje.getMonth() === 0 && dia <= ULTIMO_DIA_DO_CONVITE_EM_JANEIRO);
 }
 
 function temRetrospectiva(retrospectiva: RetrospectivaResponseDTO): boolean {
