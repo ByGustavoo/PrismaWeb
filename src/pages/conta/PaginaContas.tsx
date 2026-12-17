@@ -6,7 +6,7 @@ import { CabecalhoPagina } from '@/components/layout';
 import { Botao, Painel, DialogoConfirmacao, EstadoVazio, BlocoCarregando } from '@/components/ui';
 import { rotuloTipoConta } from '@/constants/conta/conta';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useGravacao } from '@/hooks/useGravacao';
 import { contaService } from '@/services';
 import type { ContaRequestDTO, ContaResponseDTO } from '@/types';
 import styles from './PaginaContas.module.css';
@@ -44,47 +44,30 @@ function participacaoDe(account: ContaResponseDTO, total: number): number | unde
 }
 
 function useGravacaoConta(editing: ContaResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<ContaResponseDTO | null>(null);
 
   const handleSubmit = async (payload: ContaRequestDTO) => {
-    setSaving(true);
-
-    try {
-      if (editing) {
-        await contaService.atualizar(editing.id, payload);
-        toast.sucesso('Conta atualizada com sucesso!', payload.nome);
-      } else {
-        await contaService.criar(payload);
-        toast.sucesso('Conta cadastrada com sucesso!', payload.nome);
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar a conta!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? contaService.atualizar(editing.id, payload) : contaService.criar(payload)),
+      { titulo: editing ? 'Conta atualizada com sucesso!' : 'Conta cadastrada com sucesso!', descricao: payload.nome },
+      'Não foi possível salvar a conta!',
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await contaService.excluir(removing.id);
-      toast.sucesso('Conta excluída com sucesso!', removing.nome);
-      setRemoving(null);
-      recarregar();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir a conta!', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => contaService.excluir(removing.id),
+      { titulo: 'Conta excluída com sucesso!', descricao: removing.nome },
+      'Não foi possível excluir a conta!',
+    );
+    setRemoving(null);
+    if (excluiu) recarregar();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleDelete };
 }
 
 function EsqueletoContas() {

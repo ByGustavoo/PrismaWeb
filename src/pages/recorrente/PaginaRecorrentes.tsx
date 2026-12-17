@@ -9,7 +9,7 @@ import { Botao, Painel, DialogoConfirmacao, EstadoVazio, BlocoCarregando } from 
 import { DIAS_VENCIMENTO_PROXIMO, rotuloFrequencia } from '@/constants/recorrente/recorrente';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useCatalogo } from '@/hooks/useCatalogo';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useGravacao } from '@/hooks/useGravacao';
 import { PARAMETRO_RECORRENTE } from '@/routes/caminhos';
 import { recorrenteService } from '@/services';
 import type { RecorrenteRequestDTO, RecorrenteResponseDTO, ResumoRecorrentesResponseDTO, TipoRecorrente } from '@/types';
@@ -65,65 +65,45 @@ function dicaDasEntradas(receitasAtivas: number): string {
 }
 
 function useGravacaoRecorrente(editing: RecorrenteResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<RecorrenteResponseDTO | null>(null);
 
   const handleSubmit = async (payload: RecorrenteRequestDTO) => {
     const nome = nomeDoTipo[payload.tipo];
-    setSaving(true);
-
-    try {
-      if (editing) {
-        await recorrenteService.atualizar(editing.id, payload);
-        toast.sucesso(`${nome} recorrente atualizada com sucesso!`, payload.descricao);
-      } else {
-        await recorrenteService.criar(payload);
-        toast.sucesso(`${nome} recorrente cadastrada com sucesso!`, `${rotuloFrequencia[payload.frequencia]} — ${payload.descricao}`);
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro(`Não foi possível salvar a ${nome.toLowerCase()} recorrente!`, submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? recorrenteService.atualizar(editing.id, payload) : recorrenteService.criar(payload)),
+      editing
+        ? { titulo: `${nome} recorrente atualizada com sucesso!`, descricao: payload.descricao }
+        : { titulo: `${nome} recorrente cadastrada com sucesso!`, descricao: `${rotuloFrequencia[payload.frequencia]} — ${payload.descricao}` },
+      `Não foi possível salvar a ${nome.toLowerCase()} recorrente!`,
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleToggle = async (recurring: RecorrenteResponseDTO) => {
     const status = recurring.situacao === 'ATIVO' ? 'PAUSADO' : 'ATIVO';
     const nome = nomeDoTipo[recurring.tipo];
-    setSaving(true);
-
-    try {
-      await recorrenteService.atualizar(recurring.id, { ...paraPayload(recurring), situacao: status });
-      toast.sucesso(status === 'PAUSADO' ? `${nome} recorrente pausada!` : `${nome} recorrente retomada!`, recurring.descricao);
-      recarregar();
-    } catch (toggleError) {
-      toast.erro(`Não foi possível alterar a ${nome.toLowerCase()} recorrente!`, toggleError);
-    } finally {
-      setSaving(false);
-    }
+    const alterou = await gravar(
+      () => recorrenteService.atualizar(recurring.id, { ...paraPayload(recurring), situacao: status }),
+      { titulo: status === 'PAUSADO' ? `${nome} recorrente pausada!` : `${nome} recorrente retomada!`, descricao: recurring.descricao },
+      `Não foi possível alterar a ${nome.toLowerCase()} recorrente!`,
+    );
+    if (alterou) recarregar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
     const nome = nomeDoTipo[removing.tipo];
-    setSaving(true);
-
-    try {
-      await recorrenteService.excluir(removing.id);
-      toast.sucesso(`${nome} recorrente excluída com sucesso!`, removing.descricao);
-      setRemoving(null);
-      recarregar();
-    } catch (deleteError) {
-      toast.erro(`Não foi possível excluir a ${nome.toLowerCase()} recorrente!`, deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => recorrenteService.excluir(removing.id),
+      { titulo: `${nome} recorrente excluída com sucesso!`, descricao: removing.descricao },
+      `Não foi possível excluir a ${nome.toLowerCase()} recorrente!`,
+    );
+    setRemoving(null);
+    if (excluiu) recarregar();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleToggle, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleToggle, handleDelete };
 }
 
 function EsqueletoRecorrentes() {

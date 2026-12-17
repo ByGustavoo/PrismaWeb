@@ -12,7 +12,7 @@ export interface TrechoDaConta {
   destino?: string;
 }
 
-export interface TermoDaConta {
+interface TermoDaConta {
   rotulo: string;
   valor: number;
   operador?: '+' | '−' | '=';

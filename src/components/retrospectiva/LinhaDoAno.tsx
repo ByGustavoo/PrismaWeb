@@ -4,7 +4,7 @@ import type { MesRetrospectivaResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './LinhaDoAno.module.css';
 
-export type SerieDaLinha = 'saldo' | 'patrimonio';
+type SerieDaLinha = 'saldo' | 'patrimonio';
 
 export interface ConfiguracaoDaLinha {
   serie: SerieDaLinha;

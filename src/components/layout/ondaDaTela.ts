@@ -1,4 +1,4 @@
-export interface PontoDaOnda {
+interface PontoDaOnda {
   x: number;
   y: number;
 }

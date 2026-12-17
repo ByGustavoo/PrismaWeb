@@ -4,7 +4,7 @@ import { formatarDiaDaSemana, formatarDiaEMes, formatarMoeda, formatarNomeMes } 
 
 type MomentoDoMes = 'passado' | 'atual' | 'futuro';
 
-export type TomDoEvento = 'entrada' | 'saida' | 'pendente';
+type TomDoEvento = 'entrada' | 'saida' | 'pendente';
 
 interface NumeroDoMes {
   rotulo: string;
@@ -17,12 +17,12 @@ interface MaioresSaidas {
   itens: MovimentoSeguinte[];
 }
 
-export interface MovimentoSeguinte {
+interface MovimentoSeguinte {
   data: string;
   evento: EventoAgendaResponseDTO;
 }
 
-export interface CasaDoMes {
+interface CasaDoMes {
   data: string;
   dia: DiaAgendaResponseDTO | null;
 }

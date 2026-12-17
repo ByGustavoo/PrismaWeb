@@ -601,7 +601,9 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
   `gastoPorCategoria`; a tela de Transferencias esconde categoria.
 - **A forma de pagamento sai da origem**: origem em cartao esconde "Forma de pagamento" e envia
   `CARTAO_CREDITO`. O PrismaAPI recusa com `422` a combinacao errada, categoria do lado errado, cartao de
-  debito como origem e `PAGO` com data futura; data futura com "Concluído" troca na hora para "Agendado".
+  debito como origem e `PAGO` com data futura; data futura com "Concluído" troca na hora para "Agendado"
+  (`comNovaData` e `concluidoNoFuturo`, em `components/lancamento/situacaoPelaData.ts`, testadas, usadas
+  pelos formularios de lancamento e de transferencia).
 - **Na receita, "Situação" divide a linha com Valor e Data** (`.trio`); na despesa no cartao nao, porque
   la Situação so aparece depois de escolher o cartao e subir o campo reorganizaria o formulario.
 - **A pagina tem o tamanho da tela, e nao rola** (pedido do usuario, ajustado a 1920 de largura): 8
@@ -1085,6 +1087,10 @@ Toda confirmacao ou falha passa por `useNotificacoes()` (`ProvedorNotificacoes`)
 - **API: `sucesso`, `erro`, `aviso`, `informacao`.** `erro(titulo, causa)` recebe o erro capturado e extrai
   a mensagem; sem mensagem, "Tente de novo em alguns instantes.". A tela nao escreve `erro instanceof
   Error ? ...`.
+- **Gravar e excluir passam pelo `useGravacao`** (`hooks/useGravacao.ts`): `gravar(pedido, confirmacao,
+  falha)` liga o carregando, mostra o sucesso ou o erro e devolve se gravou; quem chama decide o que vem
+  depois (fechar, recarregar, `atualizarAvisos`). Os hooks `useGravacao*` das telas montam so os textos.
+  Era o mesmo `try`/`catch`/`finally` copiado dezessete vezes em nove telas; nao volte a copia-lo.
 - **Texto**: sucesso termina com `!` e nomeia coisa e acao ("Compra parcelada cadastrada com sucesso!"),
   com o item na descricao; o titulo do erro tambem termina com `!` ("Não foi possível excluir a conta!",
   pedido do usuario em 1 de Dezembro de 2026) e a descricao e a mensagem do servidor.

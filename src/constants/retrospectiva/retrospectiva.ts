@@ -2,7 +2,7 @@ import type { GastoCategoriaResponseDTO, RetrospectivaResponseDTO } from '@/type
 
 export const MINIMO_DE_MESES_RETROSPECTIVA = 3;
 export const DURACAO_CENA_RETROSPECTIVA_MS = 7000;
-export const CATEGORIAS_EM_DESTAQUE_RETROSPECTIVA = 4;
+const CATEGORIAS_EM_DESTAQUE_RETROSPECTIVA = 4;
 
 export type IdCenaRetrospectiva =
   | 'abertura'
@@ -33,7 +33,7 @@ export function conviteNoPeriodo(hoje: Date = new Date()): boolean {
   return (hoje.getMonth() === 11 && hoje.getDate() >= 15) || hoje.getMonth() === 0;
 }
 
-export function temRetrospectiva(retrospectiva: RetrospectivaResponseDTO): boolean {
+function temRetrospectiva(retrospectiva: RetrospectivaResponseDTO): boolean {
   return retrospectiva.mesesComLancamentos >= MINIMO_DE_MESES_RETROSPECTIVA && retrospectiva.numeros !== undefined;
 }
 
@@ -60,7 +60,7 @@ function concluiuAlgo(retrospectiva: RetrospectivaResponseDTO): boolean {
   return concluido.comprasQuitadas.length > 0 || concluido.metasCompradas.length > 0;
 }
 
-export interface CategoriasEmDestaque {
+interface CategoriasEmDestaque {
   principais: GastoCategoriaResponseDTO[];
   outras: { quantidade: number; valor: number; participacao: number } | null;
 }

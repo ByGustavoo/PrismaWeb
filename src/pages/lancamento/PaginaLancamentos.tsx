@@ -39,6 +39,7 @@ import { useArmazenamentoLocal } from '@/hooks/useArmazenamentoLocal';
 import { useConsultaMidia, useEhCompacto, useEhTablet } from '@/hooks/useConsultaMidia';
 import { useTabelaCabe } from '@/hooks/useTabelaCabe';
 import { useValorComAtraso } from '@/hooks/useValorComAtraso';
+import { useGravacao } from '@/hooks/useGravacao';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { useTelas } from '@/providers/ProvedorTelas';
 import {
@@ -394,47 +395,35 @@ function useLugarDaOrdenacao({ toolbarRef, mostrarOrdenacao, isCompact, moviment
 }
 
 function useGravacaoLancamento(editing: LancamentoResponseDTO | null, aoSalvar: () => void, aoExcluir: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<LancamentoResponseDTO | null>(null);
 
   const handleSubmit = async (payload: LancamentoRequestDTO) => {
-    setSaving(true);
     const noun = rotuloTipoLancamento[payload.tipo];
-
-    try {
-      if (editing) {
-        await lancamentoService.atualizar(editing.id, payload);
-        toast.sucesso(`${noun} atualizada com sucesso!`, detalheDoLancamento(payload));
-      } else {
-        await lancamentoService.criar(payload);
-        toast.sucesso(`${noun} cadastrada com sucesso!`, detalheDoLancamento(payload));
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar o lançamento!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? lancamentoService.atualizar(editing.id, payload) : lancamentoService.criar(payload)),
+      {
+        titulo: editing ? `${noun} atualizada com sucesso!` : `${noun} cadastrada com sucesso!`,
+        descricao: detalheDoLancamento(payload),
+      },
+      'Não foi possível salvar o lançamento!',
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await lancamentoService.excluir(removing.id);
-      toast.sucesso(`${rotuloTipoLancamento[removing.tipo]} excluída com sucesso!`, removing.descricao);
-      setRemoving(null);
-      aoExcluir();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir o lançamento!', deleteError);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => lancamentoService.excluir(removing.id),
+      { titulo: `${rotuloTipoLancamento[removing.tipo]} excluída com sucesso!`, descricao: removing.descricao },
+      'Não foi possível excluir o lançamento!',
+    );
+    if (!excluiu) return;
+    setRemoving(null);
+    aoExcluir();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleDelete };
 }
 
 function AcoesNovoLancamento({ tipo, aoCriar }: { tipo?: TipoLancamento; aoCriar: (mode: ModoFormulario) => void }) {
