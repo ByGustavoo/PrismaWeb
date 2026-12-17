@@ -283,7 +283,7 @@
 }
 
 .day > *,
-.blocks > *,
+.blocks,
 .end,
 .note {
   animation: chegarDaDireita 440ms var(--ease-out) backwards;
@@ -302,12 +302,8 @@
   --ordem: 3;
 }
 
-.blocks > :first-child {
+.blocks {
   --ordem: 4;
-}
-
-.blocks > :last-child {
-  --ordem: 5;
 }
 
 .end {

@@ -96,6 +96,40 @@
   line-height: var(--roll-step);
 }
 
+.film {
+  display: inline-grid;
+  align-items: first baseline;
+  justify-items: start;
+  clip-path: inset(0);
+}
+
+.film > * {
+  grid-area: 1 / 1;
+}
+
+.frames {
+  height: 0;
+  margin-top: -8px;
+  white-space: pre;
+}
+
+@supports (height: round(1lh, 4px)) {
+  .frames {
+    line-height: calc(round(1lh, 4px) + 4px);
+  }
+}
+
+.running {
+  animation: passarQuadros linear both;
+  animation-timing-function: steps(var(--last-frame), end);
+}
+
+@keyframes passarQuadros {
+  to {
+    transform: translateY(calc(var(--last-frame) * -1lh));
+  }
+}
+
 .roller {
   display: inline-flex;
   align-items: baseline;

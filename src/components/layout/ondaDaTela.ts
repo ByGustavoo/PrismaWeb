@@ -4,6 +4,11 @@ interface PontoDaOnda {
 }
 
 const PESO_HORIZONTAL = 0.55;
+const LARGURA_MAXIMA_COM_ZOOM_PX = 720;
+
+export function escalaDeEntrada(largura: number, escala: number): string {
+  return largura > LARGURA_MAXIMA_COM_ZOOM_PX ? '' : ` scale(${escala})`;
+}
 
 function distanciaDoCanto({ x, y }: PontoDaOnda): number {
   return Math.max(0, x) * PESO_HORIZONTAL + Math.max(0, y);

@@ -85,13 +85,17 @@
   animation: saidaItem var(--duration-fast) var(--ease-in) forwards;
 }
 
+.trocaVisao {
+  --curva-da-chegada: cubic-bezier(0.15, 0.3, 0.3, 0.9);
+}
+
 .trocaVisao > ul > li {
-  animation: entradaCartao var(--duration-slow) var(--ease-spring) backwards;
+  animation: entradaCartao var(--duration-base) var(--curva-da-chegada) backwards;
   animation-delay: calc(var(--i, 0) * var(--stagger-step) * 1.5);
 }
 
 .trocaVisao tbody > tr {
-  animation: entradaLinha var(--duration-slow) var(--ease-out) backwards;
+  animation: entradaLinha var(--duration-base) var(--curva-da-chegada) backwards;
   animation-delay: calc(var(--duration-fast) / 2 + var(--i, 0) * var(--stagger-step));
 }
 
@@ -109,7 +113,7 @@
 @keyframes entradaCartao {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.98);
+    transform: translateY(18px);
   }
 }
 

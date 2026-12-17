@@ -150,6 +150,7 @@ button.explain {
   gap: 3px;
   height: 14px;
   grid-area: barra;
+  transform-origin: left center;
   animation: encherBarra 700ms var(--ease-out) backwards;
 }
 
@@ -386,10 +387,6 @@ a.next:focus-visible {
 
 @keyframes encherBarra {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  to {
-    clip-path: inset(0);
+    transform: scaleX(0);
   }
 }

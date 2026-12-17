@@ -1,5 +1,5 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { DicaGrafico } from '@/components/graficos';
+import { DicaGrafico, RevelarGrafico } from '@/components/graficos';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { ValorMonetario, IndicadorVariacao } from '@/components/comum';
 import type { SaldoResponseDTO, VariacaoResponseDTO } from '@/types';
@@ -106,39 +106,44 @@ export function PainelSaldo({
 
       <div className={styles.chart}>
         <div className={styles.chartArea}>
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={historico} margin={{ top: 16, right: 0, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="balanceFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={lineColor} stopOpacity={0.28} />
-                  <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis
-                dataKey="rotulo"
-                axisLine={false}
-                tickLine={false}
-                tick={<RotuloMesNaBorda cor={palette.textoEixo} total={historico.length} />}
-                interval={0}
-                dy={6}
-              />
-              <YAxis hide domain={[domainMin, domainMax]} />
-              <Tooltip
-                cursor={{ stroke: palette.borda, strokeDasharray: '4 4' }}
-                content={<DicaGrafico />}
-              />
-              <Area
-                type="monotone"
-                dataKey="saldo"
-                name="Saldo"
-                baseValue={domainMin}
-                stroke={lineColor}
-                strokeWidth={2}
-                fill="url(#balanceFill)"
-                activeDot={{ r: 4, strokeWidth: 2, stroke: palette.superficie }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          <RevelarGrafico>
+            {(animacao) => (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={historico} margin={{ top: 16, right: 0, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="balanceFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={lineColor} stopOpacity={0.28} />
+                      <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis
+                    dataKey="rotulo"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={<RotuloMesNaBorda cor={palette.textoEixo} total={historico.length} />}
+                    interval={0}
+                    dy={6}
+                  />
+                  <YAxis hide domain={[domainMin, domainMax]} />
+                  <Tooltip
+                    cursor={{ stroke: palette.borda, strokeDasharray: '4 4' }}
+                    content={<DicaGrafico />}
+                  />
+                  <Area
+                    {...animacao}
+                    type="monotone"
+                    dataKey="saldo"
+                    name="Saldo"
+                    baseValue={domainMin}
+                    stroke={lineColor}
+                    strokeWidth={2}
+                    fill="url(#balanceFill)"
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: palette.superficie }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </RevelarGrafico>
         </div>
       </div>
     </section>
