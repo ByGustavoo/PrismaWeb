@@ -10,21 +10,20 @@ import styles from './DistribuicaoOrigens.module.css';
 
 interface DistribuicaoOrigensProps {
   dados: GastoOrigemResponseDTO[];
-  preencherAltura?: boolean;
 }
 
-export function DistribuicaoOrigens({ dados, preencherAltura = false }: DistribuicaoOrigensProps) {
+export function DistribuicaoOrigens({ dados }: DistribuicaoOrigensProps) {
   const largest = dados[0]?.participacao ?? 1;
   const cores = coresDasOrigens(dados);
 
   return (
-    <Painel className={juntarClasses(styles.card, preencherAltura && styles.fill, 'card-hover-accent')}>
+    <Painel className={juntarClasses(styles.card, 'card-hover-accent')}>
       <CabecalhoPainel titulo="Gastos por conta e cartão" descricao="Participação de cada origem no total de despesas" />
-      <CorpoPainel className={preencherAltura ? styles.fillBody : undefined}>
+      <CorpoPainel>
         {dados.length === 0 ? (
           <p className={styles.empty}>Nenhuma despesa registrada neste período.</p>
         ) : (
-          <ul className={juntarClasses(styles.list, preencherAltura && styles.listFill)}>
+          <ul className={styles.list}>
             {dados.map((entry) => {
               const Icon = entry.grupo === 'CARTAO' ? CreditCard : Wallet;
               const chave = chaveDaOrigem(entry);

@@ -35,7 +35,8 @@ function recolherFaixasDoMapa(copia: HTMLElement): number {
 }
 
 function descerBlocos(copia: HTMLElement): number {
-  const blocos = [...(copia.querySelector('[data-saida="blocos"]')?.children ?? [])];
+  const convite = copia.querySelector('[data-saida="convite"]');
+  const blocos = [...(convite ? [convite] : []), ...(copia.querySelector('[data-saida="blocos"]')?.children ?? [])];
   blocos.forEach((bloco, indice) => {
     bloco.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], {
       duration: SAIDA_DO_BLOCO_MS,

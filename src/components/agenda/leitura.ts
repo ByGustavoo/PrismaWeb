@@ -146,6 +146,16 @@ export function tituloDasSaidas(agenda: AgendaResponseDTO): string {
   return `O que mais pesa até o dia ${ultimo ? numeroDoDia(ultimo.data) : ''}`;
 }
 
+export function nadaMaisNoMes(agenda: AgendaResponseDTO, destaque: string): boolean {
+  if (momentoDoMes(agenda) === 'passado') return false;
+  return movimentosSeguintes(agenda, destaque).length === 0 && maioresSaidas(agenda).itens.length === 0;
+}
+
+export function tituloDoFimDoMes(agenda: AgendaResponseDTO): string {
+  const ultimo = agenda.dias[agenda.dias.length - 1];
+  return `Nada mais sai até ${ultimo ? numeroDoDia(ultimo.data) : ''} de ${formatarNomeMes(agenda.mes)}`;
+}
+
 function detalheDaFatura(evento: EventoAgendaResponseDTO): string {
   if (evento.situacao === 'PAGO') return 'Paga';
   const situacao = evento.situacao === 'PENDENTE' ? 'Fechada' : 'Ainda recebe compras';

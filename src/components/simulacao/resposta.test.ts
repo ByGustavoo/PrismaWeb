@@ -99,7 +99,20 @@ describe('respostaDaCompra', () => {
       aVista: { ...aVista, valorTotal: 0, valorMaximo: 0 },
     });
     expect(resposta.titulo).toBe('Hoje não há folga para comprar');
-    expect(resposta.texto.join('')).toBe('Março de 2027 já fecha com 600, e você quer manter 1000.');
+    expect(resposta.texto.join('')).toBe('Sem nenhuma compra, Março de 2027 fecha com 600, e você quer manter 1000.');
+    expect(resposta.verPrevisao).toBe(true);
+  });
+
+  it('diz que a previsão já fecha no vermelho quando falta dinheiro mesmo sem compra', () => {
+    const resposta = respostaDaCompra({
+      ...simulacaoBase,
+      menorSaldoSemCompra: { mes: '2027-05', saldo: -4366.95 },
+      aVista: { ...aVista, valorTotal: 0, valorMaximo: 0 },
+    });
+    expect(resposta.titulo).toBe('Sua previsão já fecha no vermelho');
+    expect(resposta.tom).toBe('negative');
+    expect(resposta.texto.join('')).toBe('Sem nenhuma compra, Maio de 2027 fecha em -4366.95. Por isso não sobra nada para gastar hoje.');
+    expect(resposta.verPrevisao).toBe(true);
   });
 
   it('responde só com a compra à vista quando não há cartão', () => {

@@ -8,6 +8,7 @@ import {
   PainelDestaque,
   RespostaDoMes,
   diaEmDestaque,
+  nadaMaisNoMes,
   saidaDaAgenda,
 } from '@/components/agenda';
 import { NavegadorMes } from '@/components/comum';
@@ -78,7 +79,7 @@ function ConteudoDaAgenda({ agenda, carregando, aberto, aoAbrirDia }: ConteudoDa
         <Dias agenda={agenda} destaque={destaque.data} aoAbrirDia={aoAbrirDia} />
       </Painel>
 
-      <div className={styles.lado} data-saida="painel">
+      <div className={styles.lado} data-saida="painel" data-encolhido={nadaMaisNoMes(agenda, destaque.data) || undefined}>
         <PainelDestaque className={styles.destaque} agenda={agenda} dia={destaque} aoAbrirDia={aoAbrirDia} />
       </div>
 

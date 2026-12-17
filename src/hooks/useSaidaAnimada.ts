@@ -3,8 +3,8 @@ import type { RefObject } from 'react';
 
 const DURACAO_DISSOLUCAO_MS = 240;
 const DURACAO_SAIDA_DE_TELA_MS = 130;
-const DURACAO_CHEGADA_DA_PROXIMA_MS = 320;
-const ESPERA_DA_PROXIMA = 0.3;
+const DURACAO_CHEGADA_DA_PROXIMA_MS = 240;
+const FOLGA_ANTES_DA_PROXIMA_MS = 30;
 const SUBIDA_DA_TELA_PX = 10;
 const CURVA_DA_SAIDA = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
@@ -54,9 +54,8 @@ function terminarAnimacoes(elemento: HTMLElement): void {
 
 function animarSaida(copia: HTMLElement, modo: ModoDeSaida, duracaoDaCoreografia: number | null): Animation {
   if (duracaoDaCoreografia !== null) {
-    return copia.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], {
+    return copia.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55, easing: 'ease-in' }, { opacity: 0 }], {
       duration: duracaoDaCoreografia,
-      easing: 'ease-in',
       fill: 'forwards',
     });
   }
@@ -79,14 +78,12 @@ function sairDeCena(copia: HTMLElement, destino: Element, modo: ModoDeSaida, cor
   const saida = animarSaida(copia, modo, duracaoDaCoreografia);
   const remover = () => copia.remove();
   saida.finished.then(remover, remover);
-  return duracaoDaCoreografia ?? DURACAO_CHEGADA_DA_PROXIMA_MS * ESPERA_DA_PROXIMA;
+  return (duracaoDaCoreografia ?? DURACAO_SAIDA_DE_TELA_MS) + FOLGA_ANTES_DA_PROXIMA_MS;
 }
 
 function trazerProxima(palco: HTMLElement | null, espera: number): void {
-  const chegada = DURACAO_CHEGADA_DA_PROXIMA_MS * (1 - ESPERA_DA_PROXIMA);
-  palco?.animate([{ opacity: 0 }, { opacity: 0, offset: espera / (espera + chegada) }, { opacity: 1 }], {
-    duration: espera + chegada,
-    easing: 'ease-out',
+  palco?.animate([{ opacity: 0 }, { opacity: 0, offset: espera / (espera + DURACAO_CHEGADA_DA_PROXIMA_MS), easing: 'ease-out' }, { opacity: 1 }], {
+    duration: espera + DURACAO_CHEGADA_DA_PROXIMA_MS,
   });
 }
 

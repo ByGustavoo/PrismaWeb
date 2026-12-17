@@ -57,6 +57,14 @@ export function DistribuicaoCategorias({
   );
   const { ref: listRef, medir: measureScroll } = scroll;
 
+  const descerNaLista = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = scroll.abaixo ? list.scrollTop + list.clientHeight * 0.8 : 0;
+    list.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
   const toggle = () => {
     if (!expanded && manterAlturaAoExpandir && listRef.current) {
       setCollapsedHeight(listRef.current.getBoundingClientRect().height);
@@ -139,6 +147,12 @@ export function DistribuicaoCategorias({
                 ))}
               </ul>
             </div>
+            {preencherAltura && scroll.rolavel ? (
+              <button type="button" className={styles.toggle} aria-controls={listId} onClick={descerNaLista}>
+                {scroll.abaixo ? `Ver mais categorias — ${dados.length} no total` : 'Voltar ao início da lista'}
+                <ChevronDown className={juntarClasses(styles.chevron, !scroll.abaixo && styles.chevronOpen)} size={15} strokeWidth={2} />
+              </button>
+            ) : null}
             {hiddenCount > 0 ? (
               <button
                 type="button"

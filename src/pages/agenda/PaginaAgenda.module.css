@@ -23,6 +23,15 @@
   min-width: 0;
 }
 
+.lado[data-encolhido] {
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.lado[data-encolhido] .destaque {
+  flex: none;
+}
+
 @media (max-width: 599px) {
   .mes {
     padding: var(--space-4);
@@ -50,6 +59,14 @@
     inset: 0;
     overflow: hidden;
   }
+
+  .lado[data-encolhido] {
+    align-self: start;
+  }
+
+  .lado[data-encolhido] .destaque {
+    position: static;
+  }
 }
 
 @media (min-width: 1280px) {
@@ -74,7 +91,8 @@
     margin-bottom: var(--space-3);
   }
 
-  .layout {
+  .layout,
+  .lado[data-encolhido] {
     gap: var(--space-3);
   }
 

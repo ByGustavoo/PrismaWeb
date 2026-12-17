@@ -11,6 +11,7 @@ const DURACAO_DA_MOLDURA_MS = 360;
 const ESPALHAMENTO_DA_SAIDA_MS = 90;
 const DURACAO_DA_SAIDA_DA_PECA_MS = 140;
 const DURACAO_DA_SAIDA_MS = 230;
+const FOLGA_ENTRE_AS_TELAS_MS = 50;
 const ESPERA_ANTES_DO_ESQUELETO_MS = 300;
 const DURACAO_DO_ESQUELETO_MS = 200;
 const ESPERA_MAXIMA_MS = 10000;
@@ -109,9 +110,9 @@ function sairEmOnda(copia: HTMLElement): number {
 function segurarTelaSemOnda(copia: HTMLElement): void {
   const palco = copia.parentElement?.querySelector<HTMLElement>(':scope > :not([inert])');
   if (!palco || palco.querySelector('[data-onda-tela]')) return;
-  palco.animate([{ opacity: 0 }, { opacity: 0, offset: DURACAO_DA_SAIDA_MS / (DURACAO_DA_SAIDA_MS + DURACAO_DO_ESQUELETO_MS) }, { opacity: 1 }], {
-    duration: DURACAO_DA_SAIDA_MS + DURACAO_DO_ESQUELETO_MS,
-    easing: 'ease-out',
+  const espera = DURACAO_DA_SAIDA_MS + FOLGA_ENTRE_AS_TELAS_MS;
+  palco.animate([{ opacity: 0 }, { opacity: 0, offset: espera / (espera + DURACAO_DO_ESQUELETO_MS), easing: 'ease-out' }, { opacity: 1 }], {
+    duration: espera + DURACAO_DO_ESQUELETO_MS,
   });
 }
 

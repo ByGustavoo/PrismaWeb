@@ -9,22 +9,15 @@ interface EsqueletoSimulacaoProps {
   classNameGrafico?: string | undefined;
 }
 
-const LINHA_DE_SALDO = 'M0,8 C6,18 12,24 22,28 C32,32 42,34 52,32 C68,29 84,18 100,11';
 const MARCAS = [0, 1, 2, 3, 4];
 const MESES = [0, 1, 2, 3, 4, 5, 6, 7];
 
-function LinhaCarregando() {
+function GradeCarregando() {
   return (
     <div className={styles.chart}>
       {MARCAS.map((marca) => (
         <span key={marca} className={styles.gridLine} style={{ '--posicao': marca } as CSSProperties} />
       ))}
-      <svg className={styles.line} viewBox="0 0 100 40" preserveAspectRatio="none">
-        <path d={LINHA_DE_SALDO} />
-      </svg>
-      <svg className={juntarClasses(styles.line, styles.glow)} viewBox="0 0 100 40" preserveAspectRatio="none">
-        <path d={LINHA_DE_SALDO} />
-      </svg>
     </div>
   );
 }
@@ -76,7 +69,7 @@ export function EsqueletoSimulacao({ className, classNameGrafico }: EsqueletoSim
             <Esqueleto largura={380} altura={13} />
           </div>
         </div>
-        <LinhaCarregando />
+        <GradeCarregando />
         <div className={styles.months}>
           {MESES.map((mes) => (
             <Esqueleto key={mes} largura={26} altura={10} />

@@ -9,6 +9,7 @@ export interface RespostaCompra {
   titulo: string;
   tom: TomResposta;
   texto: TrechoResposta[];
+  verPrevisao?: boolean;
 }
 
 export const rotuloVeredito: Record<VereditoCompra, string> = {
@@ -80,14 +81,21 @@ function textoDosDoisJeitos(aVista: OpcaoCompraResponseDTO, parcelado: OpcaoComp
 
 function semFolga({ saldoMinimo, menorSaldoSemCompra }: SimulacaoResponseDTO): RespostaCompra {
   const mes = nomeDoMes(menorSaldoSemCompra.mes);
-  const negativo = menorSaldoSemCompra.saldo < 0;
+
+  if (menorSaldoSemCompra.saldo < 0) {
+    return {
+      titulo: 'Sua previsão já fecha no vermelho',
+      tom: 'negative',
+      texto: [`Sem nenhuma compra, ${mes} fecha em `, menorSaldoSemCompra.saldo, '. Por isso não sobra nada para gastar hoje.'],
+      verPrevisao: true,
+    };
+  }
 
   return {
     titulo: 'Hoje não há folga para comprar',
     tom: 'negative',
-    texto: negativo
-      ? [`${mes} já fecha em `, menorSaldoSemCompra.saldo, '.']
-      : [`${mes} já fecha com `, menorSaldoSemCompra.saldo, ', e você quer manter ', saldoMinimo, '.'],
+    texto: [`Sem nenhuma compra, ${mes} fecha com `, menorSaldoSemCompra.saldo, ', e você quer manter ', saldoMinimo, '.'],
+    verPrevisao: true,
   };
 }
 
