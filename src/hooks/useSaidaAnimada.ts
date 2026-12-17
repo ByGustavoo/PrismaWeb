@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
+import { segurarAnimacoes } from '@/utils/animacoesEmEspera';
 
 const DURACAO_DISSOLUCAO_MS = 240;
 const DURACAO_SAIDA_DE_TELA_MS = 130;
@@ -82,7 +83,9 @@ function sairDeCena(copia: HTMLElement, destino: Element, modo: ModoDeSaida, cor
 }
 
 function trazerProxima(palco: HTMLElement | null, espera: number): void {
-  palco?.animate([{ opacity: 0 }, { opacity: 0, offset: espera / (espera + DURACAO_CHEGADA_DA_PROXIMA_MS), easing: 'ease-out' }, { opacity: 1 }], {
+  if (!palco) return;
+  segurarAnimacoes(palco, espera);
+  palco.animate([{ opacity: 0 }, { opacity: 0, offset: espera / (espera + DURACAO_CHEGADA_DA_PROXIMA_MS), easing: 'ease-out' }, { opacity: 1 }], {
     duration: espera + DURACAO_CHEGADA_DA_PROXIMA_MS,
   });
 }

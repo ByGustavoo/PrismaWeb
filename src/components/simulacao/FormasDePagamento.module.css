@@ -221,7 +221,7 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--tom);
-  animation: saltar var(--duration-slow) var(--ease-spring) backwards;
+  animation: saltar var(--duration-slow) var(--ease-spring) calc(var(--ordem, 0) * 90ms + 120ms) backwards;
 }
 
 .chip[data-tom='positive'] {

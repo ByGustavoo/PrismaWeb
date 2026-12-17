@@ -1,0 +1,47 @@
+.janela,
+.conteudo {
+  width: 100%;
+  height: 100%;
+}
+
+.revelando {
+  --recuo-x: -100%;
+  --recuo-y: 0%;
+  --volta-x: 100%;
+  --volta-y: 0%;
+
+  overflow: clip;
+}
+
+.revelando[data-sentido='cima'] {
+  --recuo-x: 0%;
+  --recuo-y: 100%;
+  --volta-x: 0%;
+  --volta-y: -100%;
+}
+
+.revelando,
+.revelando > .conteudo {
+  animation: abrirJanela 900ms cubic-bezier(0.3, 0.1, 0.3, 1) both paused;
+}
+
+.revelando > .conteudo {
+  animation-name: segurarConteudo;
+}
+
+.andando,
+.andando > .conteudo {
+  animation-play-state: running;
+}
+
+@keyframes abrirJanela {
+  from {
+    transform: translate(var(--recuo-x), var(--recuo-y));
+  }
+}
+
+@keyframes segurarConteudo {
+  from {
+    transform: translate(var(--volta-x), var(--volta-y));
+  }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { animarNumero, prefereMenosMovimento } from '@/utils/animarNumero';
+import { DURACAO_DA_CONTAGEM_MS } from '@/utils/contagem';
 
-const DURACAO_DA_CHEGADA_MS = 1200;
 const DURACAO_AO_LIGAR_MS = 600;
 const DURACAO_DA_MUDANCA_MS = 350;
 
@@ -18,7 +18,7 @@ export function useChegada(ligada: boolean, percentual: number): number {
       return;
     }
 
-    const duracao = jaChegou.current ? DURACAO_AO_LIGAR_MS : DURACAO_DA_CHEGADA_MS;
+    const duracao = jaChegou.current ? DURACAO_AO_LIGAR_MS : DURACAO_DA_CONTAGEM_MS;
     parar.current = animarNumero(0, 1, duracao, setProgresso, () => {
       jaChegou.current = true;
     });
@@ -55,7 +55,7 @@ export function useValorSuave(alvo: number): number {
     return animarNumero(
       atual.current,
       alvo,
-      jaChegou.current ? DURACAO_DA_MUDANCA_MS : DURACAO_DA_CHEGADA_MS,
+      jaChegou.current ? DURACAO_DA_MUDANCA_MS : DURACAO_DA_CONTAGEM_MS,
       mostrar,
       () => {
         jaChegou.current = true;

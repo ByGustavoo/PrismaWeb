@@ -1,13 +1,15 @@
 import { useLayoutEffect } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { useSaidaAnimada } from '@/hooks/useSaidaAnimada';
-import { atrasosDaOnda, atrasosDaVolta } from './ondaDaTela';
+import { alinharAoPixel } from '@/utils/alinhamentoAoPixel';
+import { segurarAnimacoes } from '@/utils/animacoesEmEspera';
+import { atrasosDaOnda, atrasosDaVolta, escalaDeEntrada } from './ondaDaTela';
 import styles from './TelaEmOnda.module.css';
 
 const ESPALHAMENTO_DA_ENTRADA_MS = 360;
-const DURACAO_DA_PECA_MS = 440;
+const DURACAO_DA_PECA_MS = 200;
 const ATRASO_DA_PECA_MS = 30;
-const DURACAO_DA_MOLDURA_MS = 360;
+const DURACAO_DA_MOLDURA_MS = 200;
 const ESPALHAMENTO_DA_SAIDA_MS = 90;
 const DURACAO_DA_SAIDA_DA_PECA_MS = 140;
 const DURACAO_DA_SAIDA_MS = 230;
@@ -15,8 +17,8 @@ const FOLGA_ENTRE_AS_TELAS_MS = 50;
 const ESPERA_ANTES_DO_ESQUELETO_MS = 300;
 const DURACAO_DO_ESQUELETO_MS = 200;
 const ESPERA_MAXIMA_MS = 10000;
-const CURVA_DE_ENTRADA = 'cubic-bezier(0.16, 1, 0.3, 1)';
-const MOLA_DA_PECA = 'cubic-bezier(0.22, 1.16, 0.36, 1)';
+const CURVA_DA_MOLDURA = 'cubic-bezier(0.3, 0.5, 0.7, 0.9)';
+const CURVA_DA_PECA = 'cubic-bezier(0.15, 0.3, 0.3, 0.9)';
 const CURVA_DE_SAIDA = 'cubic-bezier(0.4, 0, 1, 1)';
 const SELETOR_DA_PECA = '[data-onda], h2';
 const ESTADO_ESPERANDO = 'esperando';
@@ -65,26 +67,48 @@ function pontoNaTela(elemento: Element, origem: DOMRect) {
   return { x: area.left - origem.left, y: area.top - origem.top };
 }
 
+function pecaDaAnimacao(alvo: Element, atrasos: ReadonlyMap<Element, number>): Element | null {
+  for (let atual: Element | null = alvo; atual; atual = atual.parentElement) {
+    if (atrasos.has(atual)) return atual;
+  }
+  return null;
+}
+
+function acertarAnimacoesComAOnda(raiz: HTMLElement, atrasos: ReadonlyMap<Element, number>): void {
+  raiz.getAnimations({ subtree: true }).forEach((animacao) => {
+    const efeito = animacao.effect;
+    if (!(animacao instanceof CSSAnimation) || !(efeito instanceof KeyframeEffect) || !efeito.target) return;
+    if (animacao.playState === 'paused' || efeito.getComputedTiming().iterations === Infinity) return;
+
+    const peca = pecaDaAnimacao(efeito.target, atrasos);
+    if (peca === efeito.target) animacao.finish();
+    else if (peca) animacao.currentTime = Number(animacao.currentTime ?? 0) - (atrasos.get(peca) ?? 0);
+  });
+}
+
 function entrarEmOnda(raiz: HTMLElement, jaVistas: ReadonlySet<Element>): void {
+  alinharAoPixel(pecasDaTela(raiz));
   const movimentos = movimentosDaEntrada(raiz, jaVistas);
   const origem = raiz.getBoundingClientRect();
   const atrasos = atrasosDaOnda(movimentos.map(({ elemento }) => pontoNaTela(elemento, origem)), ESPALHAMENTO_DA_ENTRADA_MS);
+  acertarAnimacoesComAOnda(raiz, new Map(movimentos.map(({ elemento }, indice) => [elemento, atrasos[indice] ?? 0])));
 
   movimentos.forEach(({ elemento, moldura }, indice) => {
     const atraso = atrasos[indice] ?? 0;
+    const largura = elemento.offsetWidth;
     if (moldura) {
-      elemento.animate([{ opacity: 0, transform: 'scale(0.99)' }, { opacity: 1, transform: 'none' }], {
+      elemento.animate([{ opacity: 0, transform: `translateY(0)${escalaDeEntrada(largura, 0.99)}` }, { opacity: 1, transform: 'none' }], {
         duration: DURACAO_DA_MOLDURA_MS,
         delay: atraso,
-        easing: CURVA_DE_ENTRADA,
+        easing: CURVA_DA_MOLDURA,
         fill: 'backwards',
       });
       return;
     }
-    elemento.animate([{ opacity: 0, transform: 'translateY(10px) scale(0.98)' }, { opacity: 1, transform: 'none' }], {
+    elemento.animate([{ opacity: 0, transform: `translateY(10px)${escalaDeEntrada(largura, 0.98)}` }, { opacity: 1, transform: 'none' }], {
       duration: DURACAO_DA_PECA_MS,
       delay: atraso + ATRASO_DA_PECA_MS,
-      easing: MOLA_DA_PECA,
+      easing: CURVA_DA_PECA,
       fill: 'backwards',
     });
   });
@@ -111,6 +135,7 @@ function segurarTelaSemOnda(copia: HTMLElement): void {
   const palco = copia.parentElement?.querySelector<HTMLElement>(':scope > :not([inert])');
   if (!palco || palco.querySelector('[data-onda-tela]')) return;
   const espera = DURACAO_DA_SAIDA_MS + FOLGA_ENTRE_AS_TELAS_MS;
+  segurarAnimacoes(palco, espera);
   palco.animate([{ opacity: 0 }, { opacity: 0, offset: espera / (espera + DURACAO_DO_ESQUELETO_MS), easing: 'ease-out' }, { opacity: 1 }], {
     duration: espera + DURACAO_DO_ESQUELETO_MS,
   });

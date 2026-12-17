@@ -1,3 +1,5 @@
+import { alinharAoPixel } from '@/utils/alinhamentoAoPixel';
+
 const DURACAO_ABERTURA_DA_ORIGEM_MS = 460;
 const DURACAO_SAIDA_MS = 220;
 const CURVA_DA_SAIDA = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -33,6 +35,7 @@ function transformacaoAteAOrigem(painel: DOMRect, origem: DOMRect): string {
 }
 
 export function abrirDaOrigem(panel: HTMLElement, overlay: HTMLElement | null, origem: DOMRect): Animation[] {
+  alinharAoPixel([panel]);
   const alvo = panel.getBoundingClientRect();
   if (alvo.width === 0 || alvo.height === 0) return [];
 

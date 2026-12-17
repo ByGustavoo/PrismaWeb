@@ -1,5 +1,7 @@
-import type { CSSProperties } from 'react';
-import { useContagem } from '@/hooks/useContagem';
+import { useMemo, useRef } from 'react';
+import type { AnimationEvent, CSSProperties } from 'react';
+import { usePartidaVisivel } from '@/hooks/usePartidaVisivel';
+import { DURACAO_DA_CONTAGEM_MS, quadrosDaContagem } from '@/utils/contagem';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { formatarPartesMoeda, formatarPartesPercentualComSinal } from '@/utils/formatacao';
 import styles from './ValorMonetario.module.css';
@@ -17,12 +19,12 @@ interface ValorMonetarioProps {
   className?: string;
 }
 
-function resolverSinal(value: number, alvo: number, sign: ValorMonetarioProps['sinal']): string {
-  if (alvo === 0) return '';
-  if (sign === 'plus') return '+';
-  if (sign === 'minus') return '−';
-  if (sign === 'auto') return value > 0 ? '+' : value < 0 ? '−' : '';
-  return value < 0 ? '−' : '';
+function resolverSinal(valor: number, sinal: ValorMonetarioProps['sinal']): string {
+  if (valor === 0) return '';
+  if (sinal === 'plus') return '+';
+  if (sinal === 'minus') return '−';
+  if (sinal === 'auto') return valor > 0 ? '+' : '−';
+  return valor < 0 ? '−' : '';
 }
 
 export function ValorMonetario({
@@ -34,23 +36,71 @@ export function ValorMonetario({
   contarAoAparecer = false,
   className,
 }: ValorMonetarioProps) {
-  const { valor: shown, executando } = useContagem(valor, contarAoAparecer);
+  const ref = useRef<HTMLSpanElement>(null);
+  const { fase, terminar } = usePartidaVisivel(ref, contarAoAparecer && CSS.supports('height', '1lh'));
 
-  const prefix = resolverSinal(shown, valor, sinal);
-  const { simbolo, algarismos } = formatarPartesMoeda(Math.abs(shown));
+  const { simbolo, algarismos } = formatarPartesMoeda(Math.abs(valor));
 
   return (
-    <span className={juntarClasses(styles.amount, styles[tom], styles[tamanho], className)}>
+    <span ref={ref} className={juntarClasses(styles.amount, styles[tom], styles[tamanho], className)}>
       <span className={styles.symbol}>{simbolo}</span>
       <span className={styles.signed}>
-        <Sinal sinal={prefix} />
-        {animar && !executando ? (
+        <Sinal sinal={resolverSinal(valor, sinal)} />
+        {fase !== 'pronta' ? (
+          <AlgarismosEmContagem
+            valor={valor}
+            algarismos={algarismos}
+            contando={fase === 'andando'}
+            comRodas={animar}
+            aoChegar={terminar}
+          />
+        ) : animar ? (
           <AlgarismosRolantes digits={algarismos} />
         ) : (
-          <span className={juntarClasses('tabular', styles.digits, animar && styles.counting)}>{algarismos}</span>
+          <span className={juntarClasses('tabular', styles.digits)}>{algarismos}</span>
         )}
       </span>
     </span>
+  );
+}
+
+interface AlgarismosEmContagemProps {
+  valor: number;
+  algarismos: string;
+  contando: boolean;
+  comRodas: boolean;
+  aoChegar: () => void;
+}
+
+function AlgarismosEmContagem({ valor, algarismos, contando, comRodas, aoChegar }: AlgarismosEmContagemProps) {
+  const quadros = useMemo(
+    () => quadrosDaContagem(Math.abs(valor)).map((quadro) => formatarPartesMoeda(quadro).algarismos),
+    [valor],
+  );
+
+  const chegar = (evento: AnimationEvent) => {
+    evento.stopPropagation();
+    aoChegar();
+  };
+
+  return (
+    <>
+      <span className="visually-hidden">{algarismos}</span>
+
+      <span
+        className={juntarClasses('tabular', styles.digits, styles.film, comRodas && styles.counting)}
+        aria-hidden="true"
+      >
+        <span className={styles.ghost}>{algarismos}</span>
+        <span
+          className={juntarClasses(styles.frames, contando && styles.running)}
+          style={{ '--last-frame': quadros.length - 1, animationDuration: `${DURACAO_DA_CONTAGEM_MS}ms` } as CSSProperties}
+          onAnimationEnd={chegar}
+        >
+          {quadros.join('\n')}
+        </span>
+      </span>
+    </>
   );
 }
 

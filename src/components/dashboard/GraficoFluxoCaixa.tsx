@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowLeftRight } from 'lucide-react';
-import { DicaGrafico } from '@/components/graficos';
+import { DicaGrafico, RevelarGrafico } from '@/components/graficos';
 import { usePaletaGrafico } from '@/hooks/usePaletaGrafico';
 import { useLarguraEixoMoeda } from '@/hooks/useLarguraEixoMoeda';
 import { Painel, CorpoPainel, CabecalhoPainel, EstadoVazio } from '@/components/ui';
@@ -41,42 +41,46 @@ export function GraficoFluxoCaixa({
       ) : (
         <CorpoPainel className={styles.chart}>
           <div className={styles.chartArea}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={dados}
-                barGap={6}
-                barCategoryGap="28%"
-                margin={{ top: 8, right: 4, bottom: 0, left: -12 }}
-              >
-                <CartesianGrid vertical={false} stroke={palette.grade} />
-                <XAxis
-                  dataKey="rotulo"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: palette.textoEixo, fontSize: 12 }}
-                  dy={6}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: palette.textoEixo, fontSize: 12 }}
-                  tickFormatter={formatarMoedaCompacta}
-                  width={larguraEixo}
-                />
-                <Tooltip
-                  cursor={{ fill: palette.superficieSuave }}
-                  content={<DicaGrafico />}
-                />
-                <Legend
-                  iconType="square"
-                  iconSize={9}
-                  wrapperStyle={{ paddingTop: 12 }}
-                  formatter={(value) => <span className={styles.legendLabel}>{value}</span>}
-                />
-                <Bar dataKey="receitas" name="Entradas" fill={palette.series[1]} radius={[4, 4, 0, 0]} maxBarSize={larguraMaximaBarra} />
-                <Bar dataKey="despesas" name="Saídas" fill={palette.series[2]} radius={[4, 4, 0, 0]} maxBarSize={larguraMaximaBarra} />
-              </BarChart>
-            </ResponsiveContainer>
+            <RevelarGrafico sentido="cima">
+              {(animacao) => (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={dados}
+                    barGap={6}
+                    barCategoryGap="28%"
+                    margin={{ top: 8, right: 4, bottom: 0, left: -12 }}
+                  >
+                    <CartesianGrid vertical={false} stroke={palette.grade} />
+                    <XAxis
+                      dataKey="rotulo"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: palette.textoEixo, fontSize: 12 }}
+                      dy={6}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: palette.textoEixo, fontSize: 12 }}
+                      tickFormatter={formatarMoedaCompacta}
+                      width={larguraEixo}
+                    />
+                    <Tooltip
+                      cursor={{ fill: palette.superficieSuave }}
+                      content={<DicaGrafico />}
+                    />
+                    <Legend
+                      iconType="square"
+                      iconSize={9}
+                      wrapperStyle={{ paddingTop: 12 }}
+                      formatter={(value) => <span className={styles.legendLabel}>{value}</span>}
+                    />
+                    <Bar {...animacao} dataKey="receitas" name="Entradas" fill={palette.series[1]} radius={[4, 4, 0, 0]} maxBarSize={larguraMaximaBarra} />
+                    <Bar {...animacao} dataKey="despesas" name="Saídas" fill={palette.series[2]} radius={[4, 4, 0, 0]} maxBarSize={larguraMaximaBarra} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </RevelarGrafico>
           </div>
         </CorpoPainel>
       )}

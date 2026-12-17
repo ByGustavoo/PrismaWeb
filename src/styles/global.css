@@ -164,6 +164,11 @@ table {
   animation-delay: calc(var(--i, 0) * var(--stagger-step));
 }
 
+[data-onda-tela='esperando'] *,
+[data-animacoes-em-espera] * {
+  animation-play-state: paused !important;
+}
+
 .refreshing {
   transition: opacity var(--duration-base) var(--ease-out);
 }

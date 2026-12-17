@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atrasosDaOnda, atrasosDaVolta } from './ondaDaTela';
+import { atrasosDaOnda, atrasosDaVolta, escalaDeEntrada } from './ondaDaTela';
 
 describe('atrasosDaOnda', () => {
   it('começa no canto de cima à esquerda e termina na peça mais distante', () => {
@@ -31,5 +31,15 @@ describe('atrasosDaOnda', () => {
 describe('atrasosDaVolta', () => {
   it('sai primeiro a peça mais distante e por último a do canto', () => {
     expect(atrasosDaVolta([{ x: 0, y: 0 }, { x: 0, y: 200 }, { x: 0, y: 400 }], 90)).toEqual([90, 45, 0]);
+  });
+});
+
+describe('escalaDeEntrada', () => {
+  it('da zoom nas pecas pequenas', () => {
+    expect(escalaDeEntrada(324, 0.98)).toBe(' scale(0.98)');
+  });
+
+  it('nao da zoom nas pecas largas, como a linha da tabela', () => {
+    expect(escalaDeEntrada(1406, 0.98)).toBe('');
   });
 });

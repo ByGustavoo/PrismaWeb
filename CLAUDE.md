@@ -272,13 +272,28 @@ titulo centrado com ele pula.
   (mesmo desenho de sinal), nunca por texto puro: escrito como "+64,0%" o sinal ficava maior e mais baixo
   que o do valor ao lado (apontado pelo usuario em Investimentos).
 - **Dois modos de movimento que nao se sobrepoem.** `contarAoAparecer` conta de zero ate o valor uma vez,
-  ao aparecer (`useContagem`); `animar` rola os algarismos quando o valor muda (durante a contagem os
-  digitos sao texto e as rodas assumem no fim). Os dois valem so para os indicadores-titulo: no dashboard,
+  ao aparecer (`usePartidaVisivel`); `animar` rola os algarismos quando o valor muda (durante a contagem os
+  digitos sao a faixa e as rodas assumem no fim). Os dois valem so para os indicadores-titulo: no dashboard,
   saldo, patrimonio, as tres linhas de fluxo e os quatro tiles; em Contas, Cartoes, Faturas e
   Parcelamentos, a `BarraResumo`. Cartoes de lista nao contam. Excecoes pedidas pelo usuario: o cabecalho
   e a faixa de numeros do detalhe de investimento rolam ao registrar (com `NumeroRolante` para o que nao
   e reais), e o preco atual e os seis numeros da analise da meta. A trava de "ja contou" fecha na
   **chegada**, nunca na partida (o `StrictMode` monta duas vezes no dev).
+- **O numero ja aparece crescendo e nunca trava** (pedido do usuario: "chega no 880 e pouco, trava e pula
+  direto para o 919"). A contagem e uma faixa de 72 quadros prontos (`quadrosDaContagem`, testado), numa coluna
+  de texto que passa por uma janela de uma linha com `transform` e `steps()` em 1.200 ms, desaceleracao
+  quadratica: quem anda e a placa de video, entao a pagina travada nao para o numero. O Kaspersky da maquina do
+  usuario injeta um script em toda pagina e, uns 500 ms depois do `load`, bloqueia a tela por 270 ms, no meio da
+  contagem. A faixa parte no primeiro quadro em que o numero deixa de ser transparente (`usePartidaVisivel`, por
+  `checkVisibility`).
+  - Recusado: esperar a pagina assentar para so entao contar ("carrega a tela, fica zerado [...] da a sensacao
+    que o sistema ta travando"). Nao reintroduza espera com o numero em 0,00, nem valor trocado por
+    `requestAnimationFrame`, nem a curva de quinto grau (arrastava o fim).
+  - A faixa e alinhada pela linha de base da janela, senao o numero andava 1px na chegada, e a linha dela e
+    multipla de 4px com folga, senao a virgula do quadro vizinho vazava. O percurso total fica abaixo de 4.000px
+    no maior corpo, o limite do que o navegador pinta adiantado. `animarNumero` (limite de gastos) continua por
+    quadro, com a mesma curva e no maximo 34 ms de avanco por quadro.
+  - Confira por gravacao da tela com recarga real: `requestAnimationFrame` nao enxerga a placa de video.
 - **O passo da roda e inteiro em pixels**: `--roll-step: round(1.12em, 4px)`. Com 1,12em cru cada
   algarismo parava numa fracao de pixel diferente e alguns ficavam 1px acima; multiplo de 4 para seguir
   inteiro em 125%, 150% e 175% do Windows. Altura da face, `line-height` do encaixe e a contagem
@@ -363,7 +378,7 @@ titulo centrado com ele pula.
 ## Padroes de tela compartilhados
 - **Toda tela entra e sai em onda** (`TelaEmOnda`, pedido do usuario; a "ideia 7" entre sete gravadas em
   video: a onda da 3 no ritmo da 1). Cada peca aparece na ordem da distancia ate o canto de cima a
-  esquerda (`atrasosDaOnda`, horizontal com peso 0,55), subindo 10px de 98% com mola suave; na saida uma
+  esquerda (`atrasosDaOnda`, horizontal com peso 0,55), subindo 10px de 98% em 200 ms; na saida uma
   copia da tela (`useSaidaAnimada('dissolver')`) faz a onda ao contrario. Recusadas: cascata de blocos
   sozinha, direcao pelo menu, onda longa de 800 ms, cortina nos paineis, profundidade com desfoque e
   paineis em cascata com o conteudo em onda.
@@ -384,7 +399,36 @@ titulo centrado com ele pula.
     `dar-lugar` das telas com coreografia propria. **A curva vai no keyframe do trecho que se move, nunca
     no efeito inteiro**: com `easing` na animacao toda, o trecho de espera era deformado e a tela nova
     surgia com a anterior ainda a 85% (os dois titulos se cruzavam, apontado pelo usuario).
+  - **Nada se reajusta depois de chegar** (pedido do usuario nas tabelas de Lancamentos: "ela da um zoom e depois
+    volta [...] como se estivesse ajustando a posicao de cada um"). Eram tres coisas, e as tres valem para toda
+    tela:
+    - peca com mais de 720px de largura sobe sem zoom (`escalaDeEntrada`, testada): 2% numa linha de 1.400px
+      mexiam 14px nas pontas;
+    - `alinharAoPixel` (`utils/alinhamentoAoPixel.ts`) encosta cada peca no pixel inteiro antes de animar
+      (`position: relative` com menos de 1px). A altura das linhas e fracionada, o navegador arredonda a camada
+      animada e, ao desfaze-la, cada texto pulava ate 1px para um lado;
+    - a peca dura 200 ms, e a curva termina junto com o movimento: a mola de 440 ms passava mais da metade do tempo
+      parada, e a troca de suavizacao da letra no fim aparecia sozinha, linha por linha.
+    Recusado: `will-change` nas linhas para manter a camada. Tira a nitidez do texto parado e o fundo opaco cobre o
+    risco entre as linhas.
   - Sob movimento reduzido nada disso acontece: a tela aparece pronta e sai sem copia.
+- **Regras de toda animacao** (auditoria pedida pelo usuario: "ter a certeza que todas as animacoes estao
+  corretas"). As quatro sao automaticas; animacao nova so precisa nao fugir delas.
+  - **Nada anda com a tela escondida.** As animacoes em CSS ficam pausadas enquanto a onda espera
+    (`data-onda-tela`) ou a tela anterior sai (`segurarAnimacoes`, `data-animacoes-em-espera`), e as de dentro de
+    uma peca partem junto com ela (`acertarAnimacoesComAOnda`). Antes, as cascatas de Relatorios, Configuracoes,
+    Agenda e "Posso comprar?" gastavam de 40% a 92% do movimento invisiveis.
+  - **Nada se reposiciona no fim.** `alinharNaChegada` (ligado no `Aplicacao`) ouve o `animationstart` do documento
+    e alinha ao pixel tudo o que sobe, cresce ou esmaece, inclusive modais, listas e o painel do sino.
+  - **Grafico entra pelo `RevelarGrafico`**, e nao pela animacao do Recharts, que roda pelo codigo da pagina:
+    aparecia 77% a 92% pronta e congelava com o antivirus. E uma janela que desliza com o conteudo parado dentro
+    (dois `transform` opostos), para a direita ou, nas barras, de baixo para cima. As series recebem `{...animacao}`,
+    que deixa o Recharts mover so quando o dado muda. Excecoes: `GraficoHistoricoPreco` e `GraficoSimulacao`, com
+    coreografia propria e fora da carga da pagina.
+  - **Nao anime elemento cujo `display` depende de `@container`**: a cada quadro o navegador reavalia a regra e
+    reinicia a animacao. O "Depois disso" da Agenda era cancelado umas 40 vezes e aparecia 1,4 s depois do painel;
+    quem anima agora e o `.blocks`.
+  - Barra que enche usa `scaleX`, nunca `width` nem `clip-path` (que param com a pagina travada).
 - **O titulo da tela fica na linha horizontal do "Dashboard" do menu, em toda tela** (pedido do usuario):
   as duas alturas saem dos mesmos tokens. Toda tela comeca pelo `CabecalhoPagina`, sem nada acima nem
   margem propria.

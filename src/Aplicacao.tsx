@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { TelaBoasVindas } from '@/components/boasVindas';
 import { LimiteDeErro } from '@/components/erro/LimiteDeErro';
@@ -6,6 +6,7 @@ import { TelaDeFalha } from '@/components/erro/TelaDeFalha';
 import { CHAVE_BOAS_VINDAS_VISTA } from '@/constants/aplicacao';
 import { ProvedoresAplicacao } from '@/providers/ProvedoresAplicacao';
 import { RotasAplicacao } from '@/routes';
+import { alinharNaChegada } from '@/utils/alinhamentoAoPixel';
 
 function boasVindasJaVistasNestaSessao(): boolean {
   try {
@@ -17,6 +18,8 @@ function boasVindasJaVistasNestaSessao(): boolean {
 
 export default function Aplicacao() {
   const [boasVindasVista, setBoasVindasVista] = useState(boasVindasJaVistasNestaSessao);
+
+  useEffect(() => alinharNaChegada(), []);
 
   const marcarBoasVindasVista = useCallback(() => {
     setBoasVindasVista(true);
