@@ -60,7 +60,14 @@
   }
 }
 
+@property --altura-linha-lancamento {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .lista {
+  --altura-linha-lancamento: calc(var(--tap-size) + var(--space-4));
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
@@ -134,12 +141,20 @@
   .tela {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--header-height) - 1px - var(--content-padding-top) - var(--space-4));
+    height: calc(100dvh - var(--header-height) - 1px - var(--content-padding-top) - var(--space-4));
     margin-bottom: calc(var(--space-4) - var(--space-12));
   }
 
   .painel {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lista {
+    flex: 1;
+    min-height: 0;
   }
 
   .preencher,

@@ -25,6 +25,11 @@
   padding-inline: var(--space-3);
 }
 
+.table .linha > td {
+  height: var(--altura-linha-lancamento, auto);
+  padding-block: 0;
+}
+
 .sortButton {
   display: inline-flex;
   align-items: center;

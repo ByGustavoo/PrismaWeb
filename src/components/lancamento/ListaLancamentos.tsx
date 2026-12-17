@@ -103,7 +103,7 @@ function CartaoLancamento({ transaction, indice, mostrarCategoria, aoEditar, aoE
         </span>
       </button>
 
-      <div className={styles.content}>
+      <div className={styles.content} data-conteudo-cartao>
         <div className={styles.top}>
           <span className={`${styles.kindIcon} ${styles[classePorTipo[transaction.tipo]]}`} aria-hidden="true">
             <Icon size={15} strokeWidth={2} />
