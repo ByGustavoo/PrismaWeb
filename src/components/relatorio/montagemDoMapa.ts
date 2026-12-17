@@ -1,9 +1,9 @@
 import { corDaPaleta } from '@/constants/cores';
 import type { GastoCategoriaResponseDTO, ID, RelatorioResponseDTO, TipoCategoria } from '@/types';
 
-export type TipoNoMapa = 'categoria' | 'outras' | 'semCategoria' | 'investido' | 'resgatado' | 'sobrou' | 'saiuDoSaldo';
+type TipoNoMapa = 'categoria' | 'outras' | 'semCategoria' | 'investido' | 'resgatado' | 'sobrou' | 'saiuDoSaldo';
 
-export interface ItemOutras {
+interface ItemOutras {
   id: string;
   nome: string;
   valor: number;

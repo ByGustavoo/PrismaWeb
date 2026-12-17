@@ -3,6 +3,8 @@ export { TabelaLancamentos } from './TabelaLancamentos';
 export { ListaLancamentos } from './ListaLancamentos';
 export { OrdenacaoLancamentos } from './OrdenacaoLancamentos';
 export { espacoEntreFiltros, largurasDosFiltros } from './medidaFiltros';
+export { itensQueCabem } from './itensQueCabem';
+export type { MedidasDaLista } from './itensQueCabem';
 export { ModalFormularioLancamento } from './ModalFormularioLancamento';
 export type { LancamentoInicial } from './ModalFormularioLancamento';
 export { AlternadorVisualizacao } from './AlternadorVisualizacao';

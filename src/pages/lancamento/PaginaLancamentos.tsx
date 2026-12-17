@@ -19,13 +19,18 @@ import {
   direcaoInicialOrdenacao,
   espacoEntreFiltros,
   largurasDosFiltros,
+  itensQueCabem,
 } from '@/components/lancamento';
-import type { ConsultaLancamento, VisualizacaoLancamentos } from '@/components/lancamento';
+import type { ConsultaLancamento, MedidasDaLista, VisualizacaoLancamentos } from '@/components/lancamento';
 import { Botao, Painel, DialogoConfirmacao, EstadoVazio, BlocoCarregando, Paginacao } from '@/components/ui';
 import { CHAVE_VISUALIZACAO_LANCAMENTOS, ESPERA_ENTRE_TECLAS_MS } from '@/constants/aplicacao';
 import {
   TAMANHO_PAGINA_LANCAMENTOS,
   TAMANHO_PAGINA_LANCAMENTOS_CARTOES,
+  ALTURA_ESTIMADA_CABECALHO_TABELA_PX,
+  BORDA_ESTIMADA_LINHA_TABELA_PX,
+  ALTURA_ESTIMADA_CARTAO_LANCAMENTO_PX,
+  ESPACO_ESTIMADO_CARTOES_LANCAMENTO_PX,
   DURACAO_TROCA_VISUALIZACAO_MS,
   DURACAO_SAIDA_VISUALIZACAO_MS,
   DURACAO_SAIDA_ORDENACAO_MS,
@@ -39,6 +44,7 @@ import { useArmazenamentoLocal } from '@/hooks/useArmazenamentoLocal';
 import { useConsultaMidia, useEhCompacto, useEhTablet } from '@/hooks/useConsultaMidia';
 import { useTabelaCabe } from '@/hooks/useTabelaCabe';
 import { useValorComAtraso } from '@/hooks/useValorComAtraso';
+import { useGravacao } from '@/hooks/useGravacao';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { useTelas } from '@/providers/ProvedorTelas';
 import {
@@ -67,6 +73,14 @@ interface PaginaLancamentosProps {
 }
 
 type ModoFormulario = 'RECEITA' | 'DESPESA' | 'TRANSFERENCIA';
+
+type PaginaDaVisao = PaginaLancamentosResponseDTO & { visao: VisualizacaoLancamentos };
+
+interface MedidaDaLista {
+  visao: VisualizacaoLancamentos;
+  itens: number;
+  altura: number;
+}
 
 interface PedidoDaUrl {
   modo?: ModoFormulario;
@@ -169,12 +183,47 @@ function detalheDoLancamento(payload: LancamentoRequestDTO): string {
 }
 
 function visualizacaoDosDados(
-  dados: PaginaLancamentosResponseDTO | null,
+  dados: PaginaDaVisao | null,
   ehTablet: boolean,
   preferredView: VisualizacaoLancamentos,
 ): VisualizacaoLancamentos {
   if (!dados || ehTablet) return preferredView;
-  return dados.tamanho === TAMANHO_PAGINA_LANCAMENTOS_CARTOES ? 'cards' : 'table';
+  return dados.visao;
+}
+
+function medidasDaTabela(lista: HTMLElement): MedidasDaLista {
+  const linha = lista.querySelector('tbody tr');
+  const cabecalho = lista.querySelector('thead');
+  const altura = parseFloat(getComputedStyle(lista).getPropertyValue('--altura-linha-lancamento')) || 0;
+  const borda = linha ? parseFloat(getComputedStyle(linha).borderBottomWidth) || 0 : BORDA_ESTIMADA_LINHA_TABELA_PX;
+  return {
+    disponivel: lista.clientHeight,
+    cabecalho: cabecalho ? cabecalho.getBoundingClientRect().height : ALTURA_ESTIMADA_CABECALHO_TABELA_PX,
+    item: altura + borda,
+    espaco: 0,
+  };
+}
+
+function medidasDosCartoes(lista: HTMLElement): MedidasDaLista {
+  const conteudo = lista.querySelector<HTMLElement>('[data-conteudo-cartao]');
+  const cartao = conteudo?.closest('li');
+  const grupo = cartao?.parentElement;
+  return {
+    disponivel: lista.clientHeight,
+    cabecalho: 0,
+    item: conteudo && cartao ? conteudo.offsetHeight + cartao.offsetHeight - cartao.clientHeight : ALTURA_ESTIMADA_CARTAO_LANCAMENTO_PX,
+    espaco: grupo ? parseFloat(getComputedStyle(grupo).rowGap) || 0 : ESPACO_ESTIMADO_CARTOES_LANCAMENTO_PX,
+  };
+}
+
+function medidaDaLista(lista: HTMLElement, visao: VisualizacaoLancamentos): MedidaDaLista {
+  const medidas = visao === 'cards' ? medidasDosCartoes(lista) : medidasDaTabela(lista);
+  const maximo = visao === 'cards' ? TAMANHO_PAGINA_LANCAMENTOS_CARTOES : TAMANHO_PAGINA_LANCAMENTOS;
+  return { visao, itens: itensQueCabem(medidas, maximo), altura: medidas.disponivel };
+}
+
+function mesmaMedida(atual: MedidaDaLista | null, nova: MedidaDaLista): boolean {
+  return atual !== null && atual.visao === nova.visao && atual.itens === nova.itens && atual.altura === nova.altura;
 }
 
 function ordenacaoCabeNosFiltros(area: HTMLElement, larguraGuardada: { current: number | null }): boolean | null {
@@ -229,15 +278,39 @@ function usePedidoDaUrl(
   }, [searchParams, setSearchParams, abrirCriacao, setPendingEditId, setQuery]);
 }
 
+function useItensQueCabem(lista: HTMLDivElement | null, visao: VisualizacaoLancamentos | null): MedidaDaLista | null {
+  const [medida, setMedida] = useState<MedidaDaLista | null>(null);
+
+  useLayoutEffect(() => {
+    if (!lista || !visao) return;
+    const medir = () => {
+      const nova = medidaDaLista(lista, visao);
+      setMedida((atual) => (mesmaMedida(atual, nova) ? atual : nova));
+    };
+    medir();
+    const tamanho = new ResizeObserver(medir);
+    tamanho.observe(lista);
+    const conteudo = new MutationObserver(medir);
+    conteudo.observe(lista, { childList: true, subtree: true });
+    return () => {
+      tamanho.disconnect();
+      conteudo.disconnect();
+    };
+  }, [lista, visao]);
+
+  return medida && medida.visao === visao ? medida : null;
+}
+
 function usePaginaDeLancamentos(
   query: ConsultaLancamento,
   tipo: TipoLancamento | undefined,
-  tamanhoPagina: number,
+  pedido: { tamanho: number | null; visao: VisualizacaoLancamentos },
+  lista: HTMLDivElement | null,
   movimentoReduzido: boolean,
 ) {
+  const { tamanho: tamanhoPagina, visao } = pedido;
   const [paginacao, setPaginacao] = useState({ chave: '', inicio: 0 });
   const [alturaReservada, setAlturaReservada] = useState<number | null>(null);
-  const listaRef = useRef<HTMLDivElement>(null);
 
   const buscaComAtraso = useValorComAtraso(query.busca, ESPERA_ENTRE_TECLAS_MS);
   const buscaParaServidor = query.busca.trim() === '' ? '' : buscaComAtraso;
@@ -245,15 +318,19 @@ function usePaginaDeLancamentos(
   const chaveFiltro = JSON.stringify(paraFiltroDoServidor(consultaServidor, tipo, 0, TAMANHO_PAGINA_LANCAMENTOS));
   if (paginacao.chave !== chaveFiltro) setPaginacao({ chave: chaveFiltro, inicio: 0 });
   const inicio = paginacao.chave === chaveFiltro ? paginacao.inicio : 0;
-  const pagina = Math.floor(inicio / tamanhoPagina);
+  const pagina = tamanhoPagina ? Math.floor(inicio / tamanhoPagina) : 0;
 
   const fetchTransactions = useCallback(
-    (signal: AbortSignal) =>
-      lancamentoService.listar(paraFiltroDoServidor(consultaServidor, tipo, pagina, tamanhoPagina), signal),
-    [consultaServidor, tipo, pagina, tamanhoPagina],
+    (signal: AbortSignal): Promise<PaginaDaVisao> =>
+      tamanhoPagina === null
+        ? new Promise<PaginaDaVisao>(() => undefined)
+        : lancamentoService
+            .listar(paraFiltroDoServidor(consultaServidor, tipo, pagina, tamanhoPagina), signal)
+            .then((dados) => ({ ...dados, visao })),
+    [consultaServidor, tipo, pagina, tamanhoPagina, visao],
   );
 
-  const resultado = useDadosAssincronos(fetchTransactions, [chaveFiltro, pagina, tamanhoPagina]);
+  const resultado = useDadosAssincronos(fetchTransactions, [chaveFiltro, pagina, tamanhoPagina, visao]);
   const { dados, carregando } = resultado;
   const trocandoPagina = carregando && dados !== null && dados.tamanho === tamanhoPagina && dados.pagina !== pagina;
 
@@ -267,18 +344,18 @@ function usePaginaDeLancamentos(
   }, [dados, pagina, chaveFiltro]);
 
   const irParaPagina = (destino: number) => {
-    setAlturaReservada(listaRef.current?.offsetHeight ?? null);
-    setPaginacao({ chave: chaveFiltro, inicio: destino * tamanhoPagina });
-    listaRef.current?.scrollIntoView({ block: 'start', behavior: movimentoReduzido ? 'auto' : 'smooth' });
-    listaRef.current?.focus({ preventScroll: true });
+    setAlturaReservada(lista?.offsetHeight ?? null);
+    setPaginacao({ chave: chaveFiltro, inicio: destino * (tamanhoPagina ?? TAMANHO_PAGINA_LANCAMENTOS) });
+    lista?.scrollIntoView({ block: 'start', behavior: movimentoReduzido ? 'auto' : 'smooth' });
+    lista?.focus({ preventScroll: true });
   };
 
-  return { ...resultado, pagina, trocandoPagina, alturaReservada, listaRef, irParaPagina };
+  return { ...resultado, pagina, trocandoPagina, alturaReservada, irParaPagina };
 }
 
 function useAberturaDoLancamento(
   abrirEdicao: (transaction: LancamentoResponseDTO) => void,
-  dados: PaginaLancamentosResponseDTO | null,
+  dados: PaginaDaVisao | null,
   pendingEditId: string | null,
   setPendingEditId: Dispatch<SetStateAction<string | null>>,
 ) {
@@ -394,47 +471,35 @@ function useLugarDaOrdenacao({ toolbarRef, mostrarOrdenacao, isCompact, moviment
 }
 
 function useGravacaoLancamento(editing: LancamentoResponseDTO | null, aoSalvar: () => void, aoExcluir: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<LancamentoResponseDTO | null>(null);
 
   const handleSubmit = async (payload: LancamentoRequestDTO) => {
-    setSaving(true);
     const noun = rotuloTipoLancamento[payload.tipo];
-
-    try {
-      if (editing) {
-        await lancamentoService.atualizar(editing.id, payload);
-        toast.sucesso(`${noun} atualizada com sucesso!`, detalheDoLancamento(payload));
-      } else {
-        await lancamentoService.criar(payload);
-        toast.sucesso(`${noun} cadastrada com sucesso!`, detalheDoLancamento(payload));
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar o lançamento!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? lancamentoService.atualizar(editing.id, payload) : lancamentoService.criar(payload)),
+      {
+        titulo: editing ? `${noun} atualizada com sucesso!` : `${noun} cadastrada com sucesso!`,
+        descricao: detalheDoLancamento(payload),
+      },
+      'Não foi possível salvar o lançamento!',
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await lancamentoService.excluir(removing.id);
-      toast.sucesso(`${rotuloTipoLancamento[removing.tipo]} excluída com sucesso!`, removing.descricao);
-      setRemoving(null);
-      aoExcluir();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir o lançamento!', deleteError);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => lancamentoService.excluir(removing.id),
+      { titulo: `${rotuloTipoLancamento[removing.tipo]} excluída com sucesso!`, descricao: removing.descricao },
+      'Não foi possível excluir o lançamento!',
+    );
+    if (!excluiu) return;
+    setRemoving(null);
+    aoExcluir();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleDelete };
 }
 
 function AcoesNovoLancamento({ tipo, aoCriar }: { tipo?: TipoLancamento; aoCriar: (mode: ModoFormulario) => void }) {
@@ -616,16 +681,22 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
     'table',
   );
   const ehTablet = useEhTablet();
-  const tamanhoPagina =
-    !ehTablet && preferredView === 'cards' ? TAMANHO_PAGINA_LANCAMENTOS_CARTOES : TAMANHO_PAGINA_LANCAMENTOS;
+  const [lista, setLista] = useState<HTMLDivElement | null>(null);
+  const [tabelaNaoCabe, setTabelaNaoCabe] = useState(false);
+  const visaoDoPedido: VisualizacaoLancamentos = preferredView === 'cards' || tabelaNaoCabe ? 'cards' : 'table';
+  const medida = useItensQueCabem(lista, ehTablet ? null : visaoDoPedido);
+  const tamanhoPagina = ehTablet ? TAMANHO_PAGINA_LANCAMENTOS : (medida?.itens ?? null);
 
-  const { dados, carregando, erro, recarregar, pagina, trocandoPagina, alturaReservada, listaRef, irParaPagina } =
-    usePaginaDeLancamentos(query, tipo, tamanhoPagina, movimentoReduzido);
+  const { dados, carregando, erro, recarregar, pagina, trocandoPagina, alturaReservada, irParaPagina } =
+    usePaginaDeLancamentos(query, tipo, { tamanho: tamanhoPagina, visao: visaoDoPedido }, lista, movimentoReduzido);
   const openEdit = useAberturaDoLancamento(formulario.abrirEdicao, dados, pendingEditId, setPendingEditId);
 
   const transactions = useMemo(() => dados?.itens ?? [], [dados]);
   const quantidadeTotal = dados?.quantidadeTotal ?? 0;
-  const { areaRef: toolbarRef, tabelaRef: tableRef, cabe: tableFits } = useTabelaCabe(transactions);
+  const { areaRef: toolbarRef, tabelaRef: tableRef, cabe, cabeNaLargura } = useTabelaCabe(transactions);
+  if (tabelaNaoCabe === cabeNaLargura) setTabelaNaoCabe(!cabeNaLargura);
+  const tableFits = cabe && cabeNaLargura;
+  const paginaDesatualizada = dados !== null && tamanhoPagina !== null && dados.tamanho !== tamanhoPagina;
   const view = isCompact || !tableFits ? 'cards' : visualizacaoDosDados(dados, ehTablet, preferredView);
   const filtered = temFiltrosAtivos(query);
 
@@ -712,9 +783,7 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
           </div>
         </div>
 
-        {carregando && !dados ? (
-          <BlocoCarregando linhas={6} altura={320} />
-        ) : erro ? (
+        {erro ? (
           <EstadoVazio
             titulo="Não foi possível carregar os lançamentos"
             descricao={erro.message}
@@ -726,20 +795,22 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
           />
         ) : (
           <div
-            ref={listaRef}
+            ref={setLista}
             className={juntarClasses(
-              'refreshing',
+              dados && 'refreshing',
               styles.lista,
               transactions.length === dados?.tamanho && (view === 'cards' ? styles.preencherCartoes : styles.preencher),
               animandoTroca && styles.trocaVisao,
               emTroca && styles.saidaVisao,
             )}
-            aria-busy={carregando}
+            aria-busy={carregando || tamanhoPagina === null || paginaDesatualizada}
             aria-label={`Lançamentos, página ${pagina + 1} de ${Math.max(1, dados?.quantidadePaginas ?? 1)}`}
             tabIndex={-1}
             style={alturaReservada ? { minHeight: alturaReservada } : undefined}
           >
-            {trocandoPagina ? (
+            {!dados ? (
+              <BlocoCarregando linhas={6} altura={medida?.altura ?? 320} />
+            ) : trocandoPagina ? (
               <BlocoCarregando linhas={10} altura={alturaReservada ?? 320} />
             ) : transactions.length === 0 ? (
               <ListaSemLancamentos
@@ -770,12 +841,14 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
           pagina={pagina}
           quantidadePaginas={dados.quantidadePaginas}
           quantidadeTotal={quantidadeTotal}
-          tamanho={tamanhoPagina}
+          tamanho={dados.tamanho}
           rotulo="Páginas dos lançamentos"
           aoMudar={irParaPagina}
           className={styles.paginacao}
         />
-      ) : null}
+      ) : erro ? null : (
+        <div className={styles.paginacao} aria-hidden="true" />
+      )}
 
       <FormulariosDoLancamento
         formulario={formulario}

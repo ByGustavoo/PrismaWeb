@@ -19,7 +19,7 @@ import { CabecalhoPagina } from '@/components/layout';
 import { Botao, Painel, DialogoConfirmacao, EstadoVazio, BlocoCarregando } from '@/components/ui';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useAvisos } from '@/providers/ProvedorAvisos';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useGravacao, type ConfirmacaoGravacao, type Gravar } from '@/hooks/useGravacao';
 import { PARAMETRO_INVESTIMENTO } from '@/routes/caminhos';
 import { contaService, investimentoService } from '@/services';
 import type {
@@ -35,34 +35,40 @@ import type {
 import { formatarMoeda } from '@/utils/formatacao';
 import styles from './PaginaInvestimentos.module.css';
 
-interface Confirmacao {
-  titulo: string;
-  descricao: string;
-}
-
 interface DetalheAberto {
   id: string;
   acao: AcaoRegistroInvestimento;
 }
 
-type Enviar = (request: () => Promise<Confirmacao | null>, falha: string, depois?: () => void) => Promise<boolean>;
+type Enviar = (pedido: () => Promise<unknown>, confirmacao: ConfirmacaoGravacao, falha: string, depois?: () => void) => Promise<boolean>;
 
-async function salvarCadastro(result: ResultadoFormularioInvestimento, editing: InvestimentoResponseDTO | null): Promise<Confirmacao | null> {
+interface Cadastro {
+  pedido: () => Promise<unknown>;
+  confirmacao: ConfirmacaoGravacao;
+}
+
+function cadastroDoInvestimento(result: ResultadoFormularioInvestimento, editing: InvestimentoResponseDTO | null): Cadastro | null {
   if (result.modo === 'update') {
     if (!editing) return null;
-    await investimentoService.atualizar(editing.id, result.dados);
-    return result.dados.codigo
-      ? { titulo: 'Ação atualizada com sucesso!', descricao: `${result.dados.codigo} — ${result.dados.nome}` }
-      : { titulo: 'Investimento atualizado com sucesso!', descricao: result.dados.nome };
+    return {
+      pedido: () => investimentoService.atualizar(editing.id, result.dados),
+      confirmacao: result.dados.codigo
+        ? { titulo: 'Ação atualizada com sucesso!', descricao: `${result.dados.codigo} — ${result.dados.nome}` }
+        : { titulo: 'Investimento atualizado com sucesso!', descricao: result.dados.nome },
+    };
   }
 
   if (result.modo === 'createAcao') {
-    await investimentoService.criarAcao(result.dados);
-    return { titulo: 'Ação cadastrada com sucesso!', descricao: `${result.dados.codigo} — ${result.dados.nome}` };
+    return {
+      pedido: () => investimentoService.criarAcao(result.dados),
+      confirmacao: { titulo: 'Ação cadastrada com sucesso!', descricao: `${result.dados.codigo} — ${result.dados.nome}` },
+    };
   }
 
-  await investimentoService.criar(result.dados);
-  return { titulo: 'Investimento cadastrado com sucesso!', descricao: result.dados.nome };
+  return {
+    pedido: () => investimentoService.criar(result.dados),
+    confirmacao: { titulo: 'Investimento cadastrado com sucesso!', descricao: result.dados.nome },
+  };
 }
 
 function descricaoDaNegociacao(share: AcaoPorQuantidade, quantidade: number, total: number): string {
@@ -76,36 +82,20 @@ function dicaDoTotalInvestido(dados: CarteiraResponseDTO): string {
 }
 
 function useEnvioInvestimento(aoMudar: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
 
-  const enviar: Enviar = async (request, falha, depois) => {
-    setSaving(true);
-
-    try {
-      const confirmacao = await request();
-      if (confirmacao) toast.sucesso(confirmacao.titulo, confirmacao.descricao);
-      depois?.();
-      aoMudar();
-      return true;
-    } catch (causa) {
-      toast.erro(falha, causa);
-      return false;
-    } finally {
-      setSaving(false);
-    }
+  const enviar: Enviar = async (pedido, confirmacao, falha, depois) => {
+    const gravou = await gravar(pedido, confirmacao, falha);
+    if (!gravou) return false;
+    depois?.();
+    aoMudar();
+    return true;
   };
 
-  return { saving, setSaving, enviar };
+  return { saving: salvando, gravar, enviar };
 }
 
-function useMovimentacoes(enviar: Enviar) {
-  const movimentar = (request: () => Promise<unknown>, confirmacao: Confirmacao, falha: string) =>
-    enviar(async () => {
-      await request();
-      return confirmacao;
-    }, falha);
-
+function useMovimentacoes(movimentar: Enviar) {
   return {
     aoRegistrarAporte: (investment: InvestimentoResponseDTO, payload: AporteInvestimentoRequestDTO) =>
       movimentar(
@@ -152,25 +142,18 @@ function useMovimentacoes(enviar: Enviar) {
   };
 }
 
-function useExclusaoInvestimento(setSaving: (saving: boolean) => void, aoExcluir: () => void) {
-  const toast = useNotificacoes();
+function useExclusaoInvestimento(gravar: Gravar, aoExcluir: () => void) {
   const [removing, setRemoving] = useState<PosicaoResponseDTO | null>(null);
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await investimentoService.excluir(removing.investimento.id);
-      toast.sucesso('Investimento excluído com sucesso!', nomeDoInvestimento(removing.investimento));
-      setRemoving(null);
-      aoExcluir();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir o investimento!', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => investimentoService.excluir(removing.investimento.id),
+      { titulo: 'Investimento excluído com sucesso!', descricao: nomeDoInvestimento(removing.investimento) },
+      'Não foi possível excluir o investimento!',
+    );
+    setRemoving(null);
+    if (excluiu) aoExcluir();
   };
 
   return { removing, setRemoving, handleDelete };
@@ -308,13 +291,13 @@ export function PaginaInvestimentos() {
 
   const positions = useMemo(() => dados?.posicoes ?? [], [dados]);
 
-  const { saving, setSaving, enviar } = useEnvioInvestimento(() => {
+  const { saving, gravar, enviar } = useEnvioInvestimento(() => {
     recarregar();
     atualizarAvisos();
     setDetailVersion((value) => value + 1);
   });
   const movimentacoes = useMovimentacoes(enviar);
-  const exclusao = useExclusaoInvestimento(setSaving, () => {
+  const exclusao = useExclusaoInvestimento(gravar, () => {
     recarregar();
     atualizarAvisos();
   });
@@ -324,8 +307,11 @@ export function PaginaInvestimentos() {
     setEditing(null);
   };
 
-  const handleSubmit = (result: ResultadoFormularioInvestimento) =>
-    enviar(() => salvarCadastro(result, editing), 'Não foi possível salvar o investimento!', closeForm);
+  const handleSubmit = (result: ResultadoFormularioInvestimento) => {
+    const cadastro = cadastroDoInvestimento(result, editing);
+    if (!cadastro) return closeForm();
+    return enviar(cadastro.pedido, cadastro.confirmacao, 'Não foi possível salvar o investimento!', closeForm);
+  };
 
   return (
     <>

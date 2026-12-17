@@ -23,7 +23,7 @@ import { notificacaoSituacaoMeta } from '@/constants/meta/meta';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useFiltrosEmpilhados } from '@/hooks/useConsultaMidia';
 import { useAvisos } from '@/providers/ProvedorAvisos';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useGravacao } from '@/hooks/useGravacao';
 import { PARAMETRO_META } from '@/routes/caminhos';
 import { metaService } from '@/services';
 import type {
@@ -158,82 +158,65 @@ function useDetalheDaMeta(items: AcompanhamentoMetaResponseDTO[], dados: ResumoM
   return { detail, detailOrigin, calledId, focusPriceForm, gridRef, abrir, fechar };
 }
 
+function pedidoDaMeta(result: ResultadoFormularioMeta, editing: MetaResponseDTO | null): (() => Promise<unknown>) | null {
+  if (result.modo === 'create') return () => metaService.criar(result.dados);
+  if (!editing) return null;
+  return () => metaService.atualizar(editing.id, result.dados);
+}
+
 function useGravacaoMeta(editing: MetaResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
-  const toast = useNotificacoes();
   const { atualizarAvisos } = useAvisos();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<AcompanhamentoMetaResponseDTO | null>(null);
 
   const handleSubmit = async (result: ResultadoFormularioMeta) => {
-    setSaving(true);
-
-    try {
-      if (result.modo === 'update' && editing) {
-        await metaService.atualizar(editing.id, result.dados);
-        toast.sucesso('Meta atualizada com sucesso!', result.dados.nome);
-      } else if (result.modo === 'create') {
-        await metaService.criar(result.dados);
-        toast.sucesso('Meta cadastrada com sucesso!', result.dados.nome);
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar a meta!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const pedido = pedidoDaMeta(result, editing);
+    if (!pedido) return aoSalvar();
+    const gravou = await gravar(
+      pedido,
+      { titulo: result.modo === 'create' ? 'Meta cadastrada com sucesso!' : 'Meta atualizada com sucesso!', descricao: result.dados.nome },
+      'Não foi possível salvar a meta!',
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleAddPrice = async (tracking: AcompanhamentoMetaResponseDTO, payload: MetaPrecoRequestDTO): Promise<boolean> => {
-    setSaving(true);
-
-    try {
-      await metaService.adicionarPreco(tracking.meta.id, payload);
-      toast.sucesso('Preço registrado com sucesso!', `${tracking.meta.nome} — ${formatarMoeda(payload.preco)}`);
-      recarregar();
-      atualizarAvisos();
-      return true;
-    } catch (priceError) {
-      toast.erro('Não foi possível registrar o preço!', priceError);
-      return false;
-    } finally {
-      setSaving(false);
-    }
+    const registrou = await gravar(
+      () => metaService.adicionarPreco(tracking.meta.id, payload),
+      { titulo: 'Preço registrado com sucesso!', descricao: `${tracking.meta.nome} — ${formatarMoeda(payload.preco)}` },
+      'Não foi possível registrar o preço!',
+    );
+    if (!registrou) return false;
+    recarregar();
+    atualizarAvisos();
+    return true;
   };
 
   const handleStatusChange = async (tracking: AcompanhamentoMetaResponseDTO, status: SituacaoMeta) => {
-    setSaving(true);
-
-    try {
-      await metaService.atualizar(tracking.meta.id, metaComSituacao(tracking.meta, status));
-      toast.sucesso(notificacaoSituacaoMeta[status], tracking.meta.nome);
-      recarregar();
-      atualizarAvisos();
-    } catch (statusError) {
-      toast.erro('Não foi possível alterar a meta!', statusError);
-    } finally {
-      setSaving(false);
-    }
+    const alterou = await gravar(
+      () => metaService.atualizar(tracking.meta.id, metaComSituacao(tracking.meta, status)),
+      { titulo: notificacaoSituacaoMeta[status], descricao: tracking.meta.nome },
+      'Não foi possível alterar a meta!',
+    );
+    if (!alterou) return;
+    recarregar();
+    atualizarAvisos();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await metaService.excluir(removing.meta.id);
-      toast.sucesso('Meta excluída com sucesso!', removing.meta.nome);
-      atualizarAvisos();
-      setRemoving(null);
-      recarregar();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir a meta!', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => metaService.excluir(removing.meta.id),
+      { titulo: 'Meta excluída com sucesso!', descricao: removing.meta.nome },
+      'Não foi possível excluir a meta!',
+    );
+    setRemoving(null);
+    if (!excluiu) return;
+    atualizarAvisos();
+    recarregar();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleAddPrice, handleStatusChange, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleAddPrice, handleStatusChange, handleDelete };
 }
 
 function VariacaoDaLista({ dados }: { dados: ResumoMetasResponseDTO }) {

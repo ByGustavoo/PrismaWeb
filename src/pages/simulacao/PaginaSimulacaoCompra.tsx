@@ -26,11 +26,12 @@ import { useArmazenamentoLocal } from '@/hooks/useArmazenamentoLocal';
 import { useCatalogo } from '@/hooks/useCatalogo';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useEsqueletoVisto } from '@/hooks/useEsqueletoVisto';
+import { useGravacao, type ConfirmacaoGravacao } from '@/hooks/useGravacao';
 import { useSaidaAnimada } from '@/hooks/useSaidaAnimada';
 import { useValidacaoFormulario } from '@/hooks/useValidacaoFormulario';
 import { useValorComAtraso } from '@/hooks/useValorComAtraso';
-import { useAvisos } from '@/providers/ProvedorAvisos';
 import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useAvisos } from '@/providers/ProvedorAvisos';
 import { PARAMETRO_META } from '@/routes/caminhos';
 import { cartaoService, compraParceladaService, lancamentoService, metaService, simulacaoService } from '@/services';
 import type {
@@ -132,34 +133,24 @@ function useSimulacao(filtro: SimulacaoRequestDTO | null) {
 }
 
 function useCadastroDaCompra(aoSalvar: () => void) {
-  const toast = useNotificacoes();
   const { atualizarAvisos } = useAvisos();
-  const [salvando, setSalvando] = useState(false);
+  const { salvando, gravar } = useGravacao();
 
-  const gravar = async (pedido: () => Promise<unknown>, titulo: string, detalhe: string) => {
-    setSalvando(true);
-
-    try {
-      await pedido();
-      toast.sucesso(titulo, detalhe);
-      atualizarAvisos();
-      aoSalvar();
-    } catch (erro) {
-      toast.erro('Não foi possível cadastrar a compra!', erro);
-    } finally {
-      setSalvando(false);
-    }
+  const cadastrar = async (pedido: () => Promise<unknown>, confirmacao: ConfirmacaoGravacao) => {
+    const gravou = await gravar(pedido, confirmacao, 'Não foi possível cadastrar a compra!');
+    if (!gravou) return;
+    atualizarAvisos();
+    aoSalvar();
   };
 
   const cadastrarAVista = (payload: LancamentoRequestDTO) =>
-    gravar(() => lancamentoService.criar(payload), 'Despesa cadastrada com sucesso!', payload.descricao);
+    cadastrar(() => lancamentoService.criar(payload), { titulo: 'Despesa cadastrada com sucesso!', descricao: payload.descricao });
 
   const cadastrarNoCartao = (payload: CompraParceladaRequestDTO) =>
-    gravar(
-      () => compraParceladaService.criar(payload),
-      payload.parcelas === 1 ? 'Compra à vista cadastrada com sucesso!' : 'Compra parcelada cadastrada com sucesso!',
-      `${rotuloQuantidadeParcelas(payload.parcelas)} — ${payload.descricao}`,
-    );
+    cadastrar(() => compraParceladaService.criar(payload), {
+      titulo: payload.parcelas === 1 ? 'Compra à vista cadastrada com sucesso!' : 'Compra parcelada cadastrada com sucesso!',
+      descricao: `${rotuloQuantidadeParcelas(payload.parcelas)} — ${payload.descricao}`,
+    });
 
   return { salvando, cadastrarAVista, cadastrarNoCartao };
 }

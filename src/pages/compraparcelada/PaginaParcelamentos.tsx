@@ -21,7 +21,7 @@ import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useCategoriasDoTipo } from '@/hooks/useCatalogo';
 import { usePagamentoParcela } from '@/hooks/compraparcelada/usePagamentoParcela';
 import { useFiltrosEmpilhados } from '@/hooks/useConsultaMidia';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useGravacao } from '@/hooks/useGravacao';
 import { PARAMETRO_CARTAO, PARAMETRO_COMPRA } from '@/routes/caminhos';
 import { cartaoService, compraParceladaService } from '@/services';
 import type { CompraParceladaRequestDTO, CompraParceladaResponseDTO, ID, Opcao, ParcelaResponseDTO, PlanoCompraParceladaResponseDTO } from '@/types';
@@ -106,48 +106,33 @@ function opcoesDeCartao(creditCards: Array<{ id: string; nome: string }>): Opcao
 }
 
 function useGravacaoCompra(editing: CompraParceladaResponseDTO | null, aoSalvar: () => void, recarregar: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<CompraParceladaResponseDTO | null>(null);
 
   const handleSubmit = async (payload: CompraParceladaRequestDTO) => {
-    setSaving(true);
     const noun = payload.parcelas === 1 ? 'Compra à vista' : 'Compra parcelada';
-
-    try {
-      if (editing) {
-        await compraParceladaService.atualizar(editing.id, payload);
-        toast.sucesso(`${noun} atualizada com sucesso!`, payload.descricao);
-      } else {
-        await compraParceladaService.criar(payload);
-        toast.sucesso(`${noun} cadastrada com sucesso!`, `${rotuloQuantidadeParcelas(payload.parcelas)} — ${payload.descricao}`);
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar a compra!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? compraParceladaService.atualizar(editing.id, payload) : compraParceladaService.criar(payload)),
+      editing
+        ? { titulo: `${noun} atualizada com sucesso!`, descricao: payload.descricao }
+        : { titulo: `${noun} cadastrada com sucesso!`, descricao: `${rotuloQuantidadeParcelas(payload.parcelas)} — ${payload.descricao}` },
+      'Não foi possível salvar a compra!',
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await compraParceladaService.excluir(removing.id);
-      toast.sucesso('Compra excluída com sucesso!', removing.descricao);
-      setRemoving(null);
-      recarregar();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir a compra!', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => compraParceladaService.excluir(removing.id),
+      { titulo: 'Compra excluída com sucesso!', descricao: removing.descricao },
+      'Não foi possível excluir a compra!',
+    );
+    setRemoving(null);
+    if (excluiu) recarregar();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleDelete };
 }
 
 function EsqueletoParcelamentos() {

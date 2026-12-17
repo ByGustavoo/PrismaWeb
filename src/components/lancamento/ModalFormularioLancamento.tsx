@@ -27,6 +27,7 @@ import { hojeISO } from '@/utils/data';
 import { formatarDataNumerica, interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { erroData, erroTexto, erroValor } from '@/utils/validacao';
+import { comNovaData, concluidoNoFuturo } from './situacaoPelaData';
 import styles from './FormularioLancamento.module.css';
 
 export interface LancamentoInicial {
@@ -103,7 +104,7 @@ function errosDasEscolhas(form: EstadoFormulario, isExpense: boolean, noun: stri
   if (!form.idOrigem) {
     errors.idOrigem = isExpense ? 'Escolha a conta ou o cartão da despesa!' : 'Escolha a conta ou o vale da receita!';
   }
-  if (form.data && form.situacao === 'PAGO' && form.data > hojeISO()) {
+  if (concluidoNoFuturo(form)) {
     errors.situacao = `Uma ${noun} com data futura não pode estar concluída!`;
   }
 
@@ -128,14 +129,6 @@ function opcoesDeOrigem(origens: OrigemResponseDTO[], isExpense: boolean): Opcao
 function dicaDaOrigem(paidWithCard: boolean, isExpense: boolean): string | undefined {
   if (!paidWithCard) return undefined;
   return isExpense ? 'A forma de pagamento é o próprio cartão.' : 'Soma no saldo do vale, que fica fora do saldo total.';
-}
-
-function comNovaData(current: EstadoFormulario, date: string): EstadoFormulario {
-  return {
-    ...current,
-    data: date,
-    situacao: current.situacao === 'PAGO' && date > hojeISO() ? 'AGENDADO' : current.situacao,
-  };
 }
 
 function paraPayload(

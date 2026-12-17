@@ -8,8 +8,8 @@ import { corDaPaleta } from '@/constants/cores';
 import { DIAS_MINIMOS_PROJECAO_ORCAMENTO, tomProgressoOrcamento, situacaoOrcamentoDe } from '@/constants/orcamento/orcamento';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { useCategoriasDoTipo } from '@/hooks/useCatalogo';
+import { useGravacao } from '@/hooks/useGravacao';
 import { useAvisos } from '@/providers/ProvedorAvisos';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
 import { orcamentoService } from '@/services';
 import type { CategoriaResponseDTO, ConsumoOrcamentoResponseDTO, OrcamentoRequestDTO, OrcamentoResponseDTO, VisaoGeralOrcamentoResponseDTO } from '@/types';
 import { chaveMesPorDeslocamento, deslocarChaveMes } from '@/utils/data';
@@ -39,51 +39,37 @@ function nomeDaCategoria(categories: CategoriaResponseDTO[], id: string): string
 }
 
 function useGravacaoOrcamento(editing: OrcamentoResponseDTO | null, categories: CategoriaResponseDTO[], aoSalvar: () => void, aoMudar: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<ConsumoOrcamentoResponseDTO | null>(null);
 
   const handleSubmit = async (payload: OrcamentoRequestDTO) => {
-    setSaving(true);
-
-    try {
-      if (editing) {
-        await orcamentoService.atualizar(editing.id, payload);
-        toast.sucesso('Limite atualizado com sucesso!', editing.categoria.nome);
-      } else {
-        await orcamentoService.criar(payload);
-        toast.sucesso(
-          'Limite definido com sucesso!',
-          `${nomeDaCategoria(categories, payload.idCategoria)} — Vale para este mês e os seguintes`,
-        );
-      }
-      aoSalvar();
-      aoMudar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar o limite!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? orcamentoService.atualizar(editing.id, payload) : orcamentoService.criar(payload)),
+      editing
+        ? { titulo: 'Limite atualizado com sucesso!', descricao: editing.categoria.nome }
+        : {
+            titulo: 'Limite definido com sucesso!',
+            descricao: `${nomeDaCategoria(categories, payload.idCategoria)} — Vale para este mês e os seguintes`,
+          },
+      'Não foi possível salvar o limite!',
+    );
+    if (!gravou) return;
+    aoSalvar();
+    aoMudar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await orcamentoService.excluir(removing.orcamento.id);
-      toast.sucesso('Limite excluído com sucesso!', removing.orcamento.categoria.nome);
-      setRemoving(null);
-      aoMudar();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir o limite!', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => orcamentoService.excluir(removing.orcamento.id),
+      { titulo: 'Limite excluído com sucesso!', descricao: removing.orcamento.categoria.nome },
+      'Não foi possível excluir o limite!',
+    );
+    setRemoving(null);
+    if (excluiu) aoMudar();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleDelete };
 }
 
 function EsqueletoOrcamento() {

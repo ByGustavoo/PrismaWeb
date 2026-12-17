@@ -10,6 +10,7 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import { hojeISO } from '@/utils/data';
 import { interpretarEntradaValor, paraEntradaValor } from '@/utils/formatacao';
 import { erroData, erroTexto, erroValor } from '@/utils/validacao';
+import { comNovaData, concluidoNoFuturo } from './situacaoPelaData';
 import styles from './FormularioLancamento.module.css';
 
 interface ModalFormularioTransferenciaProps {
@@ -81,7 +82,7 @@ function errosDaData(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
     data: erroData(form.data, { sujeito: 'A data da transferência', ausente: 'Informe a data da transferência!', aceitaFuturo: true }),
   };
 
-  if (form.data && form.situacao === 'PAGO' && form.data > hojeISO()) {
+  if (concluidoNoFuturo(form)) {
     errors.situacao = 'Uma transferência com data futura não pode estar concluída!';
   }
 
@@ -94,14 +95,6 @@ function validar(form: EstadoFormulario): ErrosCampos<EstadoFormulario> {
 
 function opcoesDeConta(origens: OrigemResponseDTO[]): Opcao[] {
   return origens.filter((item) => item.grupo === 'CONTA').map((item) => ({ valor: item.id, rotulo: item.nome }));
-}
-
-function comNovaData(current: EstadoFormulario, date: string): EstadoFormulario {
-  return {
-    ...current,
-    data: date,
-    situacao: current.situacao === 'PAGO' && date > hojeISO() ? 'AGENDADO' : current.situacao,
-  };
 }
 
 function paraPayload(form: EstadoFormulario): LancamentoRequestDTO {

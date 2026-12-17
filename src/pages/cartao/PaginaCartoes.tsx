@@ -9,7 +9,7 @@ import { rotuloTipoCartao, ehCartaoCredito, limiteComprometido, limiteDisponivel
 import type { CartaoCredito } from '@/constants/cartao/cartao';
 import { filtroFaturasAtuais } from '@/constants/fatura/fatura';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
-import { useNotificacoes } from '@/providers/ProvedorNotificacoes';
+import { useGravacao } from '@/hooks/useGravacao';
 import { useTelas } from '@/providers/ProvedorTelas';
 import { PARAMETRO_CARTAO, caminhos } from '@/routes/caminhos';
 import { cartaoService, contaService, faturaService } from '@/services';
@@ -79,47 +79,30 @@ function useCartoesEContas() {
 }
 
 function useGravacaoCartao(editing: CardModel | null, aoSalvar: () => void, recarregar: () => void) {
-  const toast = useNotificacoes();
-  const [saving, setSaving] = useState(false);
+  const { salvando, gravar } = useGravacao();
   const [removing, setRemoving] = useState<CardModel | null>(null);
 
   const handleSubmit = async (payload: CartaoRequestDTO) => {
-    setSaving(true);
-
-    try {
-      if (editing) {
-        await cartaoService.atualizar(editing.id, payload);
-        toast.sucesso('Cartão atualizado com sucesso!', payload.nome);
-      } else {
-        await cartaoService.criar(payload);
-        toast.sucesso('Cartão cadastrado com sucesso!', payload.nome);
-      }
-      aoSalvar();
-    } catch (submitError) {
-      toast.erro('Não foi possível salvar o cartão!', submitError);
-    } finally {
-      setSaving(false);
-    }
+    const gravou = await gravar(
+      () => (editing ? cartaoService.atualizar(editing.id, payload) : cartaoService.criar(payload)),
+      { titulo: editing ? 'Cartão atualizado com sucesso!' : 'Cartão cadastrado com sucesso!', descricao: payload.nome },
+      'Não foi possível salvar o cartão!',
+    );
+    if (gravou) aoSalvar();
   };
 
   const handleDelete = async () => {
     if (!removing) return;
-    setSaving(true);
-
-    try {
-      await cartaoService.excluir(removing.id);
-      toast.sucesso('Cartão excluído com sucesso!', removing.nome);
-      setRemoving(null);
-      recarregar();
-    } catch (deleteError) {
-      toast.erro('Não foi possível excluir o cartão!', deleteError);
-      setRemoving(null);
-    } finally {
-      setSaving(false);
-    }
+    const excluiu = await gravar(
+      () => cartaoService.excluir(removing.id),
+      { titulo: 'Cartão excluído com sucesso!', descricao: removing.nome },
+      'Não foi possível excluir o cartão!',
+    );
+    setRemoving(null);
+    if (excluiu) recarregar();
   };
 
-  return { saving, removing, setRemoving, handleSubmit, handleDelete };
+  return { saving: salvando, removing, setRemoving, handleSubmit, handleDelete };
 }
 
 function EsqueletoCartoes() {

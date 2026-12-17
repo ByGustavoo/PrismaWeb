@@ -390,7 +390,7 @@ titulo centrado com ele pula.
   margem propria.
 - **Tela de ferramenta cabe inteira na janela, sem rolagem, a partir de 1100px** ("Posso comprar?",
   Lancamentos, Agenda): `.tela` com a altura da janela menos header e respiros (`min-height` e
-  `margin-bottom` negativa) e os blocos dividindo a sobra com `flex: 1`. Confira a 1920x903, 1536x730,
+  `margin-bottom` negativa; em Lancamentos `height`, ver abaixo) e os blocos dividindo a sobra com `flex: 1`. Confira a 1920x903, 1536x730,
   1440x800, 1366x650, 1280x720 e 1180x820: `scrollHeight` menos `innerHeight` tem que dar zero. Telas de
   lista (Dashboard, Faturas, Relatorios) rolam.
 - **O espaco e dividido, nao sobra**: blocos lado a lado comecam e terminam na mesma linha, e a altura que
@@ -601,11 +601,28 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
   `gastoPorCategoria`; a tela de Transferencias esconde categoria.
 - **A forma de pagamento sai da origem**: origem em cartao esconde "Forma de pagamento" e envia
   `CARTAO_CREDITO`. O PrismaAPI recusa com `422` a combinacao errada, categoria do lado errado, cartao de
-  debito como origem e `PAGO` com data futura; data futura com "Concluído" troca na hora para "Agendado".
+  debito como origem e `PAGO` com data futura; data futura com "Concluído" troca na hora para "Agendado"
+  (`comNovaData` e `concluidoNoFuturo`, em `components/lancamento/situacaoPelaData.ts`, testadas, usadas
+  pelos formularios de lancamento e de transferencia).
 - **Na receita, "Situação" divide a linha com Valor e Data** (`.trio`); na despesa no cartao nao, porque
   la Situação so aparece depois de escolher o cartao e subir o campo reorganizaria o formulario.
-- **A pagina tem o tamanho da tela, e nao rola** (pedido do usuario, ajustado a 1920 de largura): 8
-  lancamentos na tabela e 4 nos cartoes (`TAMANHO_PAGINA_LANCAMENTOS*`), os 4 so a partir de 1100px. `GET
+- **A pagina tem o tamanho da tela, e nao rola**: a partir de 1100px cada pagina traz so os lancamentos que
+  cabem na altura, ate 8 na tabela e 4 nos cartoes (`TAMANHO_PAGINA_LANCAMENTOS*` sao o maximo), entao
+  1366x650 mostra 4 linhas e 1180x820, 3 cartoes; abaixo de 1100px sao sempre 8. Escolha do usuario: a
+  "ideia 1" entre quatro (com 8 fixas a tela rolava de 94px a 592px abaixo de 1920x903). Recusadas: o topo
+  enxuto com o resultado na paginacao, a lista rolando dentro do cartao e as 8 linhas compactas de 36px.
+  - **Como se mede**: `.tela` tem `height` (com `min-height` a altura era indefinida, o cartao crescia com as
+    linhas e a medida encolhia um pedido por vez), o cartao e a lista tem `min-height: 0`, e a altura da
+    lista e o espaco livre. `useItensQueCabem` a observa (`ResizeObserver` e `MutationObserver`) e
+    `itensQueCabem` (testada) faz a conta: a linha da tabela tem a altura de `--altura-linha-lancamento`
+    (registrada por `@property`, celula sem `padding` vertical) mais a borda; o cartao e medido pelo
+    `[data-conteudo-cartao]`, que nao estica. Antes da primeira linha valem as estimativas de
+    `constants/lancamento`. A lista existe tambem durante o esqueleto e a paginacao reserva o seu lugar, para a
+    primeira medida ja ser a certa: o pedido espera a medida e sai uma vez so.
+  - **A vista vem marcada nos dados** (`PaginaDaVisao.visao`), e nao deduzida do tamanho: com 4 linhas na
+    tabela, "4 itens" deixava de querer dizer cartoes. Tabela que nao cabe na largura fica marcada por largura
+    (`cabeNaLargura` do `useTabelaCabe`, que so cresce): o "cabe" de cada conteudo se reinicia a cada pagina e,
+    ligado ao tamanho do pedido, faria um laco de pedidos. `GET
   /lancamentos` recebe `pagina`, `tamanho`, `ordenacao`, `direcao` e os filtros e devolve
   `PaginaLancamentosResponseDTO` com `quantidadeTotal`, `quantidadePaginas` e `resultado` do filtro inteiro
   (o contador e o "Resultado do período" saem dai, nao da pagina).
@@ -634,8 +651,8 @@ Regras aplicadas pelo PrismaAPI; o frontend apresenta.
 - **Tabela so quando cabe; senao, cartoes** (`useTabelaCabe`, ver Interacao). O `AlternadorVisualizacao`
   guarda a escolha em `prisma:transactions-view` e tem o indicador medido na largura da opcao.
 - **Trocar entre tabela e cartoes e animado, em duas fases**: o conteudo atual sai, so entao a preferencia
-  muda e a pagina do outro tamanho e pedida; a visualizacao exibida segue o tamanho dos dados que chegaram
-  (`visaoDosDados`), sem esqueleto, e o novo entra em cascata. A caixa da tabela tem `overflow-y: hidden`
+  muda e a pagina do outro tamanho e pedida; a visualizacao exibida segue a vista dos dados que chegaram
+  (`visualizacaoDosDados`), sem esqueleto, e o novo entra em cascata. A caixa da tabela tem `overflow-y: hidden`
   (sem isso uma barra de 10px piscava). Sob movimento reduzido a troca e direta.
 - **Filtros de categoria e conta saem do catalogo** (`useCatalogo`), e nao dos lancamentos carregados.
 - **Clicar na linha abre o lancamento, sem zona morta**: so a `LinhaTabela` tem `onClick`; na coluna de
@@ -1085,6 +1102,10 @@ Toda confirmacao ou falha passa por `useNotificacoes()` (`ProvedorNotificacoes`)
 - **API: `sucesso`, `erro`, `aviso`, `informacao`.** `erro(titulo, causa)` recebe o erro capturado e extrai
   a mensagem; sem mensagem, "Tente de novo em alguns instantes.". A tela nao escreve `erro instanceof
   Error ? ...`.
+- **Gravar e excluir passam pelo `useGravacao`** (`hooks/useGravacao.ts`): `gravar(pedido, confirmacao,
+  falha)` liga o carregando, mostra o sucesso ou o erro e devolve se gravou; quem chama decide o que vem
+  depois (fechar, recarregar, `atualizarAvisos`). Os hooks `useGravacao*` das telas montam so os textos.
+  Era o mesmo `try`/`catch`/`finally` copiado dezessete vezes em nove telas; nao volte a copia-lo.
 - **Texto**: sucesso termina com `!` e nomeia coisa e acao ("Compra parcelada cadastrada com sucesso!"),
   com o item na descricao; o titulo do erro tambem termina com `!` ("Não foi possível excluir a conta!",
   pedido do usuario em 1 de Dezembro de 2026) e a descricao e a mensagem do servidor.

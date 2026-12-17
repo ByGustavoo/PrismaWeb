@@ -1,4 +1,4 @@
-export interface Ponto {
+interface Ponto {
   x: number;
   y: number;
 }
