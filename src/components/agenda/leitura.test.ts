@@ -5,6 +5,7 @@ import {
   diaEmDestaque,
   maioresSaidas,
   movimentosSeguintes,
+  nadaMaisNoMes,
   nomeCurto,
   numerosDoMes,
   parteDoTotal,
@@ -14,6 +15,7 @@ import {
   semanasDoMes,
   situacaoCurta,
   tituloDasSaidas,
+  tituloDoFimDoMes,
   tomDoEvento,
 } from './leitura';
 
@@ -114,6 +116,15 @@ describe('maioresSaidas', () => {
     const { total, itens } = maioresSaidas(comContas('2026-12'));
     expect(total).toBe(1760);
     expect(itens.map((item) => item.evento.descricao)).toEqual(['IPVA', 'Seguro']);
+  });
+
+  it('sem saída nem movimento depois do destaque, não há mais nada no mês', () => {
+    expect(nadaMaisNoMes(dezembro, '2026-12-22')).toBe(true);
+    expect(tituloDoFimDoMes(dezembro)).toBe('Nada mais sai até 31 de Dezembro');
+    expect(nadaMaisNoMes(comContas('2026-12'), '2026-12-22')).toBe(false);
+    const soEntrada = { ...dezembro, dias: dezembro.dias.map((dia) => (dia.data === '2026-12-28' ? { ...dia, eventos: [evento({ tipo: 'RECEITA', valor: 500 })] } : dia)) };
+    expect(nadaMaisNoMes(soEntrada, '2026-12-22')).toBe(false);
+    expect(nadaMaisNoMes({ ...dezembro, hoje: '2027-01-14' }, '2026-12-22')).toBe(false);
   });
 
   it('em mês fechado conta o mês inteiro', () => {

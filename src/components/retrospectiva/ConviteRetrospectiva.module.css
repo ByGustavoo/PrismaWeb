@@ -10,7 +10,14 @@
 .aberta {
   grid-template-rows: 1fr;
   opacity: 1;
+}
+
+.abrindo {
   animation: abrir 480ms var(--ease-out);
+}
+
+.subindo {
+  animation: subir var(--duration-slow) var(--ease-out) backwards;
 }
 
 .dentro {
@@ -84,6 +91,13 @@
   }
 }
 
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
 @media (max-width: 599px) {
   .convite {
     flex-wrap: wrap;
@@ -111,7 +125,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .recolhe,
-  .aberta {
+  .abrindo,
+  .subindo {
     transition: none;
     animation: none;
   }

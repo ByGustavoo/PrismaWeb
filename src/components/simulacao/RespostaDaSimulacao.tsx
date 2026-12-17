@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { CircleAlert, CircleCheck, CircleX, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ValorMonetario } from '@/components/comum';
+import { useTelas } from '@/providers/ProvedorTelas';
+import { caminhos } from '@/routes/caminhos';
 import type { SimulacaoResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { respostaDaCompra } from './resposta';
@@ -21,7 +24,8 @@ const iconeDoTom: Record<TomResposta, LucideIcon> = {
 };
 
 function ConteudoDaResposta({ resposta, saindo = false }: { resposta: RespostaCompra; saindo?: boolean }) {
-  const { titulo, tom, texto } = resposta;
+  const { titulo, tom, texto, verPrevisao } = resposta;
+  const { estaOculto } = useTelas();
   const Icone = iconeDoTom[tom];
   const Titulo = saindo ? 'p' : 'h2';
 
@@ -40,6 +44,14 @@ function ConteudoDaResposta({ resposta, saindo = false }: { resposta: RespostaCo
               <span key={indice}>{trecho}</span>
             ),
           )}
+          {verPrevisao && !saindo && !estaOculto(caminhos.previsao) ? (
+            <>
+              {' '}
+              <Link className={styles.link} to={caminhos.previsao}>
+                Ver na previsão
+              </Link>
+            </>
+          ) : null}
         </p>
       </div>
     </>

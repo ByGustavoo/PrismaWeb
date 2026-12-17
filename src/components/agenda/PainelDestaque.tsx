@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Info } from 'lucide-react';
+import { CircleCheck, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ValorMonetario } from '@/components/comum';
 import { corDaPaleta } from '@/constants/cores';
@@ -16,6 +16,7 @@ import {
   maioresSaidas,
   momentoDoMes,
   movimentosSeguintes,
+  nadaMaisNoMes,
   nomeCurto,
   nomeDoDia,
   numeroDoDia,
@@ -24,6 +25,7 @@ import {
   rotuloDoDestaque,
   situacaoCurta,
   tituloDasSaidas,
+  tituloDoFimDoMes,
 } from './leitura';
 import styles from './PainelDestaque.module.css';
 
@@ -181,48 +183,87 @@ function Observacao({ agenda }: { agenda: AgendaResponseDTO }) {
   );
 }
 
-export function PainelDestaque({ agenda, dia, aoAbrirDia, className }: PainelDestaqueProps) {
+function FimDoMes({ agenda }: { agenda: AgendaResponseDTO }) {
+  return (
+    <Painel className={juntarClasses(styles.panel, styles.endPanel)}>
+      <section className={styles.end} aria-label="Até o fim do mês">
+        <h3 className={styles.blockTitle}>Até o fim do mês</h3>
+        <div className={styles.endRow}>
+          <span className={styles.endIcon} aria-hidden="true">
+            <CircleCheck size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.endText}>
+            <strong>{tituloDoFimDoMes(agenda)}</strong>
+            <span>
+              O saldo fica em <ValorMonetario className={styles.endValue} valor={agenda.saldoFinal} /> até o fim do mês.
+            </span>
+          </div>
+        </div>
+      </section>
+      <Observacao agenda={agenda} />
+    </Painel>
+  );
+}
+
+function DiaEmDestaque({ agenda, dia, aoAbrirDia }: Omit<PainelDestaqueProps, 'className'>) {
   const { situacao } = agenda.menorSaldo;
   const passou = dia.data < agenda.hoje;
   const mostrados = dia.eventos.length > EVENTOS_NO_PAINEL ? dia.eventos.slice(0, EVENTOS_NO_PAINEL - 1) : dia.eventos;
   const restantes = dia.eventos.length - mostrados.length;
 
   return (
+    <section className={styles.day} data-situacao={situacao} aria-label={nomeDoDia(dia.data)}>
+      <header className={styles.header}>
+        <div>
+          <h3 className={styles.title}>{nomeDoDia(dia.data)}</h3>
+          <p className={styles.when}>{quandoCai(dia.data, agenda.hoje)}</p>
+        </div>
+        <Selo tom={tomDaSituacao[situacao]}>{rotuloDoDestaque(situacao)}</Selo>
+      </header>
+
+      <p className={styles.line}>
+        <span>{passou ? 'Começou o dia com' : 'Começa o dia com'}</span>
+        <ValorMonetario className={styles.lineValue} valor={dia.saldoInicial} />
+      </p>
+
+      {dia.eventos.length > 0 ? (
+        <ul className={styles.events}>
+          {mostrados.map((evento, indice) => (
+            <EventoDaAgenda key={indice} evento={evento} />
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.empty}>Nada marcado para este dia</p>
+      )}
+      {restantes > 0 ? (
+        <Botao className={styles.more} variante="ghost" tamanho="sm" onClick={() => aoAbrirDia(dia.data)}>
+          Ver mais {restantes}
+        </Botao>
+      ) : null}
+
+      <p className={juntarClasses(styles.line, styles.lastLine)}>
+        <span>{passou ? 'Terminou o dia com' : 'Termina o dia com'}</span>
+        <ValorMonetario className={styles.result} valor={dia.saldoFinal} animar contarAoAparecer />
+      </p>
+    </section>
+  );
+}
+
+export function PainelDestaque({ agenda, dia, aoAbrirDia, className }: PainelDestaqueProps) {
+  if (nadaMaisNoMes(agenda, dia.data)) {
+    return (
+      <>
+        <Painel className={juntarClasses(styles.panel, className)}>
+          <DiaEmDestaque agenda={agenda} dia={dia} aoAbrirDia={aoAbrirDia} />
+        </Painel>
+        <FimDoMes agenda={agenda} />
+      </>
+    );
+  }
+
+  return (
     <Painel className={juntarClasses(styles.panel, className)}>
-      <section className={styles.day} data-situacao={situacao} aria-label={nomeDoDia(dia.data)}>
-        <header className={styles.header}>
-          <div>
-            <h3 className={styles.title}>{nomeDoDia(dia.data)}</h3>
-            <p className={styles.when}>{quandoCai(dia.data, agenda.hoje)}</p>
-          </div>
-          <Selo tom={tomDaSituacao[situacao]}>{rotuloDoDestaque(situacao)}</Selo>
-        </header>
-
-        <p className={styles.line}>
-          <span>{passou ? 'Começou o dia com' : 'Começa o dia com'}</span>
-          <ValorMonetario className={styles.lineValue} valor={dia.saldoInicial} />
-        </p>
-
-        {dia.eventos.length > 0 ? (
-          <ul className={styles.events}>
-            {mostrados.map((evento, indice) => (
-              <EventoDaAgenda key={indice} evento={evento} />
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.empty}>Nada marcado para este dia</p>
-        )}
-        {restantes > 0 ? (
-          <Botao className={styles.more} variante="ghost" tamanho="sm" onClick={() => aoAbrirDia(dia.data)}>
-            Ver mais {restantes}
-          </Botao>
-        ) : null}
-
-        <p className={juntarClasses(styles.line, styles.lastLine)}>
-          <span>{passou ? 'Terminou o dia com' : 'Termina o dia com'}</span>
-          <ValorMonetario className={styles.result} valor={dia.saldoFinal} animar contarAoAparecer />
-        </p>
-      </section>
+      <DiaEmDestaque agenda={agenda} dia={dia} aoAbrirDia={aoAbrirDia} />
 
       <div className={styles.blocks}>
         <Seguintes agenda={agenda} destaque={dia.data} />

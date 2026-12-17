@@ -17,7 +17,7 @@ import type { RelatorioRequestDTO, RelatorioResponseDTO } from '@/types';
 import { formatarDataNumerica } from '@/utils/formatacao';
 import styles from './PaginaRelatorios.module.css';
 
-const LINHAS_MINIMAS_GASTOS = 10;
+const LINHAS_MINIMAS_GASTOS = 4;
 
 const CHAVE_INICIAL = 'month' satisfies Exclude<ChavePeriodoRelatorio, 'custom'>;
 
@@ -120,7 +120,7 @@ function ComposicaoDoPeriodo({ dados, empilhado }: { dados: RelatorioResponseDTO
           rotuloVazio="Nenhuma receita com categoria neste período."
           className="card-hover-accent"
         />
-        <DistribuicaoOrigens dados={dados.despesasPorOrigem} preencherAltura={!empilhado} />
+        <DistribuicaoOrigens dados={dados.despesasPorOrigem} />
       </div>
     </div>
   );

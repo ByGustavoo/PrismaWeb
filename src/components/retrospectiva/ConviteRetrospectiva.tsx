@@ -13,10 +13,29 @@ import { useConsultaMidia } from '@/hooks/useConsultaMidia';
 import { useDadosAssincronos } from '@/hooks/useDadosAssincronos';
 import { caminhos } from '@/routes/caminhos';
 import { retrospectivaService } from '@/services';
+import type { RetrospectivaResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './ConviteRetrospectiva.module.css';
 
 const ano = anoDaRetrospectiva();
+
+let retrospectivaGuardada: RetrospectivaResponseDTO | null = null;
+
+function useRetrospectivaDoAno() {
+  const [chegouGuardada] = useState(() => retrospectivaGuardada !== null);
+  const buscar = useCallback(
+    (signal: AbortSignal) =>
+      retrospectivaService.buscar(ano, signal).then((dados) => {
+        retrospectivaGuardada = dados;
+        return dados;
+      }),
+    [],
+  );
+  const { dados, carregando } = useDadosAssincronos(buscar, []);
+  const atual = dados ?? retrospectivaGuardada;
+
+  return { dados: atual, esperando: carregando && !atual, chegouGuardada };
+}
 
 interface ConviteRetrospectivaProps {
   fixo?: boolean;
@@ -33,32 +52,35 @@ export function ConviteRetrospectiva({ fixo = false }: ConviteRetrospectivaProps
     document.getElementById('conteudo')?.focus({ preventScroll: true });
   };
 
-  if (fixo) return <Faixa saindo={false} />;
+  if (fixo) return <Faixa fixo saindo={false} />;
   if (!procurar) return null;
 
-  return <Faixa saindo={saindo} aoDispensar={() => (movimentoReduzido ? dispensar() : setSaindo(true))} aoTerminarSaida={dispensar} />;
+  return <Faixa fixo={false} saindo={saindo} aoDispensar={() => (movimentoReduzido ? dispensar() : setSaindo(true))} aoTerminarSaida={dispensar} />;
 }
 
 interface FaixaProps {
+  fixo: boolean;
   saindo: boolean;
   aoDispensar?: () => void;
   aoTerminarSaida?: () => void;
 }
 
-function Faixa({ saindo, aoDispensar, aoTerminarSaida }: FaixaProps) {
+function Faixa({ fixo, saindo, aoDispensar, aoTerminarSaida }: FaixaProps) {
   const navigate = useNavigate();
-  const buscar = useCallback((signal: AbortSignal) => retrospectivaService.buscar(ano, signal), []);
-  const { dados } = useDadosAssincronos(buscar, []);
+  const { dados, esperando, chegouGuardada } = useRetrospectivaDoAno();
   const cenas = dados ? cenasDaRetrospectiva(dados) : [];
   const aberta = cenas.length > 0 && !saindo;
 
+  if (esperando) return <div hidden aria-busy="true" />;
   if (!dados || cenas.length === 0) return null;
 
   const periodo = dados.emAndamento ? 'de 1º de Janeiro até hoje' : 'de 1º de Janeiro a 31 de Dezembro';
 
   return (
     <div
-      className={juntarClasses(styles.recolhe, aberta && styles.aberta)}
+      className={juntarClasses(styles.recolhe, aberta && styles.aberta, fixo && (chegouGuardada ? styles.subindo : styles.abrindo))}
+      data-onda={fixo ? undefined : 'peca'}
+      data-saida="convite"
       onTransitionEnd={(evento) => {
         if (saindo && evento.target === evento.currentTarget) aoTerminarSaida?.();
       }}

@@ -73,6 +73,31 @@
   white-space: nowrap;
 }
 
+.link {
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+  border-radius: var(--radius-xs);
+  touch-action: manipulation;
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (hover: none) {
+  .link:active {
+    text-decoration: underline;
+  }
+}
+
 @keyframes entrar {
   from {
     opacity: 0;
