@@ -1,4 +1,4 @@
-export { ValorMonetario, NumeroRolante, PercentualComSinal } from './ValorMonetario';
+export { ValorMonetario, NumeroEmContagem, NumeroRolante, PercentualComSinal } from './ValorMonetario';
 export { MarcaPrisma } from './MarcaPrisma';
 export type { TomValorMonetario } from './ValorMonetario';
 export { IndicadorVariacao, tomDaVariacao } from './IndicadorVariacao';

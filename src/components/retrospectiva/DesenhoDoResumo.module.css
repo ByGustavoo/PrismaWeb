@@ -1,0 +1,197 @@
+.desenho {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 26px;
+  pointer-events: none;
+  animation: aparecer 600ms var(--ease-out) calc(500ms + var(--ordem, 0) * 120ms) both;
+}
+
+.serie {
+  display: block;
+  overflow: visible;
+}
+
+.entrou,
+.patrimonio {
+  color: var(--chart-1);
+}
+
+.saiu {
+  color: var(--chart-3);
+}
+
+.trilha,
+.brilho {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trilha {
+  stroke-width: 1.75;
+  opacity: 0.4;
+}
+
+.brilho {
+  stroke-width: 2.5;
+  stroke-dasharray: 0.24 1;
+  animation: percorrer 2600ms linear calc(var(--ordem, 0) * 220ms) infinite;
+}
+
+.fim {
+  fill: currentColor;
+  animation: pulsarFim 1600ms var(--ease-out) infinite;
+}
+
+.barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+}
+
+.barra {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--chart-2);
+  transform-origin: 50% 100%;
+}
+
+.barraNegativa {
+  background: var(--chart-3);
+}
+
+.ondula {
+  animation: ondular 1800ms ease-in-out calc(var(--i, 0) * 90ms) infinite;
+}
+
+.barraApagada {
+  background: var(--text-subtle);
+  animation: varrer 2400ms ease-in-out calc(var(--i, 0) * 120ms) infinite;
+}
+
+.barraMelhor {
+  background: var(--accent);
+  animation: brilharMelhor 1600ms var(--ease-out) infinite;
+}
+
+.rosca {
+  display: block;
+}
+
+.trilhaDaRosca,
+.parteDaRosca {
+  fill: none;
+  stroke-width: 5;
+}
+
+.trilhaDaRosca {
+  stroke: var(--surface-muted);
+}
+
+.parteDaRosca {
+  stroke: var(--chart-1);
+  stroke-linecap: round;
+}
+
+.giro {
+  animation: girar 6000ms linear infinite;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes percorrer {
+  from {
+    stroke-dashoffset: 1.24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pulsarFim {
+  from {
+    filter: drop-shadow(0 0 0 currentColor);
+  }
+  50% {
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+  to {
+    filter: drop-shadow(0 0 0 currentColor);
+  }
+}
+
+@keyframes ondular {
+  from,
+  to {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes varrer {
+  from,
+  to {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes brilharMelhor {
+  from,
+  to {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+}
+
+@keyframes girar {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+@media (max-width: 599px) {
+  .desenho {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desenho,
+  .brilho,
+  .fim,
+  .ondula,
+  .barraApagada,
+  .barraMelhor,
+  .giro {
+    animation: none;
+  }
+
+  .brilho {
+    stroke-dasharray: none;
+    opacity: 0;
+  }
+
+  .giro {
+    transform: rotate(-90deg);
+  }
+}

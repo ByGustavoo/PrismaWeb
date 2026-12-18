@@ -1007,6 +1007,40 @@ quais cenas entram, o ano e o periodo do convite sao da interface
   clique no palco anda (o terco da esquerda volta), setas tambem; Esc sai. **Movimento reduzido vira uma
   pagina que rola** (`PaginaUnicaDoAno`).
 - **A linha do ano e SVG a mao** (`LinhaDoAno`), medida por `ResizeObserver`.
+- **O que cada cena ganhou alem do texto** (rodadas de ideias em video, escolhidas pelo usuario): abertura com
+  os contadores do ano (`ContadoresDoAno`), uma bolinha por mes na linha e "Saldo das contas hoje" no fim dela
+  (a "1.5"); o ano em tres numeros com o titulo sem valor ("Em 2026, entrou mais do que saiu"), o valor so em
+  "Ficou", em destaque, e "E como se voce tivesse guardado R$ X por mes" com 12 moedas (a "2.3"); o melhor mes
+  com o podio (a "3.1"); para onde foi com "R$ X por mes" em cada categoria, a media mensal e os blocos do
+  tamanho de cada gasto (a "4.4"); o dia mais caro com "13 dias comuns" e como o dia se dividiu (a "5.4"); o
+  que concluiu com os carimbos "Quitado"/"Comprado" e o total do que agora e seu (a "6.4"); patrimonio com os
+  marcos redondos na linha (`marcosDoPatrimonio`) e o "4,1x" acima dos numeros (a "7.4", subido a pedido para
+  nao encostar no marco de 100 mil); o fechamento com um desenho animado sem parar em cada bloco
+  (`DesenhoDoResumo`: brilho percorrendo a linha, barras ondulando, rosca girando) e o selo "N meses no azul"
+  abaixo dos botoes (a "8.1" com parte da "8.3", sem confete). As regras sao puras e testadas
+  (`constants/retrospectiva`, `geometriaDosDesenhos.ts`); a contagem de numero que nao e dinheiro e o
+  `NumeroEmContagem`, a mesma faixa do `ValorMonetario`.
+- **Rotulo do grafico e so o valor**: sem o nome do mes ou do dia, sem a faixa azul vertical e sem fundo,
+  verde quando sobrou e vermelho quando saiu (`tomDoRotulo`); a bolinha pulsa. **A legenda da linha comeca na
+  vertical tracejada de Janeiro** (`--x-legenda`, da geometria), e o subtitulo das cenas sem coluna lateral cabe numa
+  linha. "O ano em tres numeros" nao tem legenda ("Saldo das contas em 2026" foi tirado a pedido). O "Saldo das contas
+  hoje" da abertura sobe e conta ate o valor quando a linha termina de se desenhar.
+- **As setas ficam no meio do espaco acima da linha**, e nao sobre o grafico ("muito coladas com o grafico"), e
+  entram deslizando da borda com `--ease-spring`.
+- **Ajustes de posicao pedidos depois de ver a tela**: as 12 moedas tem 26px e ficam na linha da nota do "Ficou", para
+  o bloco ocupar a mesma faixa que Entrou, Saiu e Ficou; o podio sobe como o "4,1x" (`lugarDoComplemento: 'alto'`); os
+  blocos de "Para onde foi" terminam na linha de "Outras N categorias" (`alinharAoLado`: o texto estica ate a lista e os
+  blocos ocupam a sobra, com 64px no minimo); o "4,1x" fica ate 200px antes da borda direita (`blocoRecuado`); no
+  fechamento o desenho do patrimonio e uma reta curta, para nao encostar no valor, e o anel dos meses no azul tem 104px.
+  O fechamento nao tem legenda: a linha fica apagada atras dos cartoes, a frase apagava junto e o cartao "Patrimônio"
+  ja diz o mesmo.
+- **Complemento so onde cabe**: os blocos ao lado dos numeros e os de baixo de "Para onde foi" e "O que voce
+  concluiu" somem entre 900px e 1599px de largura ou abaixo de 800px de altura (em 1440px os numeros
+  quebravam e o "4,1x" encavalava no titulo); abaixo de 900px a cena rola e eles voltam, empilhados. O carimbo
+  e uma coluna do cartao, entre o texto e o valor: posto por cima, cobria a nota em telas mais estreitas.
+  Recusadas nesta rodada: o 2026 gigante e a previa lacrada da abertura, a barra "De cada R$ 100", o mes a mes,
+  o ranking e as vezes da media do melhor mes, os quadradinhos de 100, o recibo do dia, o alfinete na linha
+  das conquistas, a composicao do patrimonio e o "E 2027?".
 - **O convite e a "ideia 5"** (`ConviteRetrospectiva`): uma faixa entre o titulo do Dashboard e o painel de
   saldo, de 15 de dezembro a 7 de janeiro, so quando a retrospectiva existe. Em janeiro ela e a do ano
   anterior inteiro, de janeiro a dezembro (o PrismaAPI fecha o ano em 31 de dezembro); ficar ate 31 de janeiro

@@ -7,12 +7,27 @@ import {
   categoriasEmDestaque,
   fracaoDoMes,
   indiceDoMes,
+  marcosDoPatrimonio,
   nomeCenaRetrospectiva,
+  porMes,
+  rotuloDoMarco,
 } from '@/constants/retrospectiva/retrospectiva';
 import type { IdCenaRetrospectiva } from '@/constants/retrospectiva/retrospectiva';
 import type { MesRetrospectivaResponseDTO, RetrospectivaResponseDTO } from '@/types';
 import { formatarDataCompleta, formatarDiaEMes, formatarNomeMes, formatarPercentual } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
+import {
+  ConquistasDoAno,
+  ContadoresDoAno,
+  CrescimentoDoPatrimonio,
+  DiaEmDiasComuns,
+  GastoPorMes,
+  GuardadoPorMes,
+  MesesNoAzul,
+  PodioDosMeses,
+} from './ComplementosDaCena';
+import { DesenhoDoResumo } from './DesenhoDoResumo';
+import type { TipoDoDesenho } from './DesenhoDoResumo';
 import type { ConfiguracaoDaLinha } from './LinhaDoAno';
 import styles from './CenaRetrospectiva.module.css';
 
@@ -29,9 +44,18 @@ interface CenaRetrospectivaProps {
 
 export function CenaRetrospectiva({ cena, dados, posicao, total, aoVerDeNovo, aoVerRelatorios, idTitulo, avancaSozinha = true }: CenaRetrospectivaProps) {
   const conteudo = conteudoDaCena(cena, dados, { aoVerDeNovo, aoVerRelatorios }, avancaSozinha);
+  const lugar = conteudo.lugarDoComplemento ?? 'texto';
+  const aoLadoDosNumeros = Boolean(conteudo.complemento && conteudo.numeros && lugar !== 'texto');
 
   return (
-    <div className={juntarClasses(styles.cena, Boolean(conteudo.lado) && styles.comLado, cena === 'abertura' && styles.abertura)}>
+    <div
+      className={juntarClasses(
+        styles.cena,
+        Boolean(conteudo.lado) && styles.comLado,
+        conteudo.alinharAoLado && styles.alinhadaAoLado,
+        cena === 'abertura' && styles.abertura,
+      )}
+    >
       <div className={styles.texto}>
         <p className={styles.olho}>
           {cena === 'abertura' ? `Retrospectiva de ${dados.ano}` : `${posicao} de ${total} — ${nomeCenaRetrospectiva[cena]}`}
@@ -40,8 +64,18 @@ export function CenaRetrospectiva({ cena, dados, posicao, total, aoVerDeNovo, ao
           {conteudo.titulo}
         </h1>
         <p className={styles.sub}>{conteudo.sub}</p>
-        {conteudo.numeros ? <Numeros itens={conteudo.numeros} /> : null}
+        {conteudo.numeros && aoLadoDosNumeros ? (
+          <div className={styles.linhaDosNumeros}>
+            <Numeros itens={conteudo.numeros} />
+            <div className={juntarClasses(styles.complementoAoLado, lugar === 'alto' && styles.complementoAlto)}>{conteudo.complemento}</div>
+          </div>
+        ) : conteudo.numeros ? (
+          <Numeros itens={conteudo.numeros} />
+        ) : null}
         {conteudo.acoes ?? null}
+        {conteudo.complemento && !aoLadoDosNumeros ? (
+          <div className={juntarClasses(styles.complemento, conteudo.someEmTelaBaixa && styles.someEmTelaBaixa)}>{conteudo.complemento}</div>
+        ) : null}
       </div>
       {conteudo.lado ? <div className={styles.lado}>{conteudo.lado}</div> : null}
     </div>
@@ -52,6 +86,7 @@ interface ItemNumero {
   rotulo: ReactNode;
   valor: ReactNode;
   nota?: ReactNode;
+  destaque?: 'positive' | 'negative';
 }
 
 interface ConteudoDaCena {
@@ -60,6 +95,10 @@ interface ConteudoDaCena {
   numeros?: ItemNumero[];
   lado?: ReactNode;
   acoes?: ReactNode;
+  complemento?: ReactNode;
+  lugarDoComplemento?: 'numeros' | 'alto' | 'texto';
+  someEmTelaBaixa?: boolean;
+  alinharAoLado?: boolean;
 }
 
 interface AcoesDoFechamento {
@@ -88,11 +127,12 @@ function periodo(dados: RetrospectivaResponseDTO): string {
 }
 
 function abertura(dados: RetrospectivaResponseDTO, avancaSozinha = true): ConteudoDaCena {
-  const comoVer = avancaSozinha ? ' A retrospectiva avança sozinha — Segure a tela para pausar.' : '';
+  const comoVer = avancaSozinha ? ' A\u00a0retrospectiva avança sozinha — Segure a tela para pausar.' : '';
 
   return {
     titulo: `Seu ${dados.ano} em dinheiro`,
     sub: `${periodo(dados)}, contado pela linha do seu saldo.${comoVer}`,
+    complemento: <ContadoresDoAno dados={dados} />,
   };
 }
 
@@ -102,21 +142,20 @@ function numeros(dados: RetrospectivaResponseDTO): ConteudoDaCena {
   const sobrou = numerosDoAno.ficou >= 0;
 
   return {
-    titulo: sobrou ? (
-      <>
-        Sobraram <Reais valor={numerosDoAno.ficou} /> do que entrou em {dados.ano}
-      </>
-    ) : (
-      <>
-        Saíram <Reais valor={Math.abs(numerosDoAno.ficou)} /> a mais do que entrou em {dados.ano}
-      </>
-    ),
+    titulo: sobrou ? `Em ${dados.ano}, entrou mais do que saiu` : `Em ${dados.ano}, saiu mais do que entrou`,
     sub: `${periodo(dados)}. Transferências entre as suas contas ficam de fora.`,
     numeros: [
       { rotulo: 'Entrou', valor: <Reais valor={numerosDoAno.entrou} /> },
       { rotulo: 'Saiu', valor: <Reais valor={numerosDoAno.saiu} /> },
-      { rotulo: sobrou ? 'Ficou' : 'Faltou', valor: <Reais valor={numerosDoAno.ficou} tom={sobrou ? 'positive' : 'negative'} sinal="auto" /> },
+      {
+        rotulo: sobrou ? 'Ficou' : 'Faltou',
+        valor: <Reais valor={numerosDoAno.ficou} tom={sobrou ? 'positive' : 'negative'} sinal="auto" />,
+        nota: numerosDoAno.entrou > 0 ? `${formatarPercentual((Math.abs(numerosDoAno.ficou) / numerosDoAno.entrou) * 100)} do que entrou` : undefined,
+        destaque: sobrou ? 'positive' : 'negative',
+      },
     ],
+    complemento: <GuardadoPorMes dados={dados} />,
+    lugarDoComplemento: 'numeros',
   };
 }
 
@@ -138,6 +177,8 @@ function melhorMes(dados: RetrospectivaResponseDTO): ConteudoDaCena {
       { rotulo: `Saldo no fim de ${nome}`, valor: <Reais valor={mes.saldo} /> },
       { rotulo: `Entrou em ${nome}`, valor: <Reais valor={mes.entrou} /> },
     ],
+    complemento: <PodioDosMeses dados={dados} />,
+    lugarDoComplemento: 'alto',
   };
 }
 
@@ -146,6 +187,7 @@ function paraOndeFoi(dados: RetrospectivaResponseDTO): ConteudoDaCena {
   const destaque = categoriasEmDestaque(categorias);
   const maior = destaque.principais[0];
   if (!maior) return abertura(dados);
+  const quantidadeDeMeses = dados.meses?.length ?? 0;
 
   return {
     titulo: `${maior.categoria.nome} levou a maior parte do que saiu`,
@@ -159,7 +201,10 @@ function paraOndeFoi(dados: RetrospectivaResponseDTO): ConteudoDaCena {
       <ol className={styles.categorias}>
         {destaque.principais.map((item, indice) => (
           <li key={item.categoria.id} className={styles.categoria} style={{ '--i': indice } as CSSProperties}>
-            <span className={styles.nomeCategoria}>{item.categoria.nome}</span>
+            <span className={styles.nomeCategoria}>
+              {item.categoria.nome}
+              <PorMes valor={item.valor} meses={quantidadeDeMeses} />
+            </span>
             <span className={styles.trilho}>
               <span
                 className={styles.preenchido}
@@ -176,6 +221,7 @@ function paraOndeFoi(dados: RetrospectivaResponseDTO): ConteudoDaCena {
           <li className={styles.categoria} style={{ '--i': destaque.principais.length } as CSSProperties}>
             <span className={styles.nomeCategoria}>
               Outras {destaque.outras.quantidade} {destaque.outras.quantidade === 1 ? 'categoria' : 'categorias'}
+              <PorMes valor={destaque.outras.valor} meses={quantidadeDeMeses} />
             </span>
             <span className={styles.trilho}>
               <span
@@ -191,7 +237,20 @@ function paraOndeFoi(dados: RetrospectivaResponseDTO): ConteudoDaCena {
         ) : null}
       </ol>
     ),
+    complemento: <GastoPorMes dados={dados} />,
+    someEmTelaBaixa: true,
+    alinharAoLado: true,
   };
+}
+
+function PorMes({ valor, meses }: { valor: number; meses: number }) {
+  if (meses === 0) return null;
+
+  return (
+    <span className={styles.porMes}>
+      <Reais valor={porMes(valor, meses)} /> por mês
+    </span>
+  );
 }
 
 function diaMaisCaro(dados: RetrospectivaResponseDTO): ConteudoDaCena {
@@ -211,6 +270,8 @@ function diaMaisCaro(dados: RetrospectivaResponseDTO): ConteudoDaCena {
       rotulo: gasto.categoria ? `${gasto.descricao} — ${gasto.categoria.nome}` : gasto.descricao,
       valor: <Reais valor={gasto.valor} />,
     })),
+    complemento: <DiaEmDiasComuns dados={dados} />,
+    lugarDoComplemento: 'numeros',
   };
 }
 
@@ -235,6 +296,9 @@ function concluido(dados: RetrospectivaResponseDTO): ConteudoDaCena {
                 {formatarNomeMes(compra.quitadaEm.slice(0, 7))}
               </span>
             </span>
+            <span className={styles.carimbo} aria-hidden="true">
+              Quitado
+            </span>
             <Reais valor={compra.valorTotal} />
           </li>
         ))}
@@ -247,11 +311,16 @@ function concluido(dados: RetrospectivaResponseDTO): ConteudoDaCena {
               <strong>{meta.nome}</strong>
               <span>{notaDaMeta(meta.precoInicial, meta.precoFinal)}</span>
             </span>
+            <span className={styles.carimbo} aria-hidden="true">
+              Comprado
+            </span>
             <Reais valor={meta.precoFinal} />
           </li>
         ))}
       </ul>
     ),
+    complemento: <ConquistasDoAno dados={dados} />,
+    someEmTelaBaixa: true,
   };
 }
 
@@ -305,6 +374,8 @@ function patrimonio(dados: RetrospectivaResponseDTO): ConteudoDaCena {
       { rotulo: 'Investido', valor: <Reais valor={valores.investimentos} /> },
       { rotulo: 'Patrimônio', valor: <Reais valor={valores.fim} /> },
     ],
+    complemento: <CrescimentoDoPatrimonio dados={dados} />,
+    lugarDoComplemento: 'alto',
   };
 }
 
@@ -327,6 +398,7 @@ function fechamento(dados: RetrospectivaResponseDTO, { aoVerDeNovo, aoVerRelator
       </div>
     ),
     lado: <Resumo dados={dados} />,
+    complemento: <MesesNoAzul dados={dados} />,
   };
 }
 
@@ -335,11 +407,12 @@ function Resumo({ dados }: { dados: RetrospectivaResponseDTO }) {
 
   return (
     <dl className={styles.resumo}>
-      {itens.map((item) => (
+      {itens.map((item, ordem) => (
         <div key={item.chave} className={styles.itemResumo}>
           <dt>{item.rotulo}</dt>
           <dd className={styles.valorResumo}>{item.valor}</dd>
           <dd className={styles.notaResumo}>{item.nota}</dd>
+          <DesenhoDoResumo tipo={item.chave} dados={dados} ordem={ordem} />
         </div>
       ))}
     </dl>
@@ -347,7 +420,7 @@ function Resumo({ dados }: { dados: RetrospectivaResponseDTO }) {
 }
 
 interface ItemDoResumo {
-  chave: string;
+  chave: TipoDoDesenho;
   rotulo: string;
   valor: ReactNode;
   nota: ReactNode;
@@ -413,9 +486,14 @@ function Numeros({ itens }: { itens: ItemNumero[] }) {
   return (
     <dl className={styles.numeros}>
       {itens.map((item, indice) => (
-        <div key={indice} className={styles.numero} style={{ '--i': indice } as CSSProperties}>
+        <div
+          key={indice}
+          className={juntarClasses(styles.numero, item.destaque && styles.numeroDestaque, item.destaque && styles[item.destaque])}
+          style={{ '--i': indice } as CSSProperties}
+        >
           <dt>{item.rotulo}</dt>
           <dd>{item.valor}</dd>
+          {item.nota ? <dd className={styles.notaNumero}>{item.nota}</dd> : null}
         </div>
       ))}
     </dl>
@@ -428,9 +506,11 @@ export function linhaDaCena(cena: IdCenaRetrospectiva, dados: RetrospectivaRespo
   if (cena === 'melhorMes' && dados.melhorMes) return linhaDoMelhorMes(meses, dados.melhorMes);
   if (cena === 'diaMaisCaro' && dados.diaMaisCaro) return linhaDoDiaMaisCaro(meses, dados.diaMaisCaro.data, dados.diaMaisCaro.valor);
   if (cena === 'paraOndeFoi' || cena === 'concluido') return { serie: 'saldo', esmaecida: true };
-  if (cena === 'patrimonio' || cena === 'fechamento') return { serie: 'patrimonio', legenda: legendaDoPatrimonio(dados), esmaecida: cena === 'fechamento' };
+  if (cena === 'patrimonio') return { serie: 'patrimonio', legenda: legendaDoPatrimonio(dados), marcos: marcosDaLinha(dados) };
+  if (cena === 'fechamento') return { serie: 'patrimonio', esmaecida: true };
+  if (cena === 'abertura') return { serie: 'saldo', legenda: null, marcarMeses: true, acenderMeses: true, fim: fimDaAbertura(meses, dados.emAndamento, dados.ano) };
 
-  return { serie: 'saldo', legenda: cena === 'abertura' ? null : `Saldo das contas em ${dados.ano}` };
+  return { serie: 'saldo' };
 }
 
 function linhaDoMelhorMes(meses: MesRetrospectivaResponseDTO[], melhor: MesRetrospectivaResponseDTO): ConfiguracaoDaLinha {
@@ -439,11 +519,8 @@ function linhaDoMelhorMes(meses: MesRetrospectivaResponseDTO[], melhor: MesRetro
   return {
     serie: 'saldo',
     destaque: destaque >= 0 ? destaque : undefined,
-    rotulo: (
-      <>
-        {formatarNomeMes(melhor.mes)} — <ValorMonetario valor={melhor.sobrou} sinal="auto" />
-      </>
-    ),
+    rotulo: <ValorMonetario valor={melhor.sobrou} sinal="auto" />,
+    tomDoRotulo: melhor.sobrou >= 0 ? 'positive' : 'negative',
   };
 }
 
@@ -455,12 +532,31 @@ function linhaDoDiaMaisCaro(meses: MesRetrospectivaResponseDTO[], data: string, 
     serie: 'saldo',
     destaque: indice,
     ponto: { indice, fracao: fracaoDoMes(data) },
-    rotulo: (
-      <>
-        {formatarDiaEMes(data)} — <ValorMonetario valor={-valor} sinal="auto" />
-      </>
-    ),
+    rotulo: <ValorMonetario valor={-valor} sinal="auto" />,
+    tomDoRotulo: 'negative',
   };
+}
+
+function fimDaAbertura(meses: MesRetrospectivaResponseDTO[], emAndamento: boolean, ano: number): ReactNode {
+  const ultimo = meses[meses.length - 1];
+  if (!ultimo) return null;
+
+  return (
+    <span className={styles.fimDaAbertura}>
+      <span>{emAndamento ? 'Saldo das contas hoje' : `Saldo das contas no fim de ${ano}`}</span>
+      <ValorMonetario valor={ultimo.saldo} contarAoAparecer className={styles.valorDoFim} />
+    </span>
+  );
+}
+
+function marcosDaLinha(dados: RetrospectivaResponseDTO): ConfiguracaoDaLinha['marcos'] {
+  const meses = dados.meses ?? [];
+  if (!dados.patrimonio) return [];
+
+  return marcosDoPatrimonio(meses, dados.patrimonio.inicio).flatMap((marco) => {
+    const mes = meses[marco.indice];
+    return mes ? [{ indice: marco.indice, titulo: rotuloDoMarco(marco.valor), nota: `passou disso em ${formatarNomeMes(mes.mes)}` }] : [];
+  });
 }
 
 function legendaDoPatrimonio(dados: RetrospectivaResponseDTO): ReactNode {

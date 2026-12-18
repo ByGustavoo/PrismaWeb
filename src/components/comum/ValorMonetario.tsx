@@ -70,13 +70,13 @@ interface AlgarismosEmContagemProps {
   contando: boolean;
   comRodas: boolean;
   aoChegar: () => void;
+  formatar?: (valor: number) => string;
 }
 
-function AlgarismosEmContagem({ valor, algarismos, contando, comRodas, aoChegar }: AlgarismosEmContagemProps) {
-  const quadros = useMemo(
-    () => quadrosDaContagem(Math.abs(valor)).map((quadro) => formatarPartesMoeda(quadro).algarismos),
-    [valor],
-  );
+const algarismosDaMoeda = (valor: number) => formatarPartesMoeda(valor).algarismos;
+
+function AlgarismosEmContagem({ valor, algarismos, contando, comRodas, aoChegar, formatar = algarismosDaMoeda }: AlgarismosEmContagemProps) {
+  const quadros = useMemo(() => quadrosDaContagem(Math.abs(valor)).map(formatar), [valor, formatar]);
 
   const chegar = (evento: AnimationEvent) => {
     evento.stopPropagation();
@@ -121,6 +121,28 @@ export function PercentualComSinal({ valor, className }: PercentualComSinalProps
     <span className={juntarClasses(styles.signed, className)}>
       <Sinal sinal={sinal} />
       <span className="tabular">{numero}</span>
+    </span>
+  );
+}
+
+interface NumeroEmContagemProps {
+  valor: number;
+  formatar: (valor: number) => string;
+  className?: string;
+}
+
+export function NumeroEmContagem({ valor, formatar, className }: NumeroEmContagemProps) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const { fase, terminar } = usePartidaVisivel(ref, CSS.supports('height', '1lh'));
+  const texto = formatar(valor);
+
+  return (
+    <span ref={ref} className={juntarClasses(styles.number, className)}>
+      {fase !== 'pronta' ? (
+        <AlgarismosEmContagem valor={valor} algarismos={texto} contando={fase === 'andando'} comRodas={false} aoChegar={terminar} formatar={formatar} />
+      ) : (
+        <span className={juntarClasses('tabular', styles.digits)}>{texto}</span>
+      )}
     </span>
   );
 }

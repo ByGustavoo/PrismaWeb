@@ -114,6 +114,10 @@ export function formatadorEixoMoeda(ticks: number[]): (value: number) => string 
   return (value: number) => comSimboloAntesDoSinal(value, (positivo) => formatadorCompactoPreciso.format(positivo));
 }
 
+export function formatarDecimal(value: number, casas = 1): string {
+  return value.toFixed(casas).replace('.', ',');
+}
+
 export function formatarPercentual(value: number, fractionDigits = 1): string {
   return `${value.toFixed(fractionDigits).replace('.', ',')}%`;
 }

@@ -164,6 +164,7 @@
 
 .palco {
   --altura-linha: clamp(180px, 42dvh, 430px);
+  --recuo-do-conteudo: 120px;
 
   position: relative;
   flex: 1;
@@ -180,17 +181,17 @@
   right: 0;
   bottom: 0;
   height: var(--altura-linha);
-  --recuo-legenda: var(--space-10);
+  --recuo-legenda: var(--recuo-do-conteudo);
 }
 
 .conteudo {
   position: relative;
-  padding: clamp(var(--space-6), 5dvh, var(--space-12)) 120px 0;
+  padding: clamp(var(--space-6), 5dvh, var(--space-12)) var(--recuo-do-conteudo) 0;
 }
 
 .seta {
   position: absolute;
-  top: calc(100% - var(--altura-linha) * 0.55);
+  top: calc((100% - var(--altura-linha)) / 2 - 24px);
   display: grid;
   place-items: center;
   width: 48px;
@@ -204,14 +205,27 @@
   transition:
     border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
+  animation: chegarSeta 500ms var(--ease-spring) 350ms both;
 }
 
 .setaAnterior {
+  --de: -16px;
+
   left: var(--space-6);
 }
 
 .setaProxima {
+  --de: 16px;
+
   right: var(--space-6);
+}
+
+@keyframes chegarSeta {
+  from {
+    opacity: 0;
+    translate: var(--de, 0) 0;
+    scale: 0.8;
+  }
 }
 
 @keyframes encher {
@@ -231,8 +245,8 @@
 }
 
 @media (max-width: 1279px) {
-  .conteudo {
-    padding-inline: 96px;
+  .palco {
+    --recuo-do-conteudo: 96px;
   }
 }
 
@@ -268,7 +282,7 @@
     position: relative;
     flex-shrink: 0;
     order: 2;
-    --recuo-legenda: var(--space-4);
+    --recuo-legenda: var(--space-5);
   }
 
   .seta {
@@ -277,5 +291,11 @@
 
   .palco[data-cena='fechamento'] .linha {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seta {
+    animation: none;
   }
 }
