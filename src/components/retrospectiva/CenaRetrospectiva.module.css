@@ -143,6 +143,32 @@
   width: 100%;
 }
 
+@media (min-width: 900px) {
+  .numero dt {
+    max-width: 320px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 800px) {
+  .linhaDosNumeros > .numeros {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--space-4) var(--space-10);
+    min-width: 0;
+  }
+
+  .linhaDosNumeros .numero dt {
+    max-width: clamp(180px, 14vw, 280px);
+  }
+
+  .linhaDosNumeros .numero dd {
+    white-space: nowrap;
+  }
+}
+
 .complementoAoLado {
   flex: 0 1 auto;
   min-width: 0;
@@ -220,9 +246,15 @@
   list-style: none;
 }
 
-.categoria {
+.categorias {
   display: grid;
   grid-template-columns: minmax(120px, 190px) minmax(80px, 1fr) auto 64px;
+}
+
+.categoria {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   gap: var(--space-4);
   animation: chegar 600ms var(--ease-out) calc(200ms + var(--i, 0) * 80ms) both;
@@ -242,11 +274,6 @@
   border-radius: 7px;
   background: var(--surface-muted);
   overflow: hidden;
-}
-
-.categoria:first-child .trilho {
-  height: 20px;
-  border-radius: 10px;
 }
 
 .preenchido {
@@ -472,6 +499,7 @@
 
   .complementoAoLado,
   .complementoAlto {
+    align-self: stretch;
     margin-top: 0;
   }
 }
@@ -493,8 +521,11 @@
     font-size: var(--fs-sm);
   }
 
-  .categoria {
+  .categorias {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .categoria {
     gap: var(--space-1) var(--space-3);
   }
 

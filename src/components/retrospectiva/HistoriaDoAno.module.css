@@ -191,7 +191,7 @@
 
 .seta {
   position: absolute;
-  top: calc((100% - var(--altura-linha)) / 2 - 24px);
+  top: calc(50% - 24px);
   display: grid;
   place-items: center;
   width: 48px;

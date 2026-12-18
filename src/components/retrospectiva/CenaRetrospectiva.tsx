@@ -8,13 +8,14 @@ import {
   fracaoDoMes,
   indiceDoMes,
   marcosDoPatrimonio,
+  mesesComMovimento,
   nomeCenaRetrospectiva,
   porMes,
   rotuloDoMarco,
 } from '@/constants/retrospectiva/retrospectiva';
 import type { IdCenaRetrospectiva } from '@/constants/retrospectiva/retrospectiva';
 import type { MesRetrospectivaResponseDTO, RetrospectivaResponseDTO } from '@/types';
-import { formatarDataCompleta, formatarDiaEMes, formatarNomeMes, formatarPercentual } from '@/utils/formatacao';
+import { formatarDataCompleta, formatarDiaEMes, formatarInteiro, formatarNomeMes, formatarPercentual } from '@/utils/formatacao';
 import { juntarClasses } from '@/utils/juntarClasses';
 import {
   ConquistasDoAno,
@@ -163,9 +164,10 @@ function melhorMes(dados: RetrospectivaResponseDTO): ConteudoDaCena {
   const mes = dados.melhorMes;
   if (!mes) return abertura(dados);
   const nome = formatarNomeMes(mes.mes);
+  const sobrou = mes.sobrou >= 0;
 
   return {
-    titulo: `${nome} foi o mês em que mais sobrou`,
+    titulo: sobrou ? `${nome} foi o mês em que mais sobrou` : `${nome} foi o mês em que menos faltou`,
     sub: (
       <>
         Entraram <Reais valor={mes.entrou} /> e saíram <Reais valor={mes.saiu} />.
@@ -173,7 +175,7 @@ function melhorMes(dados: RetrospectivaResponseDTO): ConteudoDaCena {
       </>
     ),
     numeros: [
-      { rotulo: `Sobrou em ${nome}`, valor: <Reais valor={mes.sobrou} tom={mes.sobrou >= 0 ? 'positive' : 'negative'} sinal="auto" /> },
+      { rotulo: `${sobrou ? 'Sobrou' : 'Faltou'} em ${nome}`, valor: <Reais valor={mes.sobrou} tom={sobrou ? 'positive' : 'negative'} sinal="auto" /> },
       { rotulo: `Saldo no fim de ${nome}`, valor: <Reais valor={mes.saldo} /> },
       { rotulo: `Entrou em ${nome}`, valor: <Reais valor={mes.entrou} /> },
     ],
@@ -187,7 +189,7 @@ function paraOndeFoi(dados: RetrospectivaResponseDTO): ConteudoDaCena {
   const destaque = categoriasEmDestaque(categorias);
   const maior = destaque.principais[0];
   if (!maior) return abertura(dados);
-  const quantidadeDeMeses = dados.meses?.length ?? 0;
+  const quantidadeDeMeses = mesesComMovimento(dados.meses ?? []).length;
 
   return {
     titulo: `${maior.categoria.nome} levou a maior parte do que saiu`,
@@ -432,13 +434,13 @@ function itensDoResumo(dados: RetrospectivaResponseDTO): ItemDoResumo[] {
 
   if (numerosDoAno) {
     itens.push(
-      { chave: 'entrou', rotulo: 'Entrou', valor: <Reais valor={numerosDoAno.entrou} />, nota: `Em ${numerosDoAno.quantidadeLancamentos} lançamentos no ano` },
+      { chave: 'entrou', rotulo: 'Entrou', valor: <Reais valor={numerosDoAno.entrou} />, nota: `Em ${formatarInteiro(numerosDoAno.quantidadeLancamentos)} lançamentos no ano` },
       { chave: 'saiu', rotulo: 'Saiu', valor: <Reais valor={numerosDoAno.saiu} />, nota: 'Sem as transferências entre contas' },
       {
         chave: 'ficou',
         rotulo: numerosDoAno.ficou >= 0 ? 'Ficou' : 'Faltou',
         valor: <Reais valor={numerosDoAno.ficou} tom={numerosDoAno.ficou >= 0 ? 'positive' : 'negative'} sinal="auto" />,
-        nota: numerosDoAno.entrou > 0 ? `${formatarPercentual((numerosDoAno.ficou / numerosDoAno.entrou) * 100)} do que entrou` : 'Sem receitas no ano',
+        nota: numerosDoAno.entrou > 0 ? `${formatarPercentual((Math.abs(numerosDoAno.ficou) / numerosDoAno.entrou) * 100)} do que entrou` : 'Sem receitas no ano',
       },
     );
   }
@@ -450,7 +452,7 @@ function itensDoResumo(dados: RetrospectivaResponseDTO): ItemDoResumo[] {
       valor: formatarNomeMes(dados.melhorMes.mes),
       nota: (
         <>
-          Sobrou <Reais valor={dados.melhorMes.sobrou} />
+          {dados.melhorMes.sobrou >= 0 ? 'Sobrou' : 'Faltou'} <Reais valor={Math.abs(dados.melhorMes.sobrou)} />
         </>
       ),
     });

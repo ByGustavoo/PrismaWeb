@@ -1025,8 +1025,30 @@ quais cenas entram, o ano e o periodo do convite sao da interface
   vertical tracejada de Janeiro** (`--x-legenda`, da geometria), e o subtitulo das cenas sem coluna lateral cabe numa
   linha. "O ano em tres numeros" nao tem legenda ("Saldo das contas em 2026" foi tirado a pedido). O "Saldo das contas
   hoje" da abertura sobe e conta ate o valor quando a linha termina de se desenhar.
-- **As setas ficam no meio do espaco acima da linha**, e nao sobre o grafico ("muito coladas com o grafico"), e
-  entram deslizando da borda com `--ease-spring`.
+- **As setas ficam no meio da tela, na vertical** (pedido do usuario em 18 de Dezembro de 2026; antes ficavam no meio
+  do espaco acima da linha, e antes disso sobre o grafico, "muito coladas"). Sao filhas da moldura, fora do `main`,
+  com `top: calc(50% - 24px)`, e entram deslizando da borda com `--ease-spring`.
+- **Nada se encosta com mais ou com menos registros** (o usuario achou em producao o que o dev nao mostrava). Antes de
+  dar a Retrospectiva por pronta, confira as oito cenas com os dados de producao, com muitos registros (valores de
+  milhao, nomes longos, 30 despesas no dia) e com poucos (tres meses, ano no vermelho), em 1920, 1600, 1366x650 e 390:
+  - o dia mais caro mostra as quatro maiores despesas e junta o resto em "Outras N despesas"
+    (`despesasEmDestaqueNoDia`); o percentual so aparece no pedaco com 10% ou mais; a legenda e uma linha so por
+    despesa, com nome e categoria em reticencias e o valor inteiro; mais de 21 dias comuns desenham 20 e um "+N";
+  - marcos do patrimonio: valores passados no mesmo mes ou em meses vizinhos ficam so com o mais alto
+    (`marcosDoPatrimonio`); o rotulo nunca sai da area do grafico (na cena a curva ganha folga em cima e a haste
+    encurta), desvia da legenda, alinha pela ponta perto das bordas, e marcos que ainda se cruzariam ficam so com o
+    mais alto. Abaixo de 600px a legenda some. O rotulo do ponto (melhor mes, dia mais caro) tambem alinha pela ponta;
+  - os desenhos do fechamento tem no maximo 48px por 20px e ficam na linha do rotulo, nunca na do valor;
+  - **as medias contam so os meses com lancamento** (`mesesComMovimento`, pedido do usuario em 18 de Dezembro de
+    2026): "E como se voce tivesse guardado" (uma moeda por mes com lancamento), o "por mes" de cada categoria, "Em
+    media, sairam" (que ganha "por mes com lancamentos" quando algum mes ficou vazio) e o dia comum do dia mais caro
+    (`diasDosMesesComMovimento`, o mes atual ate o ultimo dia contado). Os "dias contados" da abertura continuam o ano;
+  - "Meses no azul" e o podio ignoram mes fechado sem lancamento ("Em 3 dos 4 meses fechados com lancamentos");
+    sem nenhum mes no azul a frase diz que saiu mais do que entrou; melhor mes negativo e "o mes em que menos faltou";
+  - as barras de "Para onde foi" tem todas 14px e dividem as colunas por `subgrid`, para as trilhas terminarem juntas;
+  - o rotulo de cada numero fica numa linha (ate 320px; ao lado de um complemento, `clamp(180px, 14vw, 280px)`) e os
+    tres numeros nao quebram de linha quando o complemento aparece;
+  - "E como se voce tivesse guardado" e o "4,1x" usam o mesmo recuo da borda direita (`blocoRecuado`, de 40px a 200px).
 - **Ajustes de posicao pedidos depois de ver a tela**: as 12 moedas tem 26px e ficam na linha da nota do "Ficou", para
   o bloco ocupar a mesma faixa que Entrou, Saiu e Ficou; o podio sobe como o "4,1x" (`lugarDoComplemento: 'alto'`); os
   blocos de "Para onde foi" terminam na linha de "Outras N categorias" (`alinharAoLado`: o texto estica ate a lista e os

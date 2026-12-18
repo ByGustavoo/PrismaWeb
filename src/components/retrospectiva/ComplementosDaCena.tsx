@@ -4,8 +4,11 @@ import { corDaPaleta } from '@/constants/cores';
 import {
   categoriasEmDestaque,
   conquistasDoAno,
+  despesasEmDestaqueNoDia,
   diasComunsNoDia,
   diasContados,
+  diasDosMesesComMovimento,
+  mesesComMovimento,
   mesesNoAzul,
   podioDosMeses,
   porMes,
@@ -16,6 +19,7 @@ import { juntarClasses } from '@/utils/juntarClasses';
 import styles from './ComplementosDaCena.module.css';
 
 const MAXIMO_DE_DIAS_DESENHADOS = 21;
+const PARTE_MINIMA_COM_PERCENTUAL = 0.1;
 const LUGARES_DO_PODIO = ['2º', '1º', '3º'];
 const ALTURAS_DO_PODIO = [0.72, 1, 0.53];
 
@@ -49,12 +53,12 @@ export function ContadoresDoAno({ dados }: { dados: RetrospectivaResponseDTO }) 
 }
 
 export function GuardadoPorMes({ dados }: { dados: RetrospectivaResponseDTO }) {
-  const meses = dados.meses ?? [];
+  const meses = mesesComMovimento(dados.meses ?? []);
   const ficou = dados.numeros?.ficou ?? 0;
   if (ficou <= 0 || meses.length === 0) return null;
 
   return (
-    <div className={styles.bloco}>
+    <div className={juntarClasses(styles.bloco, styles.blocoRecuado)}>
       <p className={juntarClasses(styles.rotulo, styles.surge)}>É como se você tivesse guardado</p>
       <p className={juntarClasses(styles.numeroGrande, styles.positivo, styles.sobe)}>
         <ValorMonetario valor={porMes(ficou, meses.length)} tom="positive" contarAoAparecer className={styles.reais} />{' '}
@@ -94,7 +98,8 @@ export function PodioDosMeses({ dados }: { dados: RetrospectivaResponseDTO }) {
 }
 
 export function GastoPorMes({ dados }: { dados: RetrospectivaResponseDTO }) {
-  const meses = dados.meses ?? [];
+  const todosOsMeses = dados.meses ?? [];
+  const meses = mesesComMovimento(todosOsMeses);
   const destaque = categoriasEmDestaque(dados.paraOndeFoi ?? []);
   const blocos = [
     ...destaque.principais.map((item) => ({ chave: item.categoria.id, nome: item.categoria.nome, parte: item.participacao, cor: corDaPaleta(item.categoria.tokenCor) })),
@@ -106,6 +111,7 @@ export function GastoPorMes({ dados }: { dados: RetrospectivaResponseDTO }) {
     <div className={juntarClasses(styles.blocoLargo, styles.preencher)}>
       <p className={juntarClasses(styles.rotulo, styles.surge)}>
         Em média, saíram <ValorMonetario valor={porMes(dados.numeros.saiu, meses.length)} contarAoAparecer className={juntarClasses(styles.reais, styles.forte)} /> por mês
+        {meses.length < todosOsMeses.length ? ' com lançamentos' : ''}
       </p>
       <span className={styles.tamanhos}>
         {blocos.map((bloco, indice) => (
@@ -126,9 +132,9 @@ export function GastoPorMes({ dados }: { dados: RetrospectivaResponseDTO }) {
 export function DiaEmDiasComuns({ dados }: { dados: RetrospectivaResponseDTO }) {
   const dia = dados.diaMaisCaro;
   if (!dia || !dados.numeros) return null;
-  const dias = diasContados(dados.dataInicial, dados.dataFinal);
+  const dias = diasDosMesesComMovimento(dados.meses ?? [], dados.dataInicial, dados.dataFinal) || diasContados(dados.dataInicial, dados.dataFinal);
   const comuns = diasComunsNoDia(dia.valor, dados.numeros.saiu, dias);
-  const desenhados = Math.min(comuns, MAXIMO_DE_DIAS_DESENHADOS);
+  const pedacos = pedacosDoDia(dia.gastos, dia.valor);
 
   return (
     <div className={styles.duasColunas}>
@@ -140,44 +146,85 @@ export function DiaEmDiasComuns({ dados }: { dados: RetrospectivaResponseDTO }) 
         <p className={juntarClasses(styles.nota, styles.surge)}>
           Num dia comum de {dados.ano} saíram <ValorMonetario valor={dados.numeros.saiu / Math.max(dias, 1)} className={styles.reais} />
         </p>
-        <span className={styles.dias}>
-          {Array.from({ length: desenhados }, (_, indice) => (
-            <span key={indice} className={styles.dia} style={{ '--i': indice } as CSSProperties}>
-              {indice + 1}
-            </span>
-          ))}
-        </span>
+        <DiasDesenhados quantidade={comuns} />
       </div>
       <div className={styles.coluna2}>
         <p className={juntarClasses(styles.rotulo, styles.surgeDepois)}>
           Como <ValorMonetario valor={dia.valor} className={juntarClasses(styles.reais, styles.forte)} /> se dividiram
         </p>
         <span className={styles.divisao}>
-          {dia.gastos.map((gasto, indice) => (
-            <span
-              key={gasto.id}
-              className={styles.pedaco}
-              style={{ '--i': indice, '--cor': gasto.categoria ? corDaPaleta(gasto.categoria.tokenCor) : 'var(--palette-13)', flexGrow: gasto.valor } as CSSProperties}
-            >
-              {formatarPercentual((gasto.valor / dia.valor) * 100, 0)}
+          {pedacos.map((pedaco, indice) => (
+            <span key={pedaco.chave} className={styles.pedaco} style={{ '--i': indice, '--cor': pedaco.cor, flexGrow: pedaco.valor } as CSSProperties}>
+              {pedaco.parte >= PARTE_MINIMA_COM_PERCENTUAL ? formatarPercentual(pedaco.parte * 100, 0) : null}
             </span>
           ))}
         </span>
         <ul className={styles.legenda}>
-          {dia.gastos.map((gasto, indice) => (
-            <li key={gasto.id} style={{ '--i': indice, '--cor': gasto.categoria ? corDaPaleta(gasto.categoria.tokenCor) : 'var(--palette-13)' } as CSSProperties}>
+          {pedacos.map((pedaco, indice) => (
+            <li key={pedaco.chave} style={{ '--i': indice, '--cor': pedaco.cor } as CSSProperties}>
               <span className={styles.bolinha} />
-              <strong>{gasto.descricao}</strong>
-              <span>
-                {gasto.categoria ? `${gasto.categoria.nome} — ` : ''}
-                <ValorMonetario valor={gasto.valor} className={styles.reais} />
-              </span>
+              <strong className={styles.nomeNaLegenda}>{pedaco.nome}</strong>
+              {pedaco.categoria ? <span className={styles.categoriaNaLegenda}>{pedaco.categoria} —</span> : null}
+              <ValorMonetario valor={pedaco.valor} className={juntarClasses(styles.reais, styles.valorNaLegenda)} />
             </li>
           ))}
         </ul>
       </div>
     </div>
   );
+}
+
+function DiasDesenhados({ quantidade }: { quantidade: number }) {
+  const sobram = quantidade > MAXIMO_DE_DIAS_DESENHADOS ? quantidade - (MAXIMO_DE_DIAS_DESENHADOS - 1) : 0;
+  const numerados = sobram > 0 ? MAXIMO_DE_DIAS_DESENHADOS - 1 : quantidade;
+
+  return (
+    <span className={styles.dias}>
+      {Array.from({ length: numerados }, (_, indice) => (
+        <span key={indice} className={styles.dia} style={{ '--i': indice } as CSSProperties}>
+          {indice + 1}
+        </span>
+      ))}
+      {sobram > 0 ? (
+        <span className={juntarClasses(styles.dia, styles.diasQueSobram)} style={{ '--i': numerados } as CSSProperties}>
+          +{formatarInteiro(sobram)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+interface PedacoDoDia {
+  chave: string;
+  nome: string;
+  categoria?: string;
+  valor: number;
+  parte: number;
+  cor: string;
+}
+
+function pedacosDoDia(gastos: NonNullable<RetrospectivaResponseDTO['diaMaisCaro']>['gastos'], total: number): PedacoDoDia[] {
+  const destaque = despesasEmDestaqueNoDia(gastos);
+  const pedacos: PedacoDoDia[] = destaque.principais.map((gasto) => ({
+    chave: gasto.id,
+    nome: gasto.descricao,
+    categoria: gasto.categoria?.nome,
+    valor: gasto.valor,
+    parte: total > 0 ? gasto.valor / total : 0,
+    cor: gasto.categoria ? corDaPaleta(gasto.categoria.tokenCor) : 'var(--palette-13)',
+  }));
+
+  if (destaque.outras) {
+    pedacos.push({
+      chave: 'outras',
+      nome: `Outras ${destaque.outras.quantidade} despesas`,
+      valor: destaque.outras.valor,
+      parte: total > 0 ? destaque.outras.valor / total : 0,
+      cor: 'var(--palette-13)',
+    });
+  }
+
+  return pedacos;
 }
 
 export function ConquistasDoAno({ dados }: { dados: RetrospectivaResponseDTO }) {
@@ -226,15 +273,24 @@ export function CrescimentoDoPatrimonio({ dados }: { dados: RetrospectivaRespons
   );
 }
 
+function fraseDosMesesNoAzul(azul: number, fechados: number, soComLancamentos: boolean, ano: number): string {
+  const meses = `${plural(fechados, 'mês fechado', 'meses fechados')}${soComLancamentos ? ' com lançamentos' : ''} de ${ano}`;
+  if (azul > 0) return `Em ${azul} ${plural(fechados, 'do', 'dos')} ${fechados} ${meses}, entrou mais do que saiu`;
+  if (fechados === 1) return `No único ${meses}, saiu mais do que entrou`;
+  return `Nos ${fechados} ${meses}, saiu mais do que entrou`;
+}
+
 export function MesesNoAzul({ dados }: { dados: RetrospectivaResponseDTO }) {
-  const { azul, fechados } = mesesNoAzul(dados.meses ?? []);
+  const { azul, fechados, semMovimento } = mesesNoAzul(dados.meses ?? []);
   if (fechados === 0) return null;
 
   return (
     <div className={styles.azul}>
       <svg className={styles.anel} width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
         <circle className={styles.trilhaDoAnel} cx="52" cy="52" r="46" />
-        <circle className={styles.parteDoAnel} cx="52" cy="52" r="46" pathLength={100} style={{ '--parte': (azul / fechados) * 100 } as CSSProperties} />
+        {azul > 0 ? (
+          <circle className={styles.parteDoAnel} cx="52" cy="52" r="46" pathLength={100} style={{ '--parte': (azul / fechados) * 100 } as CSSProperties} />
+        ) : null}
         <text x="52" y="47" className={styles.numeroDoAnel} textAnchor="middle" dominantBaseline="central">
           {azul}
         </text>
@@ -244,9 +300,7 @@ export function MesesNoAzul({ dados }: { dados: RetrospectivaResponseDTO }) {
       </svg>
       <span className={styles.textoAzul}>
         <strong>{azul} {plural(azul, 'mês no azul', 'meses no azul')}</strong>
-        <span>
-          Em {azul} dos {fechados} meses fechados de {dados.ano}, entrou mais do que saiu
-        </span>
+        <span>{fraseDosMesesNoAzul(azul, fechados, semMovimento > 0, dados.ano)}</span>
       </span>
     </div>
   );

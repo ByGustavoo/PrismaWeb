@@ -135,6 +135,7 @@
 .nomeDoDegrau {
   display: flex;
   flex-direction: column;
+  align-items: center;
   animation: subir 500ms var(--ease-out) calc(900ms + var(--i, 0) * 120ms) both;
 }
 
@@ -223,10 +224,14 @@
 
 .duasColunas {
   display: grid;
-  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-12);
   width: 820px;
   max-width: 100%;
+}
+
+.coluna1 .numeroGrande {
+  white-space: nowrap;
 }
 
 .coluna1,
@@ -254,6 +259,14 @@
   color: var(--text-muted);
   font-size: var(--fs-xs);
   animation: subir 400ms var(--ease-spring) calc(600ms + var(--i, 0) * 70ms) both;
+}
+
+.diasQueSobram {
+  border-color: color-mix(in srgb, var(--chart-3) 60%, transparent);
+  background: color-mix(in srgb, var(--chart-3) 40%, transparent);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.6875rem;
 }
 
 .divisao {
@@ -296,8 +309,27 @@
   animation: subir 500ms var(--ease-out) calc(1400ms + var(--i, 0) * 250ms) both;
 }
 
-.legenda li > span:last-child {
+.nomeNaLegenda,
+.categoriaNaLegenda {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nomeNaLegenda {
+  flex: 0 1 auto;
+}
+
+.categoriaNaLegenda {
+  flex: 0 3 auto;
   color: var(--text-muted);
+}
+
+.valorNaLegenda {
+  flex: none;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .bolinha {
@@ -321,7 +353,7 @@
 }
 
 .blocoRecuado {
-  margin-right: clamp(0px, calc(100vw - 1720px), 200px);
+  margin-right: clamp(var(--space-10), calc(100vw - 1720px), 200px);
 }
 
 .vezes {
@@ -333,6 +365,7 @@
 
 .numeroDasVezes {
   color: var(--accent);
+  white-space: nowrap;
   font-family: var(--font-figure);
   font-size: clamp(2.25rem, min(1.6rem + 1.6vw, 7dvh), 3.4rem);
   font-weight: 600;
@@ -459,6 +492,12 @@
 @keyframes encherAnel {
   from {
     stroke-dasharray: 0 100;
+  }
+}
+
+@media (max-width: 899px) {
+  .duasColunas {
+    width: 100%;
   }
 }
 

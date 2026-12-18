@@ -5,7 +5,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  height: 26px;
+  height: 20px;
   pointer-events: none;
   animation: aparecer 600ms var(--ease-out) calc(500ms + var(--ordem, 0) * 120ms) both;
 }
@@ -51,12 +51,12 @@
 .barras {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 26px;
+  gap: 2px;
+  height: 20px;
 }
 
 .barra {
-  width: 4px;
+  width: 2px;
   border-radius: 2px;
   background: var(--chart-2);
   transform-origin: 50% 100%;
@@ -87,7 +87,7 @@
 .trilhaDaRosca,
 .parteDaRosca {
   fill: none;
-  stroke-width: 5;
+  stroke-width: 4;
 }
 
 .trilhaDaRosca {
