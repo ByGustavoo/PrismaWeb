@@ -19,18 +19,6 @@
   stroke-dasharray: 2 6;
 }
 
-.faixa {
-  fill: var(--accent-soft);
-  opacity: 0.8;
-  transition:
-    transform 700ms var(--ease-out),
-    opacity 400ms var(--ease-out);
-}
-
-.faixaOculta {
-  opacity: 0;
-}
-
 .area,
 .halo,
 .curva {
@@ -69,6 +57,22 @@
 .mesAtivo {
   fill: var(--text);
   font-weight: 600;
+}
+
+.mesAcendendo {
+  animation: acenderMes 900ms var(--ease-out) calc(150ms + var(--i, 0) * 120ms) both;
+}
+
+@keyframes acenderMes {
+  from {
+    fill: var(--text-subtle);
+  }
+  30% {
+    fill: var(--accent);
+  }
+  to {
+    fill: var(--text);
+  }
 }
 
 .desenhar .curva {
@@ -112,6 +116,10 @@
   opacity: 0;
 }
 
+.marcaOculta .anel {
+  animation: none;
+}
+
 .anel {
   position: absolute;
   left: -9px;
@@ -121,31 +129,150 @@
   border-radius: 50%;
   background: var(--surface);
   border: 3px solid var(--chart-1);
-  box-shadow: 0 0 0 8px color-mix(in srgb, var(--chart-1) 20%, transparent);
+  animation: pulsar 1600ms var(--ease-out) 600ms infinite;
+}
+
+@keyframes pulsar {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--chart-1) 55%, transparent);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 16px color-mix(in srgb, var(--chart-1) 0%, transparent);
+  }
 }
 
 .rotulo {
   position: absolute;
   left: 0;
-  bottom: 22px;
+  bottom: 18px;
   transform: translateX(-50%);
   white-space: nowrap;
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-inverted);
-  color: var(--text-inverted);
-  font-size: var(--fs-base);
+  color: var(--text);
+  font-family: var(--font-figure);
+  font-size: var(--fs-xl);
   font-weight: 600;
+  letter-spacing: -0.01em;
+  text-shadow:
+    0 0 14px var(--canvas),
+    0 0 4px var(--canvas);
   animation: surgir 400ms var(--ease-out) 300ms both;
+}
+
+.rotulo > span {
+  font-size: inherit;
 }
 
 .rotulo :global(span) {
   color: inherit;
 }
 
+.positive {
+  color: var(--positive);
+}
+
+.negative {
+  color: var(--negative);
+}
+
+.pontoDoMes {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--chart-1);
+  border-radius: 50%;
+  background: var(--canvas);
+  transform: translate(var(--x), var(--y));
+  animation: surgir 400ms var(--ease-out) calc(250ms + var(--i, 0) * 125ms) both;
+  pointer-events: none;
+}
+
+.fimDaLinha {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--x) - 100% - var(--space-5)), calc(var(--y) - 100% - var(--space-3)));
+  text-align: right;
+  white-space: nowrap;
+  animation: chegarFim 700ms var(--ease-spring) 1700ms both;
+  pointer-events: none;
+}
+
+@keyframes chegarFim {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+.marco {
+  --altura-da-haste: clamp(48px, calc(var(--altura-linha, 380px) * 0.26), 110px);
+
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(var(--x), var(--y));
+  pointer-events: none;
+}
+
+.haste {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 2px;
+  height: var(--altura-da-haste, 110px);
+  background: linear-gradient(transparent, var(--accent));
+  transform-origin: 50% 100%;
+  animation: crescerHaste 600ms var(--ease-out) calc(900ms + var(--i, 0) * 400ms) both;
+}
+
+.pontoDoMarco {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+  animation: surgir 400ms var(--ease-out) calc(950ms + var(--i, 0) * 400ms) both;
+}
+
+.rotuloDoMarco {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--altura-da-haste, 110px) + var(--space-2));
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+  animation: surgir 500ms var(--ease-out) calc(1100ms + var(--i, 0) * 400ms) both;
+}
+
+.rotuloDoMarco strong {
+  font-family: var(--font-figure);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.rotuloDoMarco span {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+@keyframes crescerHaste {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 .legenda {
   position: absolute;
-  left: var(--recuo-legenda, 40px);
+  left: var(--x-legenda, var(--recuo-legenda, 40px));
   top: 0;
   margin: 0;
   color: var(--text-muted);
@@ -163,12 +290,18 @@
   .desenhar .area,
   .desenhar .halo,
   .desenhar .fim,
-  .rotulo {
+  .rotulo,
+  .anel,
+  .mesAcendendo,
+  .pontoDoMes,
+  .fimDaLinha,
+  .haste,
+  .pontoDoMarco,
+  .rotuloDoMarco {
     animation: none;
   }
 
   .linha,
-  .faixa,
   .area,
   .halo,
   .curva,

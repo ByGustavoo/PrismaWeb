@@ -60,7 +60,7 @@
   font-weight: 600;
 }
 
-.texto span {
+.texto > span {
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }

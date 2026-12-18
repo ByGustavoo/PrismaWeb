@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, LineChart, X } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
@@ -15,6 +15,7 @@ import { caminhos } from '@/routes/caminhos';
 import { retrospectivaService } from '@/services';
 import type { RetrospectivaResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
+import { partirDoConvite } from './chegadaPeloConvite';
 import styles from './ConviteRetrospectiva.module.css';
 
 const ano = anoDaRetrospectiva();
@@ -67,6 +68,7 @@ interface FaixaProps {
 
 function Faixa({ fixo, saindo, aoDispensar, aoTerminarSaida }: FaixaProps) {
   const navigate = useNavigate();
+  const anoRef = useRef<HTMLSpanElement>(null);
   const { dados, esperando, chegouGuardada } = useRetrospectivaDoAno();
   const cenas = dados ? cenasDaRetrospectiva(dados) : [];
   const aberta = cenas.length > 0 && !saindo;
@@ -91,12 +93,20 @@ function Faixa({ fixo, saindo, aoDispensar, aoTerminarSaida }: FaixaProps) {
             <LineChart size={20} />
           </span>
           <div className={styles.texto}>
-            <strong>{aoDispensar ? `Seu ${dados.ano} em dinheiro está pronto` : `Retrospectiva de ${dados.ano}`}</strong>
+            <strong>
+              {aoDispensar ? 'Seu ' : 'Retrospectiva de '}
+              <span ref={anoRef}>{dados.ano}</span>
+              {aoDispensar ? ' em dinheiro está pronto' : null}
+            </strong>
             <span>
               O ano em {cenas.length} partes, {periodo} — Leva cerca de um minuto
             </span>
           </div>
-          <Botao tamanho="sm" icone={ArrowRight} posicaoIcone="right" onClick={() => navigate(caminhos.retrospectiva)}>
+          <Botao tamanho="sm" icone={ArrowRight} posicaoIcone="right" onClick={() => {
+              partirDoConvite(anoRef.current);
+              navigate(caminhos.retrospectiva);
+            }}
+          >
             Ver a retrospectiva
           </Botao>
           {aoDispensar ? (

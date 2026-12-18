@@ -1,8 +1,14 @@
-import type { GastoCategoriaResponseDTO, RetrospectivaResponseDTO } from '@/types';
+import type { ConclusoesRetrospectivaResponseDTO, GastoCategoriaResponseDTO, MesRetrospectivaResponseDTO, RetrospectivaResponseDTO } from '@/types';
 
 export const MINIMO_DE_MESES_RETROSPECTIVA = 3;
 export const DURACAO_CENA_RETROSPECTIVA_MS = 7000;
 const CATEGORIAS_EM_DESTAQUE_RETROSPECTIVA = 4;
+const PRIMEIRO_DIA_DO_CONVITE_EM_DEZEMBRO = 15;
+const ULTIMO_DIA_DO_CONVITE_EM_JANEIRO = 7;
+const MESES_NO_PODIO = 3;
+const MAXIMO_DE_MARCOS = 3;
+const PASSOS_DOS_MARCOS = [1, 2, 5];
+const MS_POR_DIA = 86_400_000;
 
 export type IdCenaRetrospectiva =
   | 'abertura'
@@ -30,7 +36,8 @@ export function anoDaRetrospectiva(hoje: Date = new Date()): number {
 }
 
 export function conviteNoPeriodo(hoje: Date = new Date()): boolean {
-  return (hoje.getMonth() === 11 && hoje.getDate() >= 15) || hoje.getMonth() === 0;
+  const dia = hoje.getDate();
+  return (hoje.getMonth() === 11 && dia >= PRIMEIRO_DIA_DO_CONVITE_EM_DEZEMBRO) || (hoje.getMonth() === 0 && dia <= ULTIMO_DIA_DO_CONVITE_EM_JANEIRO);
 }
 
 function temRetrospectiva(retrospectiva: RetrospectivaResponseDTO): boolean {
@@ -96,4 +103,88 @@ export function fracaoDoMes(data: string): number {
 
 export function indiceDoMes(meses: { mes: string }[], data: string): number {
   return meses.findIndex((mes) => data.startsWith(mes.mes));
+}
+export function diasContados(dataInicial: string, dataFinal: string): number {
+  const inicio = Date.UTC(...partesDaData(dataInicial));
+  const fim = Date.UTC(...partesDaData(dataFinal));
+  return Math.max(0, Math.round((fim - inicio) / MS_POR_DIA) + 1);
+}
+
+function partesDaData(data: string): [number, number, number] {
+  const [ano, mes, dia] = data.split('-').map(Number);
+  return [ano ?? 1970, (mes ?? 1) - 1, dia ?? 1];
+}
+
+export function porMes(valor: number, quantidadeDeMeses: number): number {
+  return quantidadeDeMeses > 0 ? valor / quantidadeDeMeses : 0;
+}
+
+export function podioDosMeses(meses: MesRetrospectivaResponseDTO[]): MesRetrospectivaResponseDTO[] {
+  return meses
+    .filter((mes) => mes.fechado)
+    .sort((a, b) => b.sobrou - a.sobrou)
+    .slice(0, MESES_NO_PODIO);
+}
+
+export function diasComunsNoDia(valorDoDia: number, saiuNoAno: number, dias: number): number {
+  if (saiuNoAno <= 0 || dias <= 0) return 1;
+  return Math.max(1, Math.round(valorDoDia / (saiuNoAno / dias)));
+}
+
+export function conquistasDoAno(concluido: ConclusoesRetrospectivaResponseDTO | undefined): { total: number; economia: number } {
+  const compras = concluido?.comprasQuitadas ?? [];
+  const metas = concluido?.metasCompradas ?? [];
+  const total = somarCentavos([...compras.map((compra) => compra.valorTotal), ...metas.map((meta) => meta.precoFinal)]);
+  const economia = somarCentavos(metas.map((meta) => Math.max(0, meta.precoInicial - meta.precoFinal)));
+  return { total, economia };
+}
+
+export function mesesNoAzul(meses: MesRetrospectivaResponseDTO[]): { azul: number; fechados: number } {
+  const fechados = meses.filter((mes) => mes.fechado);
+  return { azul: fechados.filter((mes) => mes.sobrou >= 0).length, fechados: fechados.length };
+}
+
+interface MarcoDoPatrimonio {
+  indice: number;
+  valor: number;
+}
+
+export function marcosDoPatrimonio(meses: MesRetrospectivaResponseDTO[], inicio: number): MarcoDoPatrimonio[] {
+  const maximo = Math.max(inicio, ...meses.map((mes) => mes.patrimonio));
+  if (maximo <= 0) return [];
+
+  for (const passo of passosDosMarcos(maximo)) {
+    const limites = limitesCruzados(inicio, maximo, passo);
+    if (limites.length === 0 || limites.length > MAXIMO_DE_MARCOS) continue;
+    return limites.flatMap((valor) => {
+      const indice = meses.findIndex((mes) => mes.patrimonio >= valor);
+      return indice >= 0 ? [{ indice, valor }] : [];
+    });
+  }
+
+  return [];
+}
+
+function passosDosMarcos(maximo: number): number[] {
+  const ordem = 10 ** Math.floor(Math.log10(maximo));
+  return [ordem / 100, ordem / 10, ordem].flatMap((base) => PASSOS_DOS_MARCOS.map((multiplo) => base * multiplo)).filter((passo) => passo >= 1);
+}
+
+function limitesCruzados(inicio: number, maximo: number, passo: number): number[] {
+  const limites: number[] = [];
+  for (let valor = Math.floor(inicio / passo) * passo + passo; valor <= maximo; valor += passo) limites.push(valor);
+  return limites;
+}
+
+export function rotuloDoMarco(valor: number): string {
+  if (valor >= 1_000_000) {
+    const milhoes = valor / 1_000_000;
+    return `${formatarComVirgula(milhoes)} ${milhoes < 2 ? 'milhão' : 'milhões'}`;
+  }
+  if (valor >= 1000) return `${formatarComVirgula(valor / 1000)} mil`;
+  return formatarComVirgula(valor);
+}
+
+function formatarComVirgula(valor: number): string {
+  return Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ',');
 }

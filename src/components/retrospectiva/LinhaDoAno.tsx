@@ -6,13 +6,24 @@ import styles from './LinhaDoAno.module.css';
 
 type SerieDaLinha = 'saldo' | 'patrimonio';
 
+interface MarcoDaLinha {
+  indice: number;
+  titulo: string;
+  nota: string;
+}
+
 export interface ConfiguracaoDaLinha {
   serie: SerieDaLinha;
   destaque?: number;
   ponto?: { indice: number; fracao: number };
   rotulo?: ReactNode;
+  tomDoRotulo?: 'positive' | 'negative';
   legenda?: ReactNode;
   esmaecida?: boolean;
+  marcarMeses?: boolean;
+  acenderMeses?: boolean;
+  fim?: ReactNode;
+  marcos?: MarcoDaLinha[];
 }
 
 interface LinhaDoAnoProps extends ConfiguracaoDaLinha {
@@ -24,7 +35,22 @@ interface LinhaDoAnoProps extends ConfiguracaoDaLinha {
 const ALTURA_DOS_MESES = 46;
 const FOLGA_DE_CIMA = 56;
 
-export function LinhaDoAno({ meses, serie, destaque, ponto, rotulo, legenda, esmaecida = false, desenhar = false, className }: LinhaDoAnoProps) {
+export function LinhaDoAno({
+  meses,
+  serie,
+  destaque,
+  ponto,
+  rotulo,
+  tomDoRotulo,
+  legenda,
+  esmaecida = false,
+  marcarMeses = false,
+  acenderMeses = false,
+  fim,
+  marcos,
+  desenhar = false,
+  className,
+}: LinhaDoAnoProps) {
   const id = useId().replace(/:/g, '');
   const [raiz, tamanho] = useTamanho();
   const geometria = tamanho.largura > 0 ? geometriaDaLinha(meses, serie, tamanho) : null;
@@ -55,16 +81,6 @@ export function LinhaDoAno({ meses, serie, destaque, ponto, rotulo, legenda, esm
             />
           ))}
 
-          <rect
-            className={juntarClasses(styles.faixa, destaque === undefined && styles.faixaOculta)}
-            x={0}
-            y={FOLGA_DE_CIMA / 2}
-            rx={10}
-            width={geometria.passo}
-            height={geometria.base - FOLGA_DE_CIMA / 2}
-            style={{ transform: `translateX(${geometria.x(destaque ?? 0) - geometria.passo / 2}px)` }}
-          />
-
           <path className={styles.area} d={geometria.area} fill={`url(#area-${id})`} />
           <path className={styles.halo} d={geometria.curva} filter={`url(#brilho-${id})`} />
           <path className={styles.curva} d={geometria.curva} pathLength={1} />
@@ -73,10 +89,11 @@ export function LinhaDoAno({ meses, serie, destaque, ponto, rotulo, legenda, esm
           {meses.map((mes, indice) => (
             <text
               key={`rotulo-${mes.mes}`}
-              className={juntarClasses(styles.mes, indice === destaque && styles.mesAtivo)}
+              className={juntarClasses(styles.mes, indice === destaque && styles.mesAtivo, acenderMeses && styles.mesAcendendo)}
               x={geometria.x(indice)}
               y={tamanho.altura - 16}
               textAnchor="middle"
+              style={{ '--i': indice } as CSSProperties}
             >
               {mes.rotulo}
             </text>
@@ -90,12 +107,61 @@ export function LinhaDoAno({ meses, serie, destaque, ponto, rotulo, legenda, esm
           style={{ '--x': `${marcado.x}px`, '--y': `${marcado.y}px` } as CSSProperties}
         >
           <span className={styles.anel} />
-          {rotulo ? <span className={styles.rotulo}>{rotulo}</span> : null}
+          {rotulo ? <span className={juntarClasses(styles.rotulo, tomDoRotulo && styles[tomDoRotulo])}>{rotulo}</span> : null}
         </div>
       ) : null}
 
-      {legenda ? <p className={styles.legenda}>{legenda}</p> : null}
+      {geometria && marcarMeses ? <PontosDosMeses pontos={geometria.pontos.slice(0, -1)} /> : null}
+
+      {geometria && fim ? (
+        <div className={styles.fimDaLinha} style={{ '--x': `${geometria.ultimo.x}px`, '--y': `${geometria.ultimo.y}px` } as CSSProperties}>
+          {fim}
+        </div>
+      ) : null}
+
+      {geometria && marcos?.length ? <MarcosDaLinha marcos={marcos} pontos={geometria.pontos} /> : null}
+
+      {legenda ? (
+        <p className={styles.legenda} style={geometria ? ({ '--x-legenda': `${geometria.x(0)}px` } as CSSProperties) : undefined}>
+          {legenda}
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+function PontosDosMeses({ pontos }: { pontos: { x: number; y: number }[] }) {
+  return (
+    <>
+      {pontos.map((ponto, indice) => (
+        <span
+          key={indice}
+          className={styles.pontoDoMes}
+          style={{ '--x': `${ponto.x}px`, '--y': `${ponto.y}px`, '--i': indice } as CSSProperties}
+        />
+      ))}
+    </>
+  );
+}
+
+function MarcosDaLinha({ marcos, pontos }: { marcos: MarcoDaLinha[]; pontos: { x: number; y: number }[] }) {
+  return (
+    <>
+      {marcos.map((marco, ordem) => {
+        const ponto = pontos[marco.indice];
+        if (!ponto) return null;
+        return (
+          <div key={marco.indice} className={styles.marco} style={{ '--x': `${ponto.x}px`, '--y': `${ponto.y}px`, '--i': ordem } as CSSProperties}>
+            <span className={styles.haste} />
+            <span className={styles.pontoDoMarco} />
+            <span className={styles.rotuloDoMarco}>
+              <strong>{marco.titulo}</strong>
+              <span>{marco.nota}</span>
+            </span>
+          </div>
+        );
+      })}
+    </>
   );
 }
 

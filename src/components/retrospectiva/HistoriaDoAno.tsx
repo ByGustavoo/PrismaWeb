@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent as EventoPonteiro } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent as EventoPonteiro, RefObject } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import {
   DURACAO_CENA_RETROSPECTIVA_MS,
@@ -9,6 +9,7 @@ import type { IdCenaRetrospectiva } from '@/constants/retrospectiva/retrospectiv
 import type { RetrospectivaResponseDTO } from '@/types';
 import { juntarClasses } from '@/utils/juntarClasses';
 import { CenaRetrospectiva, linhaDaCena } from './CenaRetrospectiva';
+import { chegarPeloConvite } from './chegadaPeloConvite';
 import { LinhaDoAno } from './LinhaDoAno';
 import { MolduraRetrospectiva } from './MolduraRetrospectiva';
 import styles from './HistoriaDoAno.module.css';
@@ -37,6 +38,8 @@ export function HistoriaDoAno({ dados, cenas, aoSair, aoVerRelatorios }: Histori
   const voltar = useCallback(() => setIndice((atual) => Math.max(atual - 1, 0)), []);
   const alternarPausa = useCallback(() => setPausadoPeloBotao((atual) => !atual), []);
 
+  const palcoRef = useRef<HTMLElement>(null);
+  useChegadaPeloConvite(palcoRef);
   useTeclado({ avancar, voltar, aoSair, alternarPausa });
   const toque = useToqueNoPalco({ avancar, voltar, setSegurando });
 
@@ -93,7 +96,7 @@ export function HistoriaDoAno({ dados, cenas, aoSair, aoVerRelatorios }: Histori
         </ol>
       </nav>
 
-      <main id="conteudo" tabIndex={-1} className={styles.palco} data-cena={cena} {...toque} aria-labelledby="titulo-da-cena">
+      <main ref={palcoRef} id="conteudo" tabIndex={-1} className={styles.palco} data-cena={cena} {...toque} aria-labelledby="titulo-da-cena">
         <p className="visually-hidden" aria-live="polite">
           {`Parte ${indice + 1} de ${total} — ${nomeCenaRetrospectiva[cena]}`}
         </p>
@@ -125,6 +128,20 @@ export function HistoriaDoAno({ dados, cenas, aoSair, aoVerRelatorios }: Histori
 
     </MolduraRetrospectiva>
   );
+}
+
+function useChegadaPeloConvite(palcoRef: RefObject<HTMLElement>) {
+  useLayoutEffect(() => {
+    const palco = palcoRef.current;
+    const tela = palco?.parentElement;
+    if (!palco || !tela) return;
+    const desfazer = chegarPeloConvite(tela, palco.querySelector('h1'));
+    return () => {
+      queueMicrotask(() => {
+        if (!tela.isConnected) desfazer();
+      });
+    };
+  }, [palcoRef]);
 }
 
 function useAbaOculta(): boolean {

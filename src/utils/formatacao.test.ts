@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatadorEixoMoeda, formatarMoeda, formatarMoedaCompacta } from './formatacao';
+import { formatadorEixoMoeda, formatarDecimal, formatarMoeda, formatarMoedaCompacta } from './formatacao';
 
 function comEspacosSimples(texto: string): string {
   return texto.replace(/ /g, ' ');
@@ -29,5 +29,12 @@ describe('formatadorEixoMoeda', () => {
     const rotulos = [1200, 1250, 1300, 1350, 1400].map(formatar);
     expect(new Set(rotulos).size).toBe(5);
     expect(rotulos[1]).toContain('1,25');
+  });
+});
+
+describe('número com casas decimais', () => {
+  it('usa vírgula e a quantidade de casas pedida', () => {
+    expect(formatarDecimal(4.133)).toBe('4,1');
+    expect(formatarDecimal(3.6, 2)).toBe('3,60');
   });
 });

@@ -836,7 +836,7 @@ export function PaginaLancamentos({ tipo, titulo, descricao }: PaginaLancamentos
         )}
       </Painel>
 
-      {dados && !erro ? (
+      {dados && !erro && dados.quantidadePaginas > 1 ? (
         <Paginacao
           pagina={pagina}
           quantidadePaginas={dados.quantidadePaginas}
