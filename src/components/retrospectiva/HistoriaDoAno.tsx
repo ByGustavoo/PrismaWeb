@@ -114,17 +114,18 @@ export function HistoriaDoAno({ dados, cenas, aoSair, aoVerRelatorios }: Histori
             aoVerRelatorios={aoVerRelatorios}
           />
         </div>
-        {indice > 0 ? (
-          <button type="button" className={juntarClasses(styles.seta, styles.setaAnterior)} onClick={voltar} aria-label="Parte anterior">
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-        ) : null}
-        {!ultima ? (
-          <button type="button" className={juntarClasses(styles.seta, styles.setaProxima)} onClick={avancar} aria-label="Próxima parte">
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-        ) : null}
       </main>
+
+      {indice > 0 ? (
+        <button type="button" className={juntarClasses(styles.seta, styles.setaAnterior)} onClick={voltar} aria-label="Parte anterior">
+          <ChevronLeft size={20} aria-hidden="true" />
+        </button>
+      ) : null}
+      {!ultima ? (
+        <button type="button" className={juntarClasses(styles.seta, styles.setaProxima)} onClick={avancar} aria-label="Próxima parte">
+          <ChevronRight size={20} aria-hidden="true" />
+        </button>
+      ) : null}
 
     </MolduraRetrospectiva>
   );

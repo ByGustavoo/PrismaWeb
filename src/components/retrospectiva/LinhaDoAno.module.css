@@ -159,6 +159,16 @@
   animation: surgir 400ms var(--ease-out) 300ms both;
 }
 
+.marca[data-lado='inicio'] .rotulo {
+  left: calc(var(--space-3) * -1);
+  transform: none;
+}
+
+.marca[data-lado='fim'] .rotulo {
+  left: var(--space-3);
+  transform: translateX(-100%);
+}
+
 .rotulo > span {
   font-size: inherit;
 }
@@ -252,6 +262,18 @@
   animation: surgir 500ms var(--ease-out) calc(1100ms + var(--i, 0) * 400ms) both;
 }
 
+.marco[data-lado='inicio'] .rotuloDoMarco {
+  left: calc(var(--space-3) * -1);
+  transform: none;
+  text-align: left;
+}
+
+.marco[data-lado='fim'] .rotuloDoMarco {
+  left: var(--space-3);
+  transform: translateX(-100%);
+  text-align: right;
+}
+
 .rotuloDoMarco strong {
   font-family: var(--font-figure);
   font-size: var(--fs-xl);
@@ -282,6 +304,10 @@
 @media (max-width: 599px) {
   .mes {
     font-size: 11px;
+  }
+
+  .legenda {
+    display: none;
   }
 }
 

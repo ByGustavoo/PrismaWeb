@@ -1,4 +1,10 @@
-import type { ConclusoesRetrospectivaResponseDTO, GastoCategoriaResponseDTO, MesRetrospectivaResponseDTO, RetrospectivaResponseDTO } from '@/types';
+import type {
+  ConclusoesRetrospectivaResponseDTO,
+  GastoCategoriaResponseDTO,
+  GastoDoDiaResponseDTO,
+  MesRetrospectivaResponseDTO,
+  RetrospectivaResponseDTO,
+} from '@/types';
 
 export const MINIMO_DE_MESES_RETROSPECTIVA = 3;
 export const DURACAO_CENA_RETROSPECTIVA_MS = 7000;
@@ -7,6 +13,8 @@ const PRIMEIRO_DIA_DO_CONVITE_EM_DEZEMBRO = 15;
 const ULTIMO_DIA_DO_CONVITE_EM_JANEIRO = 7;
 const MESES_NO_PODIO = 3;
 const MAXIMO_DE_MARCOS = 3;
+const MESES_ENTRE_MARCOS = 2;
+const DESPESAS_EM_DESTAQUE_NO_DIA = 4;
 const PASSOS_DOS_MARCOS = [1, 2, 5];
 const MS_POR_DIA = 86_400_000;
 
@@ -119,9 +127,35 @@ export function porMes(valor: number, quantidadeDeMeses: number): number {
   return quantidadeDeMeses > 0 ? valor / quantidadeDeMeses : 0;
 }
 
+function teveMovimento(mes: MesRetrospectivaResponseDTO): boolean {
+  return mes.entrou !== 0 || mes.saiu !== 0;
+}
+
+export function mesesComMovimento(meses: MesRetrospectivaResponseDTO[]): MesRetrospectivaResponseDTO[] {
+  return meses.filter(teveMovimento);
+}
+
+export function diasDosMesesComMovimento(meses: MesRetrospectivaResponseDTO[], dataInicial: string, dataFinal: string): number {
+  return mesesComMovimento(meses).reduce((soma, mes) => {
+    const [ano, numero] = partesDaData(`${mes.mes}-01`);
+    const ultimoDia = new Date(ano, numero + 1, 0).getDate();
+    const inicio = maiorData(`${mes.mes}-01`, dataInicial);
+    const fim = menorData(`${mes.mes}-${String(ultimoDia).padStart(2, '0')}`, dataFinal);
+    return inicio > fim ? soma : soma + diasContados(inicio, fim);
+  }, 0);
+}
+
+function maiorData(a: string, b: string): string {
+  return a > b ? a : b;
+}
+
+function menorData(a: string, b: string): string {
+  return a < b ? a : b;
+}
+
 export function podioDosMeses(meses: MesRetrospectivaResponseDTO[]): MesRetrospectivaResponseDTO[] {
   return meses
-    .filter((mes) => mes.fechado)
+    .filter((mes) => mes.fechado && teveMovimento(mes))
     .sort((a, b) => b.sobrou - a.sobrou)
     .slice(0, MESES_NO_PODIO);
 }
@@ -139,9 +173,39 @@ export function conquistasDoAno(concluido: ConclusoesRetrospectivaResponseDTO | 
   return { total, economia };
 }
 
-export function mesesNoAzul(meses: MesRetrospectivaResponseDTO[]): { azul: number; fechados: number } {
+interface MesesNoAzul {
+  azul: number;
+  fechados: number;
+  semMovimento: number;
+}
+
+export function mesesNoAzul(meses: MesRetrospectivaResponseDTO[]): MesesNoAzul {
   const fechados = meses.filter((mes) => mes.fechado);
-  return { azul: fechados.filter((mes) => mes.sobrou >= 0).length, fechados: fechados.length };
+  const comMovimento = fechados.filter(teveMovimento);
+  return {
+    azul: comMovimento.filter((mes) => mes.sobrou >= 0).length,
+    fechados: comMovimento.length,
+    semMovimento: fechados.length - comMovimento.length,
+  };
+}
+
+interface DespesasDoDia {
+  principais: GastoDoDiaResponseDTO[];
+  outras: { quantidade: number; valor: number } | null;
+}
+
+export function despesasEmDestaqueNoDia(
+  gastos: GastoDoDiaResponseDTO[],
+  quantas: number = DESPESAS_EM_DESTAQUE_NO_DIA,
+): DespesasDoDia {
+  const ordenados = [...gastos].sort((a, b) => b.valor - a.valor);
+  if (ordenados.length <= quantas + 1) return { principais: ordenados, outras: null };
+
+  const resto = ordenados.slice(quantas);
+  return {
+    principais: ordenados.slice(0, quantas),
+    outras: { quantidade: resto.length, valor: somarCentavos(resto.map((gasto) => gasto.valor)) },
+  };
 }
 
 interface MarcoDoPatrimonio {
@@ -156,13 +220,24 @@ export function marcosDoPatrimonio(meses: MesRetrospectivaResponseDTO[], inicio:
   for (const passo of passosDosMarcos(maximo)) {
     const limites = limitesCruzados(inicio, maximo, passo);
     if (limites.length === 0 || limites.length > MAXIMO_DE_MARCOS) continue;
-    return limites.flatMap((valor) => {
+    const marcos = limites.flatMap((valor) => {
       const indice = meses.findIndex((mes) => mes.patrimonio >= valor);
       return indice >= 0 ? [{ indice, valor }] : [];
     });
+    return espacarMarcos(marcos);
   }
 
   return [];
+}
+
+function espacarMarcos(marcos: MarcoDoPatrimonio[]): MarcoDoPatrimonio[] {
+  const ordenados = [...marcos].sort((a, b) => a.indice - b.indice || a.valor - b.valor);
+
+  return ordenados.reduce<MarcoDoPatrimonio[]>((espacados, marco) => {
+    const anterior = espacados[espacados.length - 1];
+    if (anterior && marco.indice - anterior.indice < MESES_ENTRE_MARCOS) return [...espacados.slice(0, -1), marco];
+    return [...espacados, marco];
+  }, []);
 }
 
 function passosDosMarcos(maximo: number): number[] {

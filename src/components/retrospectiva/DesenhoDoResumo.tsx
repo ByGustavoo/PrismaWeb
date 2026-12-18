@@ -7,10 +7,10 @@ import styles from './DesenhoDoResumo.module.css';
 
 export type TipoDoDesenho = 'entrou' | 'saiu' | 'ficou' | 'melhor' | 'categoria' | 'patrimonio';
 
-const LARGURA = 76;
-const ALTURA = 26;
+const LARGURA = 48;
+const ALTURA = 20;
 const ALTURA_MINIMA_DA_BARRA = 2;
-const RAIO_DA_ROSCA = 11;
+const RAIO_DA_ROSCA = 7;
 const LARGURA_DA_RETA = 40;
 
 interface DesenhoDoResumoProps {
