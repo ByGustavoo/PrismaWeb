@@ -2,11 +2,12 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { Receipt } from 'lucide-react';
 import { ValorMonetario } from '@/components/comum';
-import { classePorTipo, iconePorTipo, sinalPorTipo, tomPorTipo, tomPorSituacao } from '@/components/lancamento/aparencia';
+import { classePorTipo, iconePorForma, iconePorTipo, sinalPorTipo, tomPorTipo, tomPorSituacao } from '@/components/lancamento/aparencia';
 import { Selo, Painel, CorpoPainel, CabecalhoPainel, CorpoTabela, CabecaTabela, Tabela, ContainerTabela, Celula, CelulaCabecalho, LinhaTabela, EstadoVazio } from '@/components/ui';
 import { corDaPaleta } from '@/constants/cores';
-import { rotuloSituacaoLancamento } from '@/constants/lancamento/lancamento';
+import { rotuloFormaLancamento, rotuloSituacaoLancamento, seloDoLancamento } from '@/constants/lancamento/lancamento';
 import { useEhCompacto } from '@/hooks/useConsultaMidia';
+import { useTabelaCabe } from '@/hooks/useTabelaCabe';
 import { useTelas } from '@/providers/ProvedorTelas';
 import { caminhos } from '@/routes/caminhos';
 import type { LancamentoResponseDTO } from '@/types';
@@ -21,6 +22,7 @@ interface UltimosLancamentosProps {
 export function UltimosLancamentos({ lancamentos, descricao }: UltimosLancamentosProps) {
   const { estaOculto } = useTelas();
   const compacto = useEhCompacto();
+  const { areaRef, tabelaRef, cabe } = useTabelaCabe(lancamentos);
 
   return (
     <Painel espacamento="sm" className="card-hover-accent">
@@ -34,39 +36,44 @@ export function UltimosLancamentos({ lancamentos, descricao }: UltimosLancamento
       </div>
 
       <CorpoPainel>
-        {lancamentos.length === 0 ? (
-          <EstadoVazio
-            icone={Receipt}
-            titulo="Nenhum lançamento neste período"
-            descricao="Receitas, despesas e transferências registradas aparecem aqui, das mais recentes para as mais antigas."
-          />
-        ) : compacto ? (
-          <ul className={styles.list}>
-            {lancamentos.map((transaction, index) => (
-              <ItemLancamentoCompacto key={transaction.id} lancamento={transaction} indice={index} />
-            ))}
-          </ul>
-        ) : (
-          <ContainerTabela>
-            <Tabela>
-              <CabecaTabela>
-                <LinhaTabela>
-                  <CelulaCabecalho>Descrição</CelulaCabecalho>
-                  <CelulaCabecalho>Categoria</CelulaCabecalho>
-                  <CelulaCabecalho>Conta</CelulaCabecalho>
-                  <CelulaCabecalho>Data</CelulaCabecalho>
-                  <CelulaCabecalho>Situação</CelulaCabecalho>
-                  <CelulaCabecalho numerico>Valor</CelulaCabecalho>
-                </LinhaTabela>
-              </CabecaTabela>
-              <CorpoTabela>
-                {lancamentos.map((transaction, index) => (
-                  <LinhaLancamento key={transaction.id} lancamento={transaction} indice={index} />
-                ))}
-              </CorpoTabela>
-            </Tabela>
-          </ContainerTabela>
-        )}
+        <div ref={areaRef}>
+          {lancamentos.length === 0 ? (
+            <EstadoVazio
+              icone={Receipt}
+              titulo="Nenhum lançamento neste período"
+              descricao="Receitas, despesas e transferências registradas aparecem aqui, das mais recentes para as mais antigas."
+            />
+          ) : compacto || !cabe ? (
+            <ul className={styles.list}>
+              {lancamentos.map((transaction, index) => (
+                <ItemLancamentoCompacto key={transaction.id} lancamento={transaction} indice={index} />
+              ))}
+            </ul>
+          ) : (
+            <div ref={tabelaRef}>
+              <ContainerTabela>
+                <Tabela>
+                  <CabecaTabela>
+                    <LinhaTabela>
+                      <CelulaCabecalho>Descrição</CelulaCabecalho>
+                      <CelulaCabecalho>Categoria</CelulaCabecalho>
+                      <CelulaCabecalho>Conta</CelulaCabecalho>
+                      <CelulaCabecalho>Forma de pagamento</CelulaCabecalho>
+                      <CelulaCabecalho>Data</CelulaCabecalho>
+                      <CelulaCabecalho>Situação</CelulaCabecalho>
+                      <CelulaCabecalho numerico>Valor</CelulaCabecalho>
+                    </LinhaTabela>
+                  </CabecaTabela>
+                  <CorpoTabela>
+                    {lancamentos.map((transaction, index) => (
+                      <LinhaLancamento key={transaction.id} lancamento={transaction} indice={index} />
+                    ))}
+                  </CorpoTabela>
+                </Tabela>
+              </ContainerTabela>
+            </div>
+          )}
+        </div>
       </CorpoPainel>
     </Painel>
   );
@@ -78,6 +85,7 @@ function rotaDoLancamento(lancamento: LancamentoResponseDTO): string {
 
 function ItemLancamentoCompacto({ lancamento, indice = 0 }: LinhaLancamentoProps) {
   const Icon = iconePorTipo[lancamento.tipo];
+  const selo = seloDoLancamento(lancamento);
 
   return (
     <li data-onda="peca" className={`${styles.item} list-item-in`} style={{ '--i': indice } as CSSProperties}>
@@ -92,6 +100,10 @@ function ItemLancamentoCompacto({ lancamento, indice = 0 }: LinhaLancamentoProps
             —
           </span>
           {rotaDoLancamento(lancamento)}
+          <span className={styles.separator} aria-hidden="true">
+            —
+          </span>
+          {rotuloFormaLancamento[lancamento.forma]}
         </span>
         <span className={styles.itemTags}>
           {lancamento.categoria ? (
@@ -104,6 +116,7 @@ function ItemLancamentoCompacto({ lancamento, indice = 0 }: LinhaLancamentoProps
               {lancamento.categoria.nome}
             </span>
           ) : null}
+          {selo ? <Selo>{selo}</Selo> : null}
           <Selo tom={tomPorSituacao[lancamento.situacao]} ponto>
             {rotuloSituacaoLancamento[lancamento.situacao]}
           </Selo>
@@ -127,6 +140,8 @@ interface LinhaLancamentoProps {
 
 function LinhaLancamento({ lancamento, indice = 0 }: LinhaLancamentoProps) {
   const Icon = iconePorTipo[lancamento.tipo];
+  const IconeForma = iconePorForma[lancamento.forma];
+  const selo = seloDoLancamento(lancamento);
 
   return (
     <LinhaTabela interativo className="list-item-in" style={{ '--i': indice } as CSSProperties}>
@@ -135,7 +150,10 @@ function LinhaLancamento({ lancamento, indice = 0 }: LinhaLancamentoProps) {
           <span className={`${styles.kindIcon} ${styles[classePorTipo[lancamento.tipo]]}`} aria-hidden="true">
             <Icon size={15} strokeWidth={2} />
           </span>
-          {lancamento.descricao}
+          <span className={styles.title}>
+            {lancamento.descricao}
+            {selo ? <Selo>{selo}</Selo> : null}
+          </span>
         </div>
       </Celula>
       <Celula>
@@ -153,6 +171,12 @@ function LinhaLancamento({ lancamento, indice = 0 }: LinhaLancamentoProps) {
         )}
       </Celula>
       <Celula className={styles.muted}>{rotaDoLancamento(lancamento)}</Celula>
+      <Celula className={styles.muted}>
+        <span className={styles.method}>
+          <IconeForma className={styles.methodIcon} size={15} strokeWidth={2} aria-hidden="true" />
+          {rotuloFormaLancamento[lancamento.forma]}
+        </span>
+      </Celula>
       <Celula className={`${styles.muted} tabular`}>{formatarDataCurta(lancamento.data)}</Celula>
       <Celula>
         <Selo tom={tomPorSituacao[lancamento.situacao]} ponto>

@@ -23,6 +23,12 @@ export function notaLancamentoGerado(lancamento: LancamentoResponseDTO): string 
   return undefined;
 }
 
+export function seloDoLancamento(lancamento: LancamentoResponseDTO): string | undefined {
+  if (lancamento.parcela) return `Parcela ${lancamento.parcela.numero}/${lancamento.parcela.total}`;
+  if (lancamento.recorrente) return 'Recorrente';
+  return undefined;
+}
+
 export function ehLancamentoGerado(lancamento: LancamentoResponseDTO): boolean {
   return Boolean(lancamento.parcela ?? lancamento.investimento);
 }
