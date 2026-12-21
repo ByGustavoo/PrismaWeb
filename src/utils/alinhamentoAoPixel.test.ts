@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { desfazerTransformacao, deslocamentoAteOPixel } from './alinhamentoAoPixel';
+import { desfazerTransformacao, deslocamentoAteOPixel, deslocamentoAteOPixelAEsquerda } from './alinhamentoAoPixel';
 
 describe('deslocamentoAteOPixel', () => {
   it('leva a posicao fracionada ao pixel mais proximo', () => {
@@ -14,6 +14,23 @@ describe('deslocamentoAteOPixel', () => {
   it('usa o pixel da tela quando o Windows amplia a interface', () => {
     expect(deslocamentoAteOPixel(100.8, 1.25)).toBeCloseTo(0);
     expect(deslocamentoAteOPixel(100.5, 1.25)).toBeCloseTo(0.3);
+  });
+});
+
+describe('deslocamentoAteOPixelAEsquerda', () => {
+  it('nunca empurra para a direita, para nao transbordar de quem rola na horizontal', () => {
+    expect(deslocamentoAteOPixelAEsquerda(384.5, 1)).toBeCloseTo(-0.5);
+    expect(deslocamentoAteOPixelAEsquerda(352.8, 1)).toBeCloseTo(-0.8);
+    expect(deslocamentoAteOPixelAEsquerda(411.2, 1)).toBeCloseTo(-0.2);
+  });
+
+  it('nao mexe em quem ja esta no pixel, nem com o erro de ponto flutuante', () => {
+    expect(deslocamentoAteOPixelAEsquerda(372, 1)).toBe(0);
+    expect(deslocamentoAteOPixelAEsquerda(100.8, 1.25)).toBeCloseTo(0);
+  });
+
+  it('usa o pixel da tela quando o Windows amplia a interface', () => {
+    expect(deslocamentoAteOPixelAEsquerda(100.5, 1.25)).toBeCloseTo(-0.5);
   });
 });
 

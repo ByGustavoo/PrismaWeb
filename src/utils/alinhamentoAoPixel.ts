@@ -14,8 +14,14 @@ const ESCALA_MINIMA_LEGIVEL = 0.05;
 const POSICOES_DO_FLUXO = ['static', 'relative'];
 const SELETOR_DO_ALINHADO = '[data-alinhado]';
 
+const FOLGA_DO_ARREDONDAMENTO = 1e-6;
+
 export function deslocamentoAteOPixel(posicao: number, densidade: number): number {
   return Math.round(posicao * densidade) / densidade - posicao;
+}
+
+export function deslocamentoAteOPixelAEsquerda(posicao: number, densidade: number): number {
+  return Math.floor(posicao * densidade + FOLGA_DO_ARREDONDAMENTO) / densidade - posicao;
 }
 
 export function desfazerTransformacao(ponto: Ponto, { centro, escala, deslocamento }: Transformacao): Ponto {
@@ -93,7 +99,7 @@ export function alinharAoPixel(elementos: readonly HTMLElement[]): void {
   pecas.forEach((peca) => {
     const canto = cantoDepoisDaAnimacao(peca);
     if (!canto) return;
-    deslocamentos.set(peca, { x: deslocamentoAteOPixel(canto.x, densidade), y: deslocamentoAteOPixel(canto.y, densidade) });
+    deslocamentos.set(peca, { x: deslocamentoAteOPixelAEsquerda(canto.x, densidade), y: deslocamentoAteOPixel(canto.y, densidade) });
   });
 
   deslocamentos.forEach((deslocamento, peca) => {

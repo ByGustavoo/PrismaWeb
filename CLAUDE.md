@@ -363,7 +363,7 @@ titulo centrado com ele pula.
   Tab nao entrar.
 - **Nada de esconder acao sem substituto**: na faixa estreita a busca vira um botao e "Novo lançamento"
   perde o rotulo mas fica como icone.
-- **Tabela so quando cabe; senao, cartoes** (`useTabelaCabe`, em Lancamentos e Previsao): mede quanto a
+- **Tabela so quando cabe; senao, cartoes** (`useTabelaCabe`, em Lancamentos, Previsao e "Últimos lançamentos"): mede quanto a
   tabela transborda da area, e nao a janela, porque menu recolhido e dados mudam a conta. Abaixo de 900px
   sao sempre cartoes. Os cartoes nao tem cabecalho de coluna, entao ganham o "Ordenar por:".
 - **Grades de cartoes usam `auto-fill` com largura minima**: o conteudo decide quando quebrar. Dashboard:
@@ -406,7 +406,10 @@ titulo centrado com ele pula.
       mexiam 14px nas pontas;
     - `alinharAoPixel` (`utils/alinhamentoAoPixel.ts`) encosta cada peca no pixel inteiro antes de animar
       (`position: relative` com menos de 1px). A altura das linhas e fracionada, o navegador arredonda a camada
-      animada e, ao desfaze-la, cada texto pulava ate 1px para um lado;
+      animada e, ao desfaze-la, cada texto pulava ate 1px para um lado. **Na horizontal a peca vai sempre para o
+      pixel da esquerda** (`deslocamentoAteOPixelAEsquerda`): empurradas 0,5px para a direita, as linhas de
+      "Últimos lançamentos" transbordavam a caixa da tabela e ela ganhava uma barra de rolagem com 1px de curso
+      (apontado pelo usuario: "não tem mais para onde ir");
     - a peca dura 200 ms, e a curva termina junto com o movimento: a mola de 440 ms passava mais da metade do tempo
       parada, e a troca de suavizacao da letra no fim aparecia sozinha, linha por linha.
     Recusado: `will-change` nas linhas para manter a camada. Tira a nitidez do texto parado e o fundo opaco cobre o
@@ -625,6 +628,11 @@ preenchimento, recusa o futuro onde ele nao cabe e para em `DATA_MAXIMA` (2100, 
   `ResponsiveContainer` crescia com o painel e nao deixava encolher (card preso em 479px, apontado pelo
   usuario). A linha do painel de saldo nao tem margem lateral e o primeiro e o ultimo mes ancoram pela
   borda (`RotuloMesNaBorda`).
+- **"Últimos lançamentos" tem a coluna "Forma de pagamento"** (icone e rotulo, entre Conta e Data) e um `Selo`
+  neutro ao lado do nome com a parcela ou a recorrencia (`seloDoLancamento`: "Parcela 2/3", "Recorrente"), a
+  "ideia 3" entre tres, pedida porque sobrava espaco entre Situacao e Valor. Recusadas: so a coluna (a 1) e a
+  forma numa segunda linha embaixo da descricao (a 2). Com a coluna a tabela nao cabe abaixo de uns 1.300px de
+  janela, e ai vira a lista compacta, que leva a forma na linha da data e o selo junto da categoria.
 - **"Gastos por categoria" nao estica a linha**: `manterAlturaAoExpandir` guarda a altura recolhida e a
   lista rola dentro dela. Abaixo de 1200px, empilhados, volta a crescer.
 
